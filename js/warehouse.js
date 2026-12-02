@@ -319,6 +319,13 @@ var WAREHOUSE_ITEMS = {
         flavorText: '「初始化」——一切伟大航程的起点，都被铭刻在这枚徽章之中。\n——第一赛季的序章由你开启，而传说才刚刚开始。',
         source: '购买第一赛季「初始化」通行证组合包', usable: false
     },
+    season2_badge: {
+        name: '第二赛季纪念徽章', icon: 'fas fa-anchor', color: '#6fe3ff',
+        category: 'badge', rarity: 'legendary', showSource: true,
+        desc: '购买第二赛季「锚点」通行证组合包即刻获得的限定纪念徽章，可展示在您的用户名片个人荣勋中。',
+        flavorText: '「锚点」——当航行足够远，真正决定你归处的，从来不是风帆，而是抛下的那个锚。\n——第二赛季的坐标，由此刻的你亲手钉下。',
+        source: '购买第二赛季「锚点」通行证组合包', usable: false
+    },
     untiring_medal: {
         name: '不懈者勋章', icon: 'fas fa-fire', color: '#e74c3c',
         category: 'badge', rarity: 'legendary', showSource: true,

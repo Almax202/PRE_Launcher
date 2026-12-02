@@ -1,7 +1,7 @@
 // 版本管理文件，统一管理所有页面的版本号
 const versionInfo = {
     // 登录页版本号
-    login: "RC 3.0.4.5 (c6)",
+    login: "RC 3.0.4.6 (c6)",
 
     // 点击方块游戏版本号
     fkgame: "RC 1.3.1",
@@ -26,7 +26,7 @@ const versionInfo = {
 
     // 内部版本号
     // 格式：年月日.版本号四位数.补丁批次.累积更新次数.组件版本
-    launcher: "20261122.3045.c6.155.l7",
+    launcher: "20261202.3046.c6.156.l7",
     
     // 主题版本信息
     // status字段可选值说明：
@@ -179,9 +179,9 @@ const versionInfo = {
             icon: "fas fa-music",
             iconBg: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
             iconColor: "#ffffff",
-            version: "RC 1.0.3",
+            version: "RC 1.0.4",
             releaseDate: "2026-09-04",
-            updateDate: "2026-09-18",
+            updateDate: "2026-12-02",
             status: "公开正式版",
             developer: "PREAlmax",
             copyright: "© 2014-2026 PREAlmax, All rights reserved.",
@@ -245,7 +245,7 @@ const launcherInfo = {
     version: getVersion('login'),
     internalVersion: getVersion('launcher'),    
     buildDate: "2026-11-01",
-    patchDate: "2026-11-22",
+    patchDate: "2026-12-02",
     copyright: "© 2014-2026 PREAlmax, All rights reserved.",
     developer: "PREAlmax",
     fontUsage: "",

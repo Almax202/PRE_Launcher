@@ -398,6 +398,8 @@
     var STORAGE_KEY = 'soundtrack_player_settings';
     var STORAGE_KEY_BACKGROUNDS = 'soundtrack_track_backgrounds';
     var STORAGE_KEY_PLAYLISTS = 'soundtrack_playlists';
+    // 曲目时长缓存（key = track.id，value = 秒数），避免每次进入都重新探测
+    var STORAGE_KEY_DURATIONS = 'soundtrack_track_durations';
 
     // 导入歌曲的封面渐变色（循环取用）
     var CUSTOM_TRACK_COLORS = [
@@ -497,6 +499,20 @@
     var initialized = false;
     // 当前播放器挂载的容器 id，用于支持多个 UI 模式（游戏中心 / 首页导航）各自独立渲染
     var _currentContainerId = 'soundtrackArea';
+
+    // 曲目时长快速预载状态
+    var _preload = {
+        active: false,        // 是否正在预载
+        cancelled: false,     // 用户是否点击了“停止预加载”
+        probe: null,          // 专用探测 Audio（与主播放 audio 隔离，互不干扰）
+        timer: null,          // 单首防卡死超时定时器
+        estTimer: null,       // 预计剩余时间刷新定时器
+        index: 0,             // 当前处理到的曲目下标（相对 state.tracks）
+        done: 0,              // 已处理数量（成功 + 跳过/失败）
+        total: 0,             // 总曲目数
+        failed: 0,            // 失败/跳过数量
+        startTime: 0          // 预载开始时间戳
+    };
 
     // ==================== 工具函数 ====================
     function formatTime(sec) {
@@ -788,20 +804,21 @@
     }
 
     // 刷新后从 IndexedDB 恢复导入歌曲的音频数据（Blob → ObjectURL）
+    // 返回 Promise：所有导入曲目音源恢复完成（或失败）后 resolve，便于预载在音源就绪后再开始
     function restoreCustomAudio() {
         var jobs = [];
         state.playlists.forEach(function (pl) {
             pl.tracks.forEach(function (t) { if (t.custom) jobs.push(t); });
         });
-        jobs.forEach(function (t) {
-            idbGetAudio(t.id).then(function (rec) {
+        return Promise.all(jobs.map(function (t) {
+            return idbGetAudio(t.id).then(function (rec) {
                 if (!rec || !rec.blob) return;
                 t.src = URL.createObjectURL(rec.blob);
                 // 若该曲目正被选中但还没有音源，立即接上
                 var cur = getTrack(state.currentIndex);
                 if (cur === t && audio && !audio.src) audio.src = t.src;
-            });
-        });
+            }).catch(function () { /* 单首恢复失败不影响整体 */ });
+        }));
     }
 
     function uniquePlaylistName(base) {
@@ -1056,7 +1073,7 @@
             /* ===== 侧边栏折叠 ===== */
             '.stk-player.sidebar-collapsed .stk-sidebar { width: 0; min-width: 0; max-width: 0; overflow: hidden; border: none; padding: 0; opacity: 0; transition: all 0.35s ease; }',
             '.stk-player .stk-sidebar { transition: width 0.35s ease, opacity 0.3s ease; }',
-            '.stk-expand-sidebar-btn { position: absolute; top: 14px; left: 14px; z-index: 6; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); color: #764ba2; cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); transition: all 0.2s ease; }',
+            '.stk-expand-sidebar-btn { position: absolute; top: 14px; left: 14px; z-index: 20; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); color: #764ba2; cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); transition: all 0.2s ease; }',
             '.stk-expand-sidebar-btn:hover { background: #fff; color: #667eea; transform: scale(1.05); }',
             '.stk-player.sidebar-collapsed .stk-expand-sidebar-btn { display: flex; }',
             '.stk-collapse-sidebar-btn { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(118,75,162,0.08); color: #764ba2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s ease; flex-shrink: 0; }',
@@ -1692,6 +1709,31 @@
             'body.dark-mode #stkTransferConfirmCancel { background: rgba(255,255,255,0.08); color: #bbb; }',
             'body.dark-mode #stkTransferConfirmCancel:hover { background: rgba(255,255,255,0.14); }',
 
+            // ===== 曲目时长快速预载面板（进入播放器时合并为一个大长方形框） =====
+            '.stk-preload-panel { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; border-radius: 20px; background: rgba(255,255,255,0.96); backdrop-filter: blur(14px); opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0.45s ease; }',
+            '.stk-player.stk-preloading .stk-sidebar, .stk-player.stk-preloading .stk-main, .stk-player.stk-preloading .stk-mini-bar { display: none !important; }',
+            '.stk-player.stk-preloading { background: transparent; }',
+            '.stk-player.stk-preloading .stk-preload-panel { opacity: 1; visibility: visible; }',
+            '.stk-preload-card { width: min(520px, 86%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 12px; }',
+            '.stk-preload-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #fff; background: linear-gradient(135deg, #667eea, #764ba2); box-shadow: 0 10px 30px rgba(118,75,162,0.35); animation: stkPreloadSpin 2.4s linear infinite; }',
+            '@keyframes stkPreloadSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }',
+            '.stk-preload-title { font-size: 18px; font-weight: 700; color: #2c2c3a; letter-spacing: 0.5px; }',
+            '.stk-preload-sub { font-size: 13px; color: #7a7a8c; min-height: 18px; }',
+            '.stk-preload-bar { position: relative; width: 100%; height: 10px; border-radius: 999px; background: rgba(0,0,0,0.08); overflow: hidden; margin-top: 4px; }',
+            '.stk-preload-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #667eea, #764ba2, #f093fb); background-size: 200% 100%; transition: width 0.3s ease; animation: stkPreloadShimmer 1.8s linear infinite; }',
+            '@keyframes stkPreloadShimmer { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }',
+            '.stk-preload-percent { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }',
+            '.stk-preload-eta { font-size: 12px; color: #9a9aab; }',
+            '.stk-preload-stop { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.1); background: rgba(0,0,0,0.04); color: #555; font-size: 13px; cursor: pointer; transition: all 0.2s ease; }',
+            '.stk-preload-stop:hover { background: rgba(118,75,162,0.1); border-color: rgba(118,75,162,0.35); color: #764ba2; }',
+            'body.dark-mode .stk-preload-panel { background: rgba(28,28,40,0.96); }',
+            'body.dark-mode .stk-preload-title { color: #e8e8f0; }',
+            'body.dark-mode .stk-preload-sub { color: #a0a0b2; }',
+            'body.dark-mode .stk-preload-bar { background: rgba(255,255,255,0.1); }',
+            'body.dark-mode .stk-preload-eta { color: #888; }',
+            'body.dark-mode .stk-preload-stop { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12); color: #bbb; }',
+            'body.dark-mode .stk-preload-stop:hover { background: rgba(142,161,255,0.14); border-color: rgba(142,161,255,0.4); color: #d45d79; }',
+
         ].join('\n');
         document.head.appendChild(style);
     }
@@ -2017,6 +2059,22 @@
                     '</div>' +
                     '<button class="stk-btn stk-mini-hide-btn" id="stkMiniBtnHide" title="隐藏/展开"><i class="fas fa-chevron-down"></i></button>' +
                 '</div>' +
+                // 曲目时长快速预载面板：进入播放器时覆盖整个区域，合并为一个大长方形框
+                '<div class="stk-preload-panel" id="stkPreloadPanel">' +
+                    '<div class="stk-preload-card">' +
+                        '<div class="stk-preload-icon"><i class="fas fa-compact-disc"></i></div>' +
+                        '<div class="stk-preload-title" id="stkPreloadTitle">正在预加载曲目信息…</div>' +
+                        '<div class="stk-preload-sub" id="stkPreloadSub">正在读取 0 / 0 首</div>' +
+                        '<div class="stk-preload-bar" id="stkPreloadBar">' +
+                            '<div class="stk-preload-fill" id="stkPreloadFill"></div>' +
+                            '<span class="stk-preload-percent" id="stkPreloadPercent">0%</span>' +
+                        '</div>' +
+                        '<div class="stk-preload-eta" id="stkPreloadEta">预计剩余 — 秒</div>' +
+                        '<button class="stk-preload-stop" id="stkPreloadStopBtn" type="button">' +
+                            '<i class="fas fa-stop"></i><span>停止预加载</span>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>' +
             '</div>';
     }
 
@@ -2118,10 +2176,8 @@
         renderTrackList();         // 显示提示文本
         updatePlaylistHeader();    // 头部标题切换为"专辑浏览"
         updateImportBarVisibility();
-        // 停止播放中的当前曲目（继续播放原曲目的话播放器面板被隐藏会比较怪）
-        if (audio && state.isPlaying) {
-            audio.pause();
-        }
+        // 注意：进入专辑浏览时不中断正在播放的音乐——即使播放器主面板被专辑网格隐藏，
+        //       音频与底部控制条仍会照常工作；选中/切换专辑也保持当前曲目继续播放。
         updatePlayUI();
     }
 
@@ -2240,7 +2296,7 @@
                         '<div class="stk-track-name">' + esc(t.title) + '</div>' +
                         '<div class="stk-track-singer">' + esc(t.artist) + '</div>' +
                     '</div>' +
-                    '<div class="stk-track-time" id="stkItemDur-' + i + '">--:--</div>' +
+                    '<div class="stk-track-time" id="stkItemDur-' + i + '">' + (t._preloadedDuration ? formatTime(t._preloadedDuration) : '--:--') + '</div>' +
                 '</div>';
         }).join('');
     }
@@ -2837,6 +2893,9 @@
             var itemDur = document.getElementById('stkItemDur-' + state.currentIndex);
             if (itemDur) itemDur.textContent = formatTime(audio.duration);
             if (ui.miniDuration) ui.miniDuration.textContent = formatTime(audio.duration);
+            // 顺手写入时长缓存，下次进入即可立即显示
+            var cur = getTrack(state.currentIndex);
+            if (cur && cur.id) setTrackDuration(cur.id, audio.duration);
         });
 
         audio.addEventListener('timeupdate', function () {
@@ -4145,8 +4204,8 @@
             }
         }
 
-        // 导入歌曲的音源从 IndexedDB 异步恢复（Blob → ObjectURL）
-        if (playlistsReplaced) restoreCustomAudio();
+        // 导入歌曲的音源从 IndexedDB 异步恢复（Blob → ObjectURL），恢复后补齐缺失的曲目时长
+        if (playlistsReplaced) restoreCustomAudio().then(function () { preloadMissingDurations(); });
     }
 
     // ===== 导出及导入配置面板 =====
@@ -5561,6 +5620,267 @@
         startMiniBarWatcher._timer = setInterval(updateMiniBarVisibility, 400);
     }
 
+    // ==================== 曲目时长快速预载 ====================
+    // 目标：进入播放器后立即探测所有曲目的时长并显示，避免列表中出现 --:--；
+    //       同时提供预载进度面板、防卡死自动跳过、以及“停止预加载”手动入口。
+
+    // 读取/写入时长缓存（key = track.id，value = 秒数）
+    function loadDurationCache() {
+        try {
+            var raw = localStorage.getItem(STORAGE_KEY_DURATIONS);
+            return raw ? (JSON.parse(raw) || {}) : {};
+        } catch (e) { return {}; }
+    }
+    function saveDurationCache(cache) {
+        try { localStorage.setItem(STORAGE_KEY_DURATIONS, JSON.stringify(cache)); } catch (e) { /* 存储不可用时静默 */ }
+    }
+
+    // 把缓存中的时长写回到所有播放列表的同名曲目对象（按 track.id 匹配）
+    function applyDurationCacheToTracks() {
+        var cache = loadDurationCache();
+        var hit = 0;
+        (state.playlists || []).forEach(function (pl) {
+            (pl.tracks || []).forEach(function (t) {
+                if (t && t.id && typeof cache[t.id] === 'number' && !t._preloadedDuration) {
+                    t._preloadedDuration = cache[t.id];
+                    hit++;
+                }
+            });
+        });
+        return hit;
+    }
+
+    // 记录某首曲目的时长：更新内存对象 + 持久化缓存 + 刷新当前列表中对应单元格
+    function setTrackDuration(trackId, seconds) {
+        if (!trackId || !seconds || isNaN(seconds) || seconds <= 0) return;
+        var cache = loadDurationCache();
+        if (cache[trackId] === seconds) {
+            // 缓存已一致，仍需确保内存对象已赋值（可能是新导入的曲目对象）
+        } else {
+            cache[trackId] = seconds;
+            saveDurationCache(cache);
+        }
+        (state.playlists || []).forEach(function (pl) {
+            (pl.tracks || []).forEach(function (t) {
+                if (t && t.id === trackId) t._preloadedDuration = seconds;
+            });
+        });
+        // 刷新当前活动列表中该曲目的时长单元格
+        if (state.tracks) {
+            for (var i = 0; i < state.tracks.length; i++) {
+                if (state.tracks[i] && state.tracks[i].id === trackId) {
+                    var cell = document.getElementById('stkItemDur-' + i);
+                    if (cell) cell.textContent = formatTime(seconds);
+                }
+            }
+        }
+    }
+
+    function cachePreloadElements() {
+        ui.player = ui.player || document.querySelector('.stk-player');
+        ui.preloadPanel = document.getElementById('stkPreloadPanel');
+        ui.preloadTitle = document.getElementById('stkPreloadTitle');
+        ui.preloadSub = document.getElementById('stkPreloadSub');
+        ui.preloadFill = document.getElementById('stkPreloadFill');
+        ui.preloadPercent = document.getElementById('stkPreloadPercent');
+        ui.preloadEta = document.getElementById('stkPreloadEta');
+        ui.preloadStopBtn = document.getElementById('stkPreloadStopBtn');
+    }
+
+    function updatePreloadUI() {
+        if (!ui.preloadFill) return;
+        var total = _preload.total || 0;
+        var done = _preload.done;
+        var pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
+        ui.preloadFill.style.width = pct + '%';
+        if (ui.preloadPercent) ui.preloadPercent.textContent = pct + '%';
+        if (ui.preloadSub) {
+            var curTrack = (_preload.index >= 0 && _preload.index < state.tracks.length) ? state.tracks[_preload.index] : null;
+            var name = curTrack ? ('　' + curTrack.title) : '';
+            ui.preloadSub.textContent = '正在读取 ' + done + ' / ' + total + ' 首' + name;
+        }
+        if (ui.preloadEta) {
+            var elapsed = (Date.now() - _preload.startTime) / 1000;
+            var rate = done > 0 && elapsed > 0 ? done / elapsed : 0;
+            var remain = total - done;
+            var eta = rate > 0 ? Math.ceil(remain / rate) : 0;
+            ui.preloadEta.textContent = done > 0 ? ('预计剩余 ' + eta + ' 秒') : '预计剩余 — 秒';
+        }
+    }
+
+    function showPreloadPanel() {
+        cachePreloadElements();
+        if (!ui.player) return;
+        ui.player.classList.add('stk-preloading');
+        updatePreloadUI();
+    }
+
+    // 预载面板淡出（移除 class，CSS 过渡负责动画），随后显示正常播放器 UI
+    function hidePreloadPanel() {
+        cachePreloadElements();
+        if (ui.player) ui.player.classList.remove('stk-preloading');
+        // 面板是覆盖在播放器之上的绝对定位层；移除 class 后 normal UI（sidebar/main/minibar）即恢复显示
+    }
+
+    function clearPreloadTimers() {
+        if (_preload.timer) { clearTimeout(_preload.timer); _preload.timer = null; }
+        if (_preload.estTimer) { clearInterval(_preload.estTimer); _preload.estTimer = null; }
+    }
+
+    // 用专用 probe Audio 探测单首曲目时长（防卡死：error / 超时均 resolve(null) 自动跳过）
+    function probeTrackDuration(track) {
+        return new Promise(function (resolve) {
+            var probe = _preload.probe;
+            if (!probe) { resolve(null); return; }
+            var settled = false;
+            var timeout = null;
+            function finish(val) {
+                if (settled) return;
+                settled = true;
+                if (timeout) { clearTimeout(timeout); timeout = null; }
+                probe.removeEventListener('loadedmetadata', onMeta);
+                probe.removeEventListener('error', onErr);
+                try { probe.removeAttribute('src'); probe.load(); } catch (e) { /* 忽略 */ }
+                resolve(val);
+            }
+            function onMeta() {
+                var d = probe.duration;
+                finish(d && isFinite(d) && d > 0 ? d : null);
+            }
+            function onErr() { finish(null); }
+            probe.addEventListener('loadedmetadata', onMeta);
+            probe.addEventListener('error', onErr);
+            // 单首最多等待 8 秒：缓冲卡死 / 文件无法找到时自动跳过，防止整体预载挂死
+            timeout = setTimeout(function () { finish(null); }, 8000);
+            try {
+                probe.preload = 'metadata';
+                probe.src = track.src;
+                probe.load();
+            } catch (e) { finish(null); }
+        });
+    }
+
+    function preloadNext() {
+        if (_preload.cancelled) { finishPreload(); return; }
+        // 跳过已有时长（缓存命中）与无音源的曲目（无音源计为失败/跳过，不阻塞）
+        while (_preload.index < _preload.total) {
+            var t = state.tracks[_preload.index];
+            if (t && t._preloadedDuration) {
+                _preload.done++;
+                _preload.index++;
+                updatePreloadUI();
+                continue;
+            }
+            break;
+        }
+        if (_preload.index >= _preload.total) { finishPreload(); return; }
+
+        var track = state.tracks[_preload.index];
+        if (!track || !track.src) {
+            // 找不到音源文件 → 自动跳过（防卡死），继续下一首
+            _preload.failed++;
+            _preload.done++;
+            _preload.index++;
+            updatePreloadUI();
+            setTimeout(preloadNext, 0);
+            return;
+        }
+
+        updatePreloadUI();
+        probeTrackDuration(track).then(function (sec) {
+            if (_preload.cancelled) { finishPreload(); return; }
+            if (sec) {
+                setTrackDuration(track.id, sec);
+            } else {
+                _preload.failed++;   // 缓冲失败 / 文件缺失 → 跳过，不卡死
+            }
+            _preload.done++;
+            _preload.index++;
+            updatePreloadUI();
+            preloadNext();
+        });
+    }
+
+    function finishPreload() {
+        if (!_preload.active) return;   // 幂等：避免取消与探测回调重复触发
+        _preload.active = false;
+        clearPreloadTimers();
+        // 释放 probe 资源
+        if (_preload.probe) {
+            try { _preload.probe.pause(); _preload.probe.removeAttribute('src'); _preload.probe.load(); } catch (e) { /* 忽略 */ }
+        }
+        if (ui.preloadTitle) ui.preloadTitle.textContent = _preload.cancelled ? '已停止预加载' : '预加载完成';
+        if (ui.preloadSub) {
+            var ok = _preload.total - _preload.failed;
+            ui.preloadSub.textContent = '已读取 ' + ok + ' / ' + _preload.total + ' 首' + (_preload.failed > 0 ? '（' + _preload.failed + ' 首跳过）' : '');
+        }
+        updatePreloadUI();
+        // 淡入淡出：短暂停留让用户看到完成态，再淡出面板并显示正常播放器 UI
+        setTimeout(function () { hidePreloadPanel(); }, _preload.cancelled ? 120 : 380);
+    }
+
+    // 手动停止预加载：直接进入播放器，剩余曲目不再预载
+    function cancelPreload() {
+        if (!_preload.active) return;
+        _preload.cancelled = true;
+        // 立即打断正在进行的探测
+        if (_preload.probe) {
+            try { _preload.probe.pause(); _preload.probe.removeAttribute('src'); _preload.probe.load(); } catch (e) { /* 忽略 */ }
+        }
+        finishPreload();
+    }
+
+    // 对外入口：开始快速预载（若已在进行则忽略）
+    function startTrackDurationPreload() {
+        if (_preload.active) return;
+        cachePreloadElements();
+        // 先应用缓存：已缓存的曲目立即显示时长，无需再探测
+        applyDurationCacheToTracks();
+        renderTrackList();
+
+        // 全部曲目时长均已就绪（缓存命中）→ 无需显示预载面板，直接呈现正常播放器
+        var allReady = (state.tracks || []).every(function (t) { return t && t._preloadedDuration; });
+        if (allReady) return;
+
+        _preload.active = true;
+        _preload.cancelled = false;
+        _preload.index = 0;
+        _preload.done = 0;
+        _preload.total = (state.tracks || []).length;
+        _preload.failed = 0;
+        _preload.startTime = Date.now();
+
+        if (!_preload.probe) {
+            _preload.probe = new Audio();
+            _preload.probe.preload = 'metadata';
+            _preload.probe.volume = 0;   // 探测不发声
+        }
+
+        showPreloadPanel();
+
+        // 绑定“停止预加载”按钮（幂等：先移除再绑定）
+        if (ui.preloadStopBtn) {
+            ui.preloadStopBtn.onclick = cancelPreload;
+        }
+        // 定时刷新预计剩余时间
+        _preload.estTimer = setInterval(updatePreloadUI, 500);
+
+        if (_preload.total === 0) {
+            finishPreload();
+            return;
+        }
+        preloadNext();
+    }
+
+    // 供导入/传输完成后调用：仅补齐仍缺时长的曲目（不强制显示面板，若有缺失才显示）
+    function preloadMissingDurations() {
+        if (_preload.active) return;
+        applyDurationCacheToTracks();
+        var missing = (state.tracks || []).some(function (t) { return t && t.src && !t._preloadedDuration; });
+        if (missing) startTrackDurationPreload();
+        else renderTrackList();
+    }
+
     // ==================== 初始化入口 ====================
     function initSoundtrackPlayer(containerId) {
         var targetId = containerId || _currentContainerId || 'soundtrackArea';
@@ -5596,7 +5916,10 @@
         bindEvents();
         updatePlaylistHeader();
         updateImportBarVisibility();
-        restoreCustomAudio(); // 异步恢复导入歌曲的音频数据
+        restoreCustomAudio().then(function () {
+            // 导入音源恢复完成后再开始时长预载，避免导入曲目因尚无 src 被误判为缺失
+            startTrackDurationPreload();
+        });
 
         // 底部控制条挂载到 body：页面切换隐藏播放器区域时仍可全局显示，且 fixed 定位不受父级影响
         if (ui.miniBar && ui.miniBar.parentElement !== document.body) {

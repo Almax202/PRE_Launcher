@@ -38,6 +38,7 @@
     <link rel="preload" href="./css/denglu.css?v=3.2" as="style">
     <link rel="stylesheet" href="./css/denglu.css?v=3.2">
     <link rel="stylesheet" href="./css/homenav.css">
+    <link rel="stylesheet" href="./css/nav-mega.css?v=1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'" onerror="this.onerror=null; this.media='all'; this.href='./css/font-awesome.min.css'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" onerror="this.onerror=null; window.JSZipFallback=true" defer></script>
@@ -355,6 +356,16 @@
                         100% { background-position: 0% 50%; }
                     }
 
+                    @keyframes decemberShift {
+                        0% { background-position: 0% 50%; }
+                        18% { background-position: 42% 20%; }
+                        36% { background-position: 100% 44%; }
+                        54% { background-position: 62% 84%; }
+                        72% { background-position: 18% 68%; }
+                        88% { background-position: 74% 38%; }
+                        100% { background-position: 0% 50%; }
+                    }
+
                     @keyframes passS1Shift {
                         0% { background-position: 0% 30%; }
                         20% { background-position: 40% 15%; }
@@ -362,6 +373,14 @@
                         60% { background-position: 100% 70%; }
                         80% { background-position: 50% 90%; }
                         100% { background-position: 0% 30%; }
+                    }
+
+                    @keyframes passS2Shift {
+                        0% { background-position: 10% 20%; }
+                        25% { background-position: 60% 35%; }
+                        50% { background-position: 90% 65%; }
+                        75% { background-position: 35% 85%; }
+                        100% { background-position: 10% 20%; }
                     }
                     
                     @keyframes particleFloat {
@@ -1134,10 +1153,251 @@
             spaceBgInstances[containerId] = { destroy: destroy };
         }
 
+        // 第二赛季「锚点」限定动态背景：明亮淡蓝海底光柱 + 悬浮锚点徽记
+        function create3DPassAnchorBackground(containerId) {
+            if (spaceBgInstances[containerId]) {
+                spaceBgInstances[containerId].destroy();
+            }
+
+            var container = document.getElementById(containerId);
+            if (!container) return;
+
+            var canvas = document.createElement('canvas');
+            canvas.id = containerId + '_passanchor';
+            canvas.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+            container.style.position = container.style.position || 'relative';
+            container.appendChild(canvas);
+
+            var ctx = canvas.getContext('2d');
+            var w = container.offsetWidth || window.innerWidth;
+            var h = container.offsetHeight || window.innerHeight;
+            var cx = w / 2;
+            var mouseX = cx, mouseY = h / 2, tMouseX = cx, tMouseY = h / 2;
+            var animationId = null;
+            var time = 0;
+            var bubbles = [];
+            var ripples = [];
+
+            function resize() {
+                w = container.offsetWidth || window.innerWidth;
+                h = container.offsetHeight || window.innerHeight;
+                cx = w / 2;
+                var dpr = window.devicePixelRatio || 1;
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
+                canvas.style.width = w + 'px';
+                canvas.style.height = h + 'px';
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                initBubbles();
+            }
+
+            function initBubbles() {
+                bubbles = [];
+                var count = Math.max(24, Math.floor((w * h) / 22000));
+                for (var i = 0; i < count; i++) {
+                    bubbles.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: Math.random() * 3.2 + 1,
+                        speed: Math.random() * 0.45 + 0.12,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swayAmp: Math.random() * 14 + 6,
+                        depth: Math.random() * 0.6 + 0.2,
+                        alpha: Math.random() * 0.35 + 0.15
+                    });
+                }
+            }
+
+            function drawBase() {
+                var g = ctx.createLinearGradient(0, 0, 0, h);
+                g.addColorStop(0, '#062a44');
+                g.addColorStop(0.35, '#0b4f74');
+                g.addColorStop(0.62, '#1a7fae');
+                g.addColorStop(0.85, '#3fb0dd');
+                g.addColorStop(1, '#bff1ff');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, w, h);
+
+                // 底部海面亮光
+                var glow = ctx.createRadialGradient(cx, h * 1.02, 0, cx, h * 1.02, Math.max(w, h) * 0.85);
+                glow.addColorStop(0, 'rgba(216, 247, 255, 0.55)');
+                glow.addColorStop(0.45, 'rgba(111, 227, 255, 0.18)');
+                glow.addColorStop(1, 'rgba(6, 42, 68, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(0, 0, w, h);
+
+                // 左上角冷色氛围
+                var cool = ctx.createRadialGradient(w * 0.18, h * 0.12, 0, w * 0.18, h * 0.12, Math.max(w, h) * 0.6);
+                cool.addColorStop(0, 'rgba(111, 227, 255, 0.20)');
+                cool.addColorStop(1, 'rgba(6, 42, 68, 0)');
+                ctx.fillStyle = cool;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            // 自上而下的光柱
+            function drawLightShafts() {
+                var count = 9;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (var i = 0; i < count; i++) {
+                    var baseX = (w / (count + 1)) * (i + 1);
+                    var sway = Math.sin(time * 0.55 + i * 1.2) * w * 0.035;
+                    var topX = baseX + sway + (tMouseX - cx) * 0.012;
+                    var bottomX = baseX + sway * 2.2;
+                    var width = w * (0.035 + Math.sin(time * 0.8 + i) * 0.01);
+                    var alpha = 0.05 + Math.abs(Math.sin(time * 0.7 + i * 0.9)) * 0.07;
+                    var grad = ctx.createLinearGradient(topX, 0, bottomX, h);
+                    grad.addColorStop(0, 'rgba(216, 247, 255,' + (alpha * 1.6) + ')');
+                    grad.addColorStop(0.55, 'rgba(111, 227, 255,' + alpha + ')');
+                    grad.addColorStop(1, 'rgba(111, 227, 255, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.moveTo(topX - width * 0.35, 0);
+                    ctx.lineTo(topX + width * 0.35, 0);
+                    ctx.lineTo(bottomX + width, h);
+                    ctx.lineTo(bottomX - width, h);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // 中央锚点徽记（缓慢旋转 + 呼吸辉光）
+            function drawAnchorEmblem() {
+                var s = Math.min(w, h) * 0.17;
+                if (s < 40) s = 40;
+                var ax = cx + (tMouseX - cx) * 0.03;
+                var ay = h * 0.46 + (tMouseY - h / 2) * 0.02;
+                var pulse = 0.72 + Math.sin(time * 1.6) * 0.28;
+
+                ctx.save();
+                // 辉光
+                var gl = ctx.createRadialGradient(ax, ay, 0, ax, ay, s * 3.4);
+                gl.addColorStop(0, 'rgba(216, 247, 255,' + (0.28 * pulse) + ')');
+                gl.addColorStop(0.35, 'rgba(111, 227, 255,' + (0.14 * pulse) + ')');
+                gl.addColorStop(1, 'rgba(111, 227, 255, 0)');
+                ctx.fillStyle = gl;
+                ctx.beginPath();
+                ctx.arc(ax, ay, s * 3.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.translate(ax, ay);
+                ctx.rotate(Math.sin(time * 0.45) * 0.07);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = 'rgba(232, 251, 255,' + (0.85 * pulse + 0.15) + ')';
+                ctx.lineWidth = s * 0.085;
+                ctx.shadowColor = 'rgba(111, 227, 255, 0.9)';
+                ctx.shadowBlur = 18;
+
+                // 顶环
+                ctx.beginPath();
+                ctx.arc(0, -s * 0.82, s * 0.15, 0, Math.PI * 2);
+                ctx.stroke();
+                // 主杆
+                ctx.beginPath();
+                ctx.moveTo(0, -s * 0.66);
+                ctx.lineTo(0, s * 0.74);
+                ctx.stroke();
+                // 横杆
+                ctx.beginPath();
+                ctx.moveTo(-s * 0.3, -s * 0.42);
+                ctx.lineTo(s * 0.3, -s * 0.42);
+                ctx.stroke();
+                // 锚爪
+                ctx.beginPath();
+                ctx.moveTo(-s * 0.58, s * 0.16);
+                ctx.quadraticCurveTo(-s * 0.52, s * 0.74, 0, s * 0.74);
+                ctx.quadraticCurveTo(s * 0.52, s * 0.74, s * 0.58, s * 0.16);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 海面涟漪
+            function drawRipples() {
+                if (Math.random() < 0.018 && ripples.length < 6) {
+                    ripples.push({ r: 10, alpha: 0.45 });
+                }
+                for (var i = ripples.length - 1; i >= 0; i--) {
+                    var rp = ripples[i];
+                    rp.r += 1.9;
+                    rp.alpha *= 0.988;
+                    if (rp.alpha < 0.02 || rp.r > Math.max(w, h) * 0.7) { ripples.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(216, 247, 255,' + rp.alpha + ')';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.ellipse(cx, h * 0.9, rp.r, rp.r * 0.26, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            function drawBubbles() {
+                bubbles.forEach(function(b) {
+                    b.y -= b.speed;
+                    b.swayPhase += 0.015;
+                    if (b.y < -12) { b.y = h + 12; b.x = Math.random() * w; }
+                    var px = b.x + Math.sin(b.swayPhase) * b.swayAmp - (tMouseX - cx) * b.depth * 0.1;
+                    var py = b.y - (tMouseY - h / 2) * b.depth * 0.06;
+                    ctx.beginPath();
+                    ctx.arc(px, py, b.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(216, 247, 255,' + b.alpha + ')';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(255, 255, 255,' + (b.alpha * 0.8) + ')';
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                });
+            }
+
+            function animate() {
+                time += 0.008;
+                tMouseX += (mouseX - tMouseX) * 0.05;
+                tMouseY += (mouseY - tMouseY) * 0.05;
+                ctx.clearRect(0, 0, w, h);
+                drawBase();
+                drawLightShafts();
+                drawAnchorEmblem();
+                drawRipples();
+                drawBubbles();
+                animationId = requestAnimationFrame(animate);
+            }
+
+            function onMouseMove(e) {
+                var rect = container.getBoundingClientRect();
+                mouseX = e.clientX - rect.left;
+                mouseY = e.clientY - rect.top;
+            }
+            function onMouseLeave() {
+                mouseX = cx;
+                mouseY = h / 2;
+            }
+            function onResize() { resize(); }
+            function destroy() {
+                if (animationId) cancelAnimationFrame(animationId);
+                if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+                container.removeEventListener('mousemove', onMouseMove);
+                container.removeEventListener('mouseleave', onMouseLeave);
+                window.removeEventListener('resize', onResize);
+                delete spaceBgInstances[containerId];
+            }
+
+            container.addEventListener('mousemove', onMouseMove);
+            container.addEventListener('mouseleave', onMouseLeave);
+            window.addEventListener('resize', onResize);
+
+            resize();
+            animate();
+
+            spaceBgInstances[containerId] = { destroy: destroy };
+        }
+
         // 3D 背景分发器：按背景 ID 路由到对应场景（默认深空场景）
         window.create3DBackground = function(containerId, backgroundId) {
             if (backgroundId === 'pass-bg-s1-120') {
                 create3DPassPeakBackground(containerId);
+            } else if (backgroundId === 'pass-bg-s2-120') {
+                create3DPassAnchorBackground(containerId);
             } else {
                 create3DSpaceBackground(containerId);
             }
@@ -5559,9 +5819,11 @@
                     
                     // 点击外部关闭下拉框
                     document.addEventListener('click', function(e) {
+                        var userAreaEl = document.getElementById('uiMinUserArea');
                         if (userDropdown.classList.contains('show') && 
                             !userDropdown.contains(e.target) && 
-                            !userMenuBtn.contains(e.target)) {
+                            !userMenuBtn.contains(e.target) &&
+                            !(userAreaEl && userAreaEl.contains(e.target))) {
                             userDropdown.classList.remove('show');
                             userMenuBtn.querySelector('i').className = 'fas fa-chevron-down';
                         }
@@ -7039,6 +7301,10 @@
                 <i class="fas fa-cog"></i>
                 <span>全局设置</span>
             </div>
+            <div class="ui-min-nav-item" data-nav="search">
+                <i class="fas fa-search"></i>
+                <span>搜索</span>
+            </div>
             <div class="ui-min-nav-item" data-nav="feedback" id="uiMinFeedback">
                 <i class="fas fa-comment-dots"></i>
                 <span>反馈建议</span>
@@ -7422,51 +7688,45 @@
                                         <form id="loginForm">
                                 <div class="input-group username-group">
                                     <i class="fas fa-user"></i>
-                                    <input type="text" id="username" placeholder="账号">
+                                    <input type="text" id="username" placeholder="账号 / 手机号 / 邮箱" autocomplete="username">
                                     <span class="quick-login-tag" id="quickLoginTag" style="display: none;">快速登录模式</span>
                                 </div>
-                                
-                                <div class="captcha-group">
-                                    <div class="captcha-row">
-                                        <div class="input-group captcha-input">
-                                            <i class="fas fa-shield-alt"></i>
-                                            <input type="text" id="captcha" placeholder="验证码">
-                                        </div>
-                                        <div class="captcha-img" id="captchaImage">
-                                            <span class="captcha-text">加载中...</span>
-                                        </div>
-                                    </div>
-                                    <div class="captcha-hint">点击刷新验证码</div>
-                                </div>
-                                
-                                <div class="password-section" id="passwordSection" style="display: none;">
-                                    <div class="input-group">
+
+                                <div class="password-section" id="passwordSection">
+                                    <div class="input-group password-group">
                                         <i class="fas fa-lock"></i>
-                                        <input type="password" id="password" placeholder="密码">
-                                        <button type="button" class="toggle-password" data-target="password">
+                                        <input type="password" id="password" placeholder="密码" autocomplete="current-password">
+                                        <button type="button" class="toggle-password" data-target="password" aria-label="显示或隐藏密码">
                                             <i class="fas fa-eye"></i>
                                         </button>
                                     </div>
-                                    
-                                    <div class="options">
-                                        <div class="left-options">
-                                            <div class="remember-account">
-                                                <input type="checkbox" id="rememberAccount">
-                                                <label for="rememberAccount">记住我</label>
-                                            </div>
-                                            <div class="remember">
-                                                <input type="checkbox" id="remember">
-                                                <label for="remember">快速登录</label>
-                                            </div>
-                                            <div class="auto-login">
-                                                <input type="checkbox" id="autoLogin" disabled>
-                                                <label for="autoLogin">自动登录</label>
-                                            </div>
-                                        </div>
-                                        <div class="forgot-password">
-                                            <a href="#" id="forgotPassword">忘记密码？</a>
-                                        </div>
+
+                                    <div class="login-options" aria-label="登录选项">
+                                        <label class="login-option" for="rememberAccount">
+                                            <input type="checkbox" id="rememberAccount">
+                                            <span>记住我</span>
+                                        </label>
+                                        <label class="login-option" for="remember">
+                                            <input type="checkbox" id="remember">
+                                            <span>快速登录</span>
+                                        </label>
+                                        <label class="login-option" for="autoLogin">
+                                            <input type="checkbox" id="autoLogin" disabled>
+                                            <span>自动登录</span>
+                                        </label>
                                     </div>
+                                    <div class="login-forgot-row">
+                                        <a href="#" id="forgotPassword">忘记密码？</a>
+                                    </div>
+                                </div>
+
+                                <div class="login-verify-box" id="loginVerifyBox" role="checkbox" aria-checked="false" aria-label="点击进行人机验证" tabindex="0">
+                                    <span class="login-verify-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                                    <span class="login-verify-text" id="loginVerifyText">点击进行验证</span>
+                                    <span class="login-verify-brand" aria-hidden="true">
+                                        <i class="fas fa-shield-alt"></i>
+                                        <span>安全验证</span>
+                                    </span>
                                 </div>
                                 
                                 <div class="agreement-section">
@@ -7567,19 +7827,15 @@
                                             </div>
                                         </div>
                                         
-                                        <!-- 步骤3 -->
+                                        <!-- 步骤3：安全验证与完成注册 -->
                                         <div id="inlineRegisterStep3" class="register-step" style="display: none;">
-                                            <div class="captcha-group">
-                                                <div class="captcha-row">
-                                                    <div class="input-group captcha-input">
-                                                        <i class="fas fa-shield-alt"></i>
-                                                        <input type="text" id="inlineRegCaptcha" placeholder="验证码">
-                                                    </div>
-                                                    <div class="captcha-img" id="inlineRegCaptchaImage">
-                                                        <span class="captcha-text">加载中...</span>
-                                                    </div>
-                                                </div>
-                                                <div class="captcha-hint">点击刷新验证码</div>
+                                            <div class="login-verify-box" id="inlineRegisterVerifyBox" role="checkbox" aria-checked="false" aria-label="点击进行注册安全验证" tabindex="0">
+                                                <span class="login-verify-check" aria-hidden="true"><i class="fas fa-check"></i></span>
+                                                <span class="login-verify-text" id="inlineRegisterVerifyText">点击进行安全验证</span>
+                                                <span class="login-verify-brand" aria-hidden="true">
+                                                    <i class="fas fa-shield-alt"></i>
+                                                    <span>PRE 安全验证</span>
+                                                </span>
                                             </div>
                                             <div class="agreement-section">
                                                 <input type="checkbox" id="inlineRegisterAgreement">
@@ -9997,6 +10253,44 @@
         </div>
     </div>
 
+    <!-- 登录人机验证弹窗：点击图片不刷新，仅可通过刷新按钮更换验证码 -->
+    <div id="loginCaptchaModal" class="captcha-verify-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="loginCaptchaTitle">
+        <div class="captcha-verify-content">
+            <div class="captcha-verify-form">
+                <div class="captcha-verify-header">
+                    <div class="captcha-verify-icon"><i class="fas fa-shield-alt"></i></div>
+                    <h3 id="loginCaptchaTitle">PRE 安全验证</h3>
+                    <p id="loginCaptchaDescription">请输入图片中的字符，完成登录前的人机验证</p>
+                </div>
+                <div class="captcha-verify-body">
+                    <div class="captcha-img captcha-img-large" id="captchaImage" aria-label="验证码图片">
+                        <span class="captcha-text">验证码加载中...</span>
+                    </div>
+                    <button type="button" class="captcha-refresh-btn" id="loginCaptchaRefresh">
+                        <i class="fas fa-rotate"></i>
+                        <span>刷新验证码</span>
+                    </button>
+                    <div class="input-group captcha-verify-field">
+                        <i class="fas fa-shield-alt"></i>
+                        <input type="text" id="loginCaptchaInput" placeholder="请输入验证码" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                    </div>
+                    <div class="captcha-verify-error" id="loginCaptchaError" role="alert">
+                        <i class="fas fa-circle-exclamation"></i>
+                        <span id="loginCaptchaErrorText">验证码错误，请重新输入</span>
+                    </div>
+                    <div class="captcha-verify-footer">
+                        <button type="button" class="captcha-btn ghost" id="loginCaptchaCancel">取消</button>
+                        <button type="button" class="captcha-btn primary" id="loginCaptchaConfirm">确定</button>
+                    </div>
+                </div>
+            </div>
+            <div class="captcha-verify-success" aria-live="polite">
+                <div class="captcha-success-circle"><i class="fas fa-check"></i></div>
+                <p>验证通过</p>
+            </div>
+        </div>
+    </div>
+
     <div id="forgotPasswordModal" class="custom-alert">
         <div class="feedback-unified-card" style="width: 480px;">
             <div class="feedback-unified-header">
@@ -10506,7 +10800,8 @@
             // 页面加载时检测网络状态
             checkNetworkStatusOnLoad();
             
-            fetchCaptcha();
+            initLoginCaptchaVerification();
+            initRegistrationCaptchaVerification();
             loadSavedCredentials();
             checkAutoLogin();
             loadSettings();
@@ -10516,10 +10811,6 @@
             
             // 启动器核心功能模式选择弹窗（未选择过模式时显示，优先级最高）
             initLauncherModePopup();
-            
-            document.getElementById('captchaImage').addEventListener('click', function(e) {
-                fetchCaptcha(e);
-            });
             
             window.addEventListener('online', function() {
                 updateOfflineModeButton();
@@ -10655,7 +10946,7 @@
                     </div>
                     <p class="feedback-unified-subtitle">
                         启用"快速登录"后，您的账号密码将保存在本地浏览器中。下次访问登录页面时，
-                        将自动进入快速登录模式，只需点击登录按钮即可直接进入游戏大厅，无需再次输入验证码和密码。
+                        将自动回填账号和密码。下次访问时，完成人机验证后点击快速登录即可进入游戏大厅。
                     </p>
                     <p class="feedback-unified-tip" style="color: #e74c3c; font-weight: 600; margin-bottom: 18px;">
                         <i class="fas fa-exclamation-triangle" style="color: #e74c3c;"></i>请注意：此功能仅建议在个人设备上使用，公共设备请谨慎开启！
@@ -10698,7 +10989,6 @@
             const rememberMe = localStorage.getItem('rememberMe') === 'true';
             if (rememberMe && savedUsernameValue && this.value !== savedUsernameValue) {
                 disableQuickLoginMode();
-                fetchCaptcha();
             }
         });
         
@@ -10966,18 +11256,19 @@
         }
 
         function enableQuickLoginMode() {
-            document.querySelector('.captcha-group').style.display = 'none';
-            document.getElementById('passwordSection').style.display = 'none';
-            document.querySelector('.agreement-section').style.display = 'none';
+            // 快速登录仅预填凭据，密码、登录选项、协议与验证入口始终保持可见
+            document.getElementById('passwordSection').style.display = 'block';
+            document.querySelector('.agreement-section').style.display = 'block';
+            document.getElementById('loginForm').classList.add('quick-login-active');
             document.getElementById('loginButton').innerHTML = '<i class="fas fa-sign-in-alt"></i> 快速登录';
             document.getElementById('loginButton').classList.add('quick-login');
             document.getElementById('quickLoginTag').style.display = 'inline';
         }
         
         function disableQuickLoginMode() {
-            document.querySelector('.captcha-group').style.display = 'block';
             document.getElementById('passwordSection').style.display = 'block';
             document.querySelector('.agreement-section').style.display = 'block';
+            document.getElementById('loginForm').classList.remove('quick-login-active');
             document.getElementById('loginButton').innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
             document.getElementById('loginButton').classList.remove('quick-login');
             document.getElementById('quickLoginTag').style.display = 'none';
@@ -10985,6 +11276,7 @@
             localStorage.removeItem('rememberMe');
             localStorage.removeItem('savedPassword');
             document.getElementById('remember').checked = false;
+            resetLoginHumanVerification();
         }
         
         function checkAutoLogin() {
@@ -11050,6 +11342,238 @@
             }, 1500);
         }
         
+        // ==================== 登录人机验证 ====================
+        var loginHumanVerified = false;
+        var inlineRegisterHumanVerified = false;
+        var captchaVerifyPurpose = 'login';
+        var loginCaptchaSuccessTimer = null;
+        var loginCaptchaCloseTimer = null;
+
+        function setLoginHumanVerified(verified) {
+            loginHumanVerified = !!verified;
+            var box = document.getElementById('loginVerifyBox');
+            var text = document.getElementById('loginVerifyText');
+            if (!box) return;
+            box.classList.toggle('is-verified', loginHumanVerified);
+            box.classList.remove('attention');
+            box.setAttribute('aria-checked', loginHumanVerified ? 'true' : 'false');
+            if (text) text.textContent = loginHumanVerified ? '验证已通过' : '点击进行验证';
+        }
+
+        function resetLoginHumanVerification() {
+            setLoginHumanVerified(false);
+        }
+
+        function setInlineRegisterHumanVerified(verified) {
+            inlineRegisterHumanVerified = !!verified;
+            var box = document.getElementById('inlineRegisterVerifyBox');
+            var text = document.getElementById('inlineRegisterVerifyText');
+            if (!box) return;
+            box.classList.toggle('is-verified', inlineRegisterHumanVerified);
+            box.classList.remove('attention');
+            box.setAttribute('aria-checked', inlineRegisterHumanVerified ? 'true' : 'false');
+            if (text) text.textContent = inlineRegisterHumanVerified ? '安全验证已通过' : '点击进行安全验证';
+        }
+
+        function resetInlineRegisterHumanVerification() {
+            setInlineRegisterHumanVerified(false);
+        }
+
+        function showLoginCaptchaError(message) {
+            var error = document.getElementById('loginCaptchaError');
+            var text = document.getElementById('loginCaptchaErrorText');
+            if (text) text.textContent = message;
+            if (error) error.classList.add('show');
+        }
+
+        function hideLoginCaptchaError() {
+            var error = document.getElementById('loginCaptchaError');
+            if (error) error.classList.remove('show');
+        }
+
+        function openLoginCaptchaModal() {
+            openCaptchaVerifyModal('login');
+        }
+
+        function openInlineRegisterCaptchaModal() {
+            openCaptchaVerifyModal('inlineRegister');
+        }
+
+        function openCaptchaVerifyModal(purpose) {
+            if (purpose === 'login' && loginHumanVerified) return;
+            if (purpose === 'inlineRegister' && inlineRegisterHumanVerified) return;
+
+            captchaVerifyPurpose = purpose === 'inlineRegister' ? 'inlineRegister' : 'login';
+            var modal = document.getElementById('loginCaptchaModal');
+            var input = document.getElementById('loginCaptchaInput');
+            if (!modal || !input) return;
+
+            var description = document.getElementById('loginCaptchaDescription');
+            if (description) {
+                description.textContent = captchaVerifyPurpose === 'inlineRegister'
+                    ? '请输入图片中的字符，完成注册前的人机验证'
+                    : '请输入图片中的字符，完成登录前的人机验证';
+            }
+            if (loginCaptchaSuccessTimer) clearTimeout(loginCaptchaSuccessTimer);
+            if (loginCaptchaCloseTimer) clearTimeout(loginCaptchaCloseTimer);
+            modal.classList.remove('closing', 'is-verified');
+            modal.style.display = 'flex';
+            input.disabled = false;
+            input.value = '';
+            document.getElementById('loginCaptchaRefresh').disabled = false;
+            document.getElementById('loginCaptchaCancel').disabled = false;
+            document.getElementById('loginCaptchaConfirm').disabled = false;
+            hideLoginCaptchaError();
+            captchaRetryCount = 0;
+            fetchCaptcha();
+            setTimeout(function() {
+                if (modal.style.display !== 'none') input.focus();
+            }, 180);
+        }
+
+        function closeLoginCaptchaModal(immediate) {
+            var modal = document.getElementById('loginCaptchaModal');
+            if (!modal) return;
+            if (loginCaptchaSuccessTimer) {
+                clearTimeout(loginCaptchaSuccessTimer);
+                loginCaptchaSuccessTimer = null;
+            }
+            if (loginCaptchaCloseTimer) {
+                clearTimeout(loginCaptchaCloseTimer);
+                loginCaptchaCloseTimer = null;
+            }
+
+            function finishClose() {
+                modal.style.display = 'none';
+                modal.classList.remove('closing', 'is-verified');
+                var input = document.getElementById('loginCaptchaInput');
+                if (input) input.disabled = false;
+                document.getElementById('loginCaptchaRefresh').disabled = false;
+                document.getElementById('loginCaptchaCancel').disabled = false;
+                document.getElementById('loginCaptchaConfirm').disabled = false;
+                hideLoginCaptchaError();
+            }
+
+            if (immediate) {
+                finishClose();
+            } else {
+                modal.classList.add('closing');
+                loginCaptchaCloseTimer = setTimeout(finishClose, 240);
+            }
+        }
+
+        function confirmLoginCaptcha() {
+            var modal = document.getElementById('loginCaptchaModal');
+            var input = document.getElementById('loginCaptchaInput');
+            if (!modal || !input || modal.classList.contains('is-verified')) return;
+
+            var answer = input.value.trim().toUpperCase();
+            var expected = String(window.currentCaptchaCode || '').toUpperCase();
+            if (!answer) {
+                showLoginCaptchaError('请输入图片中的验证码');
+                input.focus();
+                return;
+            }
+            if (!expected) {
+                showLoginCaptchaError('验证码尚未加载完成，请稍后重试');
+                return;
+            }
+            if (answer !== expected) {
+                showLoginCaptchaError('验证码错误，已为您更换，请重新输入');
+                input.value = '';
+                fetchCaptcha();
+                input.focus();
+                return;
+            }
+
+            hideLoginCaptchaError();
+            if (captchaVerifyPurpose === 'inlineRegister') {
+                setInlineRegisterHumanVerified(true);
+            } else {
+                setLoginHumanVerified(true);
+            }
+            modal.classList.add('is-verified');
+            input.disabled = true;
+            document.getElementById('loginCaptchaRefresh').disabled = true;
+            document.getElementById('loginCaptchaCancel').disabled = true;
+            document.getElementById('loginCaptchaConfirm').disabled = true;
+
+            // 先展示居中绿色对号，再自动关闭弹窗
+            loginCaptchaSuccessTimer = setTimeout(function() {
+                closeLoginCaptchaModal();
+            }, 950);
+        }
+
+        function initLoginCaptchaVerification() {
+            var box = document.getElementById('loginVerifyBox');
+            var modal = document.getElementById('loginCaptchaModal');
+            if (!box || !modal || box.dataset.bound === 'true') return;
+            box.dataset.bound = 'true';
+
+            box.addEventListener('click', openLoginCaptchaModal);
+            box.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openLoginCaptchaModal();
+                }
+            });
+
+            document.getElementById('loginCaptchaRefresh').addEventListener('click', function() {
+                var input = document.getElementById('loginCaptchaInput');
+                input.value = '';
+                hideLoginCaptchaError();
+                captchaRetryCount = 0;
+                fetchCaptcha();
+                input.focus();
+            });
+            document.getElementById('loginCaptchaCancel').addEventListener('click', function() {
+                closeLoginCaptchaModal();
+            });
+            document.getElementById('loginCaptchaConfirm').addEventListener('click', confirmLoginCaptcha);
+            document.getElementById('loginCaptchaInput').addEventListener('input', hideLoginCaptchaError);
+
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal && !modal.classList.contains('is-verified')) {
+                    closeLoginCaptchaModal();
+                }
+            });
+            modal.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmLoginCaptcha();
+                } else if (e.key === 'Escape' && !modal.classList.contains('is-verified')) {
+                    e.preventDefault();
+                    closeLoginCaptchaModal();
+                }
+            });
+
+            // 修改登录凭据后需重新完成人机验证
+            ['username', 'password'].forEach(function(id) {
+                var field = document.getElementById(id);
+                if (field) {
+                    field.addEventListener('input', function() {
+                        if (loginHumanVerified) resetLoginHumanVerification();
+                    });
+                }
+            });
+            setLoginHumanVerified(false);
+        }
+
+        function initRegistrationCaptchaVerification() {
+            var box = document.getElementById('inlineRegisterVerifyBox');
+            if (!box || box.dataset.bound === 'true') return;
+            box.dataset.bound = 'true';
+
+            box.addEventListener('click', openInlineRegisterCaptchaModal);
+            box.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openInlineRegisterCaptchaModal();
+                }
+            });
+            setInlineRegisterHumanVerified(false);
+        }
+
         function fetchCaptcha(event) {
             if (event) {
                 event.stopPropagation();
@@ -13134,6 +13658,10 @@
                         <i class="fas fa-envelope"></i>
                         <span>邮件</span>
                     </div>
+                    <div class="ui-min-nav-item" data-nav="search">
+                        <i class="fas fa-search"></i>
+                        <span>搜索</span>
+                    </div>
                     <div class="ui-min-nav-item" data-nav="feedback" id="uiMinFeedback">
                         <i class="fas fa-comment-dots"></i>
                         <span>反馈</span>
@@ -13307,9 +13835,9 @@
         // 其中 position 与四个显隐开关两页共享同步；order / orderLogin 各自独立、互不同步
         var UI_NAV_LAYOUT_KEY = 'uiNavLayout';
         // 大厅模式下的 8 个顶级导航条目（key 取 data-menu 或 data-nav）
-        var UI_NAV_DEFAULT_ORDER = ['gamecenter', 'task-center', 'battlepass', 'shop', 'warehouse', 'announcement-center', 'mail', 'feedback'];
+        var UI_NAV_DEFAULT_ORDER = ['gamecenter', 'task-center', 'battlepass', 'shop', 'warehouse', 'announcement-center', 'mail', 'search', 'feedback'];
         // 登录页导航条目默认顺序（与大厅条目不同，顺序独立存储、互不同步）
-        var UI_LOGIN_NAV_DEFAULT_ORDER = ['login', 'register', 'settings', 'feedback'];
+        var UI_LOGIN_NAV_DEFAULT_ORDER = ['login', 'register', 'settings', 'search', 'feedback'];
         var uiEditModeActive = false;
 
         function getUiNavLayout() {
@@ -13362,6 +13890,14 @@
                 savedOrder.forEach(function(key) {
                     if (keyed[key]) centerNav.appendChild(keyed[key]);
                 });
+
+                // 兼容旧布局数据：新增的「搜索」条目未记录时，默认放在「反馈」之前
+                if (savedOrder.indexOf('search') === -1 && keyed['search']) {
+                    var feedbackEl = keyed['feedback'];
+                    if (feedbackEl && feedbackEl.parentElement === centerNav) {
+                        centerNav.insertBefore(keyed['search'], feedbackEl);
+                    }
+                }
             }
 
             // 2) 排版位置（大厅与登录页共享同步）
@@ -30073,6 +30609,35 @@
             });
         }
 
+        // 支持账号名、绑定手机号、绑定邮箱登录，并返回对应账户
+        function findUserByLoginIdentifier(users, identifier) {
+            var value = String(identifier || '').trim();
+            if (!value) return null;
+
+            // 账号名优先，保持原有精确匹配规则
+            var byUsername = users.find(function(user) {
+                return String(user.username || '') === value;
+            });
+            if (byUsername) return byUsername;
+
+            var phoneValue = value.replace(/[\s-]/g, '');
+            if (/^1[3-9]\d{9}$/.test(phoneValue)) {
+                var byPhone = users.find(function(user) {
+                    return String(user.phone || '').replace(/[\s-]/g, '') === phoneValue;
+                });
+                if (byPhone) return byPhone;
+            }
+
+            if (value.indexOf('@') !== -1) {
+                var emailValue = value.toLowerCase();
+                var byEmail = users.find(function(user) {
+                    return String(user.email || '').trim().toLowerCase() === emailValue;
+                });
+                if (byEmail) return byEmail;
+            }
+            return null;
+        }
+
         function handleLogin() {
             var isOfflineMode = localStorage.getItem('offlineMode') === 'true';
             
@@ -30082,11 +30647,24 @@
                 noNetworkModal.style.animation = 'fadeIn 0.3s ease';
                 return;
             }
+
+            // 所有手动登录（含快速登录）都必须先完成人机验证
+            if (!loginHumanVerified) {
+                showToastWarning('请先点击“点击进行验证”完成人机验证，再进行登录', '需要安全验证');
+                var verifyBox = document.getElementById('loginVerifyBox');
+                if (verifyBox) {
+                    verifyBox.classList.remove('attention');
+                    void verifyBox.offsetWidth;
+                    verifyBox.classList.add('attention');
+                    verifyBox.focus();
+                    setTimeout(function() {
+                        verifyBox.classList.remove('attention');
+                    }, 650);
+                }
+                return;
+            }
             
-            var captchaGroup = document.querySelector('.captcha-group');
-            var passwordSection = document.getElementById('passwordSection');
-            var isQuickLogin = captchaGroup.style.display === 'none' && passwordSection.style.display === 'none';
-            
+            var isQuickLogin = document.getElementById('loginButton').classList.contains('quick-login');
             var loginAgreement = document.getElementById('loginAgreement');
             var agreementSection = document.querySelector('.agreement-section');
             
@@ -30094,89 +30672,55 @@
             
             if (!isQuickLogin && !loginAgreement.checked) {
                 agreementSection.classList.add('error');
-                
-                // 2秒后移除错误状态
                 setTimeout(function() {
                     agreementSection.classList.remove('error');
                 }, 2000);
-                
                 return;
             }
             
-            var username = document.getElementById('username').value;
+            var loginIdentifier = document.getElementById('username').value.trim();
             var password = document.getElementById('password').value;
-            var captcha = document.getElementById('captcha').value;
             
-            // 快速登录模式下，密码输入框被隐藏，从 localStorage 读取保存的密码
-            if (isQuickLogin) {
-                var savedPwd = localStorage.getItem('savedPassword');
-                if (savedPwd) {
-                    password = savedPwd;
-                }
+            // 快速登录密码已预填；若被清空则使用本地保存的密码
+            if (isQuickLogin && !password) {
+                password = localStorage.getItem('savedPassword') || '';
             }
             
-            if (!username) {
+            if (!loginIdentifier) {
                 showAlert(getLanguageText('enterAccount'));
                 return;
             }
-            
-            if (!isQuickLogin) {
-                if (!captcha) {
-                    return;
-                }
-                
-                if (captcha.toUpperCase() !== window.currentCaptchaCode) {
-                    showAlert(getLanguageText('captchaError'));
-                    fetchCaptcha();
-                    document.getElementById('captcha').value = '';
-                    document.getElementById('captcha').focus();
-                    return;
-                }
+            if (!password) {
+                showAlert(getLanguageText('enterPassword'));
+                return;
             }
             
             var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-            var userExists = users.find(function(user) {
-                return user.username === username;
-            });
+            var userExists = findUserByLoginIdentifier(users, loginIdentifier);
             
             if (!userExists) {
+                resetLoginHumanVerification();
                 document.getElementById('accountNotFoundModal').style.display = 'flex';
                 setTimeout(function() {
                     document.getElementById('accountNotFoundModal').classList.add('show');
                 }, 10);
                 return;
             }
-            
-            if (!isQuickLogin) {
-                var passwordSection = document.getElementById('passwordSection');
-                if (passwordSection.style.display === 'none') {
-                    passwordSection.style.display = 'block';
-                    document.getElementById('password').focus();
-                    return;
-                }
-                
-                if (!password) {
-                    showAlert(getLanguageText('enterPassword'));
-                    return;
-                }
-            }
-            
-            var validUser = users.find(function(user) {
-                return user.username === username && user.password === password;
-            });
+
+            // 后续登录、记住我和大厅数据均使用账户的真实用户名
+            var username = userExists.username;
+            var validUser = userExists.password === password ? userExists : null;
             
             if (!validUser) {
                 showAlert(getLanguageText('loginError'));
                 if (isQuickLogin) {
-                    // 快速登录模式下验证失败，退出快速登录模式
+                    // 快速登录验证失败时退出快速模式，保留账号便于修正
                     disableQuickLoginMode();
-                    fetchCaptcha();
                 } else {
-                    fetchCaptcha();
-                    document.getElementById('captcha').value = '';
-                    document.getElementById('password').value = '';
-                    document.getElementById('password').focus();
+                    resetLoginHumanVerification();
                 }
+                document.getElementById('password').value = '';
+                document.getElementById('password').focus();
                 return;
             }
             
@@ -31190,15 +31734,8 @@
             brandSubtitle.textContent = 'CREATE ACCOUNT';
             brandIcon.innerHTML = '<i class="fas fa-user-plus"></i>';
             
-            // 重置注册表单状态
+            // 重置注册表单与验证状态
             resetInlineRegisterForm();
-            
-            // 加载验证码
-            if (navigator.onLine) {
-                setTimeout(function() {
-                    fetchInlineRegCaptcha();
-                }, 500);
-            }
         }
         
         function hideRegisterPanel() {
@@ -31231,7 +31768,7 @@
         }
         
         function hasRegistrationFormFilled() {
-            var fields = ['inlineRegUsername', 'inlineRegPassword', 'inlineRegConfirmPassword', 'inlineRegPhone', 'inlineRegEmail', 'inlineRegCaptcha'];
+            var fields = ['inlineRegUsername', 'inlineRegPassword', 'inlineRegConfirmPassword', 'inlineRegPhone', 'inlineRegEmail'];
             for (var i = 0; i < fields.length; i++) {
                 var el = document.getElementById(fields[i]);
                 if (el && el.value && el.value.trim() !== '') {
@@ -31262,14 +31799,13 @@
             if (steps[0]) steps[0].classList.add('active');
             
             // 重置表单字段
-            var fields = ['inlineRegUsername', 'inlineRegPassword', 'inlineRegConfirmPassword', 'inlineRegPhone', 'inlineRegEmail', 'inlineRegCaptcha'];
+            var fields = ['inlineRegUsername', 'inlineRegPassword', 'inlineRegConfirmPassword', 'inlineRegPhone', 'inlineRegEmail'];
             fields.forEach(function(id) {
                 var el = document.getElementById(id);
                 if (el) el.value = '';
             });
             
-            // 重置验证码代码
-            window.inlineRegCaptchaCode = '';
+            resetInlineRegisterHumanVerification();
             
             // 重置步骤显示
             for (var i = 1; i <= 3; i++) {
@@ -31293,19 +31829,6 @@
             }
             var strengthText = document.getElementById('inlineStrengthText');
             if (strengthText) strengthText.textContent = '密码强度：弱';
-        }
-        
-        function fetchInlineRegCaptcha() {
-            var captchaImg = document.getElementById('inlineRegCaptchaImage');
-            if (!captchaImg) return;
-            
-            var isOfflineMode = localStorage.getItem('offlineMode') === 'true';
-            
-            if (isOfflineMode) {
-                generateLocalCaptcha('inlineRegCaptchaImage', 'inlineRegCaptchaCode');
-            } else {
-                fetchRemoteCaptcha('inlineRegCaptchaImage', 'inlineRegCaptchaCode');
-            }
         }
         
         function bindInlineRegisterEvents() {
@@ -31456,9 +31979,6 @@
                     document.getElementById('inlineRegisterStep2').style.display = 'none';
                     document.getElementById('inlineRegisterStep3').style.display = 'block';
                     updateInlineStepIndicator(3);
-                    
-                    // 加载验证码
-                    fetchInlineRegCaptcha();
                 });
             }
             
@@ -31476,16 +31996,23 @@
             var confirmBtn = document.getElementById('inlineRegisterConfirm');
             if (confirmBtn) {
                 confirmBtn.addEventListener('click', function() {
-                    var captcha = document.getElementById('inlineRegCaptcha').value.trim();
                     var agreement = document.getElementById('inlineRegisterAgreement');
-                    
-                    if (!captcha) { showAlert('请输入验证码'); return; }
-                    if (captcha.toUpperCase() !== window.inlineRegCaptchaCode) {
-                        showAlert('验证码错误');
-                        fetchInlineRegCaptcha();
-                        document.getElementById('inlineRegCaptcha').value = '';
+
+                    if (!inlineRegisterHumanVerified) {
+                        showToastWarning('请先点击“点击进行安全验证”完成人机验证，再继续注册', '需要安全验证');
+                        var verifyBox = document.getElementById('inlineRegisterVerifyBox');
+                        if (verifyBox) {
+                            verifyBox.classList.remove('attention');
+                            void verifyBox.offsetWidth;
+                            verifyBox.classList.add('attention');
+                            verifyBox.focus();
+                            setTimeout(function() {
+                                verifyBox.classList.remove('attention');
+                            }, 650);
+                        }
                         return;
                     }
+
                     if (!agreement.checked) {
                         // 未勾选协议：不再直接弹错误提示，改为确认弹窗询问是否同意条款
                         if (typeof showConfirmModal === 'function') {
@@ -35001,7 +35528,7 @@
                                                 var seasonTaskCards = [
                                                     { key: 'daily', name: '每日任务', icon: 'fas fa-sun', color: '#f59e0b', data: sd.daily },
                                                     { key: 'weekly', name: '周常任务', icon: 'fas fa-calendar-week', color: '#4a9eff', data: sd.weekly },
-                                                    { key: 'season', name: '赛季任务', icon: 'fas fa-flag-checkered', color: '#ff6b9d', data: sd.season },
+                                                    { key: 'season', name: '赛季任务', icon: 'fas fa-flag-checkered', color: '#6fe3ff', data: sd.season },
                                                     { key: 'weekly12', name: '每周事项', icon: 'fas fa-calendar-check', color: '#10b981', data: sd.weekly12 }
                                                 ];
                                                 return `<div class="card-section density-${density}">
@@ -35043,20 +35570,24 @@
                                                     <div class="card-section-body">
                                                         <div class="season-phase-list">
                                                             ${sd.phaseRewards.map(function(p) {
-                                                                var phClaimed = !!sd.phaseClaimed[p.level];
+                                                                var phTier = p.tier || 'premium';
+                                                                var phKey = phTier + '_' + p.level;
+                                                                var phClaimed = !!sd.phaseClaimed[phKey];
+                                                                var phTierUnlocked = phTier === 'free' ? true : !!sd.phaseUnlocked;
                                                                 var phReach = sd.currentLevel >= p.level;
                                                                 var phCls, phLabel;
                                                                 if (phClaimed) { phCls = 'claimed'; phLabel = '已领取'; }
-                                                                else if (!sd.phaseUnlocked) { phCls = 'locked'; phLabel = '需购买'; }
+                                                                else if (!phTierUnlocked) { phCls = 'locked'; phLabel = '需购买'; }
                                                                 else if (phReach) { phCls = 'ready'; phLabel = '可领取'; }
                                                                 else { phCls = 'locked'; phLabel = '未达成'; }
                                                                 // 仓库物品类奖励可点击查看统一物品详情（名片样式/背景无仓库条目，不响应）
                                                                 var phIsItem = p.reward && p.reward.type === 'item';
-                                                                return `<div class="season-phase-item${phIsItem ? ' season-phase-clickable' : ''}"${phIsItem ? ' onclick="cardShowPassPhaseItem(' + p.level + ')" title="' + (phIsItem ? '点击查看物品详情' : '') + '"' : ''}>
+                                                                var phTierTag = phTier === 'free' ? '<span class="season-phase-tier season-phase-tier-free">免费</span>' : '<span class="season-phase-tier season-phase-tier-premium">付费</span>';
+                                                                return `<div class="season-phase-item${phIsItem ? ' season-phase-clickable' : ''}"${phIsItem ? ' onclick="cardShowPassPhaseItem(\'' + p.reward.id + '\')" title="' + (phIsItem ? '点击查看物品详情' : '') + '"' : ''}>
                                                                     <div class="season-phase-icon" style="color:${p.color};border-color:${p.color}55;background:${p.color}1a;">${preIcon(p.icon)}</div>
                                                                     <div class="season-phase-info">
-                                                                        <span class="season-phase-name">${p.name}</span>
-                                                                        <span class="season-phase-lv">${p.level === 0 ? '初始奖励' : p.level + ' 级解锁'}</span>
+                                                                        <span class="season-phase-name">${phTierTag}${p.name}</span>
+                                                                        <span class="season-phase-lv">${p.level} 级解锁</span>
                                                                     </div>
                                                                     <span class="season-phase-state season-phase-${phCls}">${phLabel}</span>
                                                                 </div>`;
@@ -35086,7 +35617,7 @@
                                                             </div>
                                                             <div class="season-purchase-item season-purchase-clickable" data-purchase="badge" onclick="cardShowSeasonBadge()" title="点击查看徽章详情">
                                                                 <i class="fas fa-medal"></i>
-                                                                <span class="season-purchase-name">第一赛季纪念徽章</span>
+                                                                <span class="season-purchase-name">第二赛季纪念徽章</span>
                                                                 <span class="season-purchase-state ${sd.seasonBadgeOwned ? 'on' : 'off'}">${sd.seasonBadgeOwned ? '已获得' : '未获得'}</span>
                                                                 <i class="fas fa-chevron-right season-purchase-arrow"></i>
                                                             </div>
@@ -37586,11 +38117,32 @@
 
                 .card-style-footer {
                     display: flex;
-                    justify-content: flex-end;
+                    justify-content: space-between;
+                    align-items: center;
                     gap: 10px;
                     padding: 16px 28px;
                     border-top: 1px solid rgba(0, 0, 0, 0.06);
                     background: #fafafa;
+                }
+
+                .card-style-footer-actions {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                }
+
+                /* 左下角「重置设定」：重置为系统最初的默认名片样式 */
+                .card-style-btn-reset {
+                    background: #fff;
+                    color: #d45d79;
+                    border: 1px solid rgba(212, 93, 121, 0.38);
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                }
+                .card-style-btn-reset:hover {
+                    background: rgba(212, 93, 121, 0.08);
+                    border-color: #d45d79;
                 }
 
                 .card-style-btn {
@@ -38250,6 +38802,25 @@
                     font-size: 15px;
                 }
                 .season-phase-info { flex: 1; min-width: 0; }
+                .season-phase-tier {
+                    display: inline-block;
+                    margin-right: 6px;
+                    padding: 1px 6px;
+                    border-radius: 999px;
+                    font-size: 10px;
+                    font-weight: 700;
+                    vertical-align: 1px;
+                }
+                .season-phase-tier-free {
+                    color: #0b7fa8;
+                    background: rgba(111, 227, 255, 0.22);
+                    border: 1px solid rgba(111, 227, 255, 0.5);
+                }
+                .season-phase-tier-premium {
+                    color: #9a6b00;
+                    background: rgba(248, 181, 0, 0.18);
+                    border: 1px solid rgba(248, 181, 0, 0.42);
+                }
                 .season-phase-name {
                     display: block;
                     font-size: 13px;
@@ -38461,8 +39032,69 @@
                     color: #888;
                 }
                 body.dark-mode .season-purchase-tip {
-                    background: rgba(106, 90, 205, 0.12);
-                    color: #9d94e8;
+                    background: rgba(111, 227, 255, 0.12);
+                    color: #9fefff;
+                }
+
+                /* ===== 第二赛季「锚点」主题覆盖：明亮淡蓝色（用户名片 · 赛季条目） ===== */
+                .season-free-badge {
+                    background: rgba(111, 227, 255, 0.12);
+                    color: #128fbf;
+                    border-color: rgba(111, 227, 255, 0.42);
+                }
+                .season-hero {
+                    background: linear-gradient(135deg, rgba(111, 227, 255, 0.14) 0%, rgba(63, 155, 255, 0.16) 60%, rgba(216, 247, 255, 0.22) 100%);
+                    border-color: rgba(111, 227, 255, 0.4);
+                }
+                .season-hero-crown {
+                    background: linear-gradient(135deg, #6fe3ff 0%, #3f9bff 100%);
+                    box-shadow: 0 4px 14px rgba(111, 227, 255, 0.42);
+                }
+                .season-level-big {
+                    background: linear-gradient(135deg, #6fe3ff 0%, #3f9bff 100%);
+                    box-shadow: 0 4px 14px rgba(63, 155, 255, 0.35);
+                }
+                .season-exp-value { color: #128fbf; }
+                .season-level-bar-fill { background: linear-gradient(90deg, #6fe3ff, #3f9bff); }
+                .season-quick-btn {
+                    background: linear-gradient(135deg, #6fe3ff 0%, #3f9bff 100%);
+                    box-shadow: 0 3px 10px rgba(63, 155, 255, 0.3);
+                }
+                .season-quick-btn:hover { box-shadow: 0 6px 16px rgba(63, 155, 255, 0.45); }
+                .season-purchase-item > i { color: #2f9dff; }
+                .season-purchase-clickable:hover {
+                    border-color: rgba(111, 227, 255, 0.55);
+                    background: rgba(111, 227, 255, 0.08);
+                    box-shadow: 0 3px 10px rgba(111, 227, 255, 0.16);
+                }
+                .season-purchase-clickable:hover .season-purchase-arrow { color: #2f9dff !important; }
+                .season-purchase-tip {
+                    background: rgba(111, 227, 255, 0.08);
+                    border-color: rgba(111, 227, 255, 0.35);
+                    color: #128fbf;
+                }
+                body.dark-mode .season-hero {
+                    background: linear-gradient(135deg, rgba(111, 227, 255, 0.16) 0%, rgba(63, 155, 255, 0.2) 60%, rgba(6, 28, 48, 0.45) 100%);
+                    border-color: rgba(111, 227, 255, 0.35);
+                }
+                body.dark-mode .season-free-badge { color: #9fefff; }
+                body.dark-mode .season-exp-value { color: #7fe3ff; }
+                body.dark-mode .season-task-card:hover {
+                    background: rgba(111, 227, 255, 0.1);
+                    border-color: rgba(111, 227, 255, 0.45);
+                }
+                body.dark-mode .season-phase-clickable:hover {
+                    background: rgba(111, 227, 255, 0.12);
+                    border-color: rgba(111, 227, 255, 0.5);
+                }
+                body.dark-mode .season-purchase-clickable:hover {
+                    background: rgba(111, 227, 255, 0.12);
+                    border-color: rgba(111, 227, 255, 0.5);
+                }
+                body.dark-mode .season-purchase-clickable:hover .season-purchase-arrow { color: #9fefff !important; }
+                body.dark-mode .season-completion-overall {
+                    background: linear-gradient(135deg, rgba(111, 227, 255, 0.12), rgba(63, 155, 255, 0.12));
+                    border-color: rgba(111, 227, 255, 0.35);
                 }
 
                 /* 签到区样式已迁移到 denglu.css */
@@ -38557,26 +39189,33 @@
         }
 
         // 赛季标签页辅助：查看阶段奖励中的仓库物品详情（统一物品弹窗，previewOnly 未持有也可查看）
-        function cardShowPassPhaseItem(level) {
-            if (typeof PASS_PHASE_REWARDS === 'undefined' || typeof showWarehouseItemDetail !== 'function') {
+        // itemId：第二赛季起直接传入阶段奖励的物品 id（免费 / 付费档位可能同等级，无法仅凭等级定位）
+        function cardShowPassPhaseItem(itemId) {
+            if (typeof showWarehouseItemDetail !== 'function') {
                 if (typeof showToastInfo === 'function') showToastInfo('物品详情暂不可用');
                 return;
             }
-            var node = null;
-            for (var i = 0; i < PASS_PHASE_REWARDS.length; i++) {
-                if (PASS_PHASE_REWARDS[i].level === level) { node = PASS_PHASE_REWARDS[i]; break; }
+            var targetId = null;
+            if (typeof itemId === 'string' && itemId && typeof WAREHOUSE_ITEMS !== 'undefined' && WAREHOUSE_ITEMS[itemId]) {
+                targetId = itemId;
+            } else if (typeof PASS_PHASE_REWARDS !== 'undefined') {
+                // 兼容旧调用（传等级）：按等级查找物品类节点
+                for (var i = 0; i < PASS_PHASE_REWARDS.length; i++) {
+                    var n = PASS_PHASE_REWARDS[i];
+                    if (n.level === itemId && n.reward && n.reward.type === 'item') { targetId = n.reward.id; break; }
+                }
             }
-            if (!node || !node.reward || node.reward.type !== 'item') return;
-            showWarehouseItemDetail(node.reward.id, { previewOnly: true });
+            if (!targetId) return;
+            showWarehouseItemDetail(targetId, { previewOnly: true });
         }
 
-        // 赛季标签页辅助：查看第一赛季纪念徽章详情
+        // 赛季标签页辅助：查看第二赛季纪念徽章详情
         function cardShowSeasonBadge() {
             if (typeof showWarehouseItemDetail !== 'function') {
                 if (typeof showToastInfo === 'function') showToastInfo('物品详情暂不可用');
                 return;
             }
-            showWarehouseItemDetail('season1_badge', { previewOnly: true });
+            showWarehouseItemDetail('season2_badge', { previewOnly: true });
         }
 
         // 通行证购买状态变化后，局部刷新已打开名片内赛季标签页（不重开名片）
@@ -38607,17 +39246,19 @@
             var tip = modal.querySelector('.season-purchase-tip');
             if (tip) tip.style.display = pd.isPremium ? 'none' : '';
 
-            // 阶段奖励六行状态（顺序与 PASS_PHASE_REWARDS 一致）
+            // 阶段奖励节点状态（顺序与 PASS_PHASE_REWARDS 一致，按档位 + 等级唯一键判断）
             if (typeof PASS_PHASE_REWARDS !== 'undefined') {
                 var phaseRows = modal.querySelectorAll('.season-phase-item');
                 for (var i = 0; i < phaseRows.length && i < PASS_PHASE_REWARDS.length; i++) {
                     var node = PASS_PHASE_REWARDS[i];
                     var stateEl = phaseRows[i].querySelector('.season-phase-state');
                     if (!stateEl) continue;
-                    var claimed = !!(pd.phaseRewardsClaimed && pd.phaseRewardsClaimed[node.level]);
+                    var nodeKey = (node.tier || 'premium') + '_' + node.level;
+                    var nodeTierUnlocked = (node.tier || 'premium') === 'free' ? true : unlocked;
+                    var claimed = !!(pd.phaseRewardsClaimed && pd.phaseRewardsClaimed[nodeKey]);
                     var cls, label;
                     if (claimed) { cls = 'claimed'; label = '已领取'; }
-                    else if (!unlocked) { cls = 'locked'; label = '需购买'; }
+                    else if (!nodeTierUnlocked) { cls = 'locked'; label = '需购买'; }
                     else if (curLevel >= node.level) { cls = 'ready'; label = '可领取'; }
                     else { cls = 'locked'; label = '未达成'; }
                     stateEl.className = 'season-phase-state season-phase-' + cls;
@@ -40382,6 +41023,21 @@
                 borderColor: 'rgba(167, 139, 250, 0.35)',
                 panelBg: 'rgba(30, 27, 75, 0.8)',
                 isLocked: true
+            },
+            {
+                // 第二赛季阶段奖励 100 级免费档位专属名片样式（明亮淡蓝主题）
+                id: 'card-style-pass-s2',
+                name: '通行证·第二赛季',
+                category: 'special',
+                gradient: 'linear-gradient(135deg, #061c30 0%, #0b2b46 18%, #11496b 38%, #1c6f9c 58%, #3aa7d8 78%, #d8f7ff 100%)',
+                headerGradient: 'linear-gradient(90deg, #061c30 0%, #11496b 45%, #3aa7d8 100%)',
+                sidebarGradient: 'linear-gradient(180deg, #061c30 0%, #0b2b46 100%)',
+                accentColor: '#6fe3ff',
+                textColor: '#e8fbff',
+                subtextColor: '#a9e6ff',
+                borderColor: 'rgba(111, 227, 255, 0.35)',
+                panelBg: 'rgba(6, 28, 48, 0.82)',
+                isLocked: true
             }
         ];
 
@@ -40493,8 +41149,13 @@
                         </div>
                     </div>
                     <div class="card-style-footer">
-                        <button class="card-style-btn card-style-btn-cancel" onclick="closeCardStyleModal()">取消</button>
-                        <button class="card-style-btn card-style-btn-confirm" id="cardStyleConfirmBtn" disabled>确认应用</button>
+                        <button class="card-style-btn card-style-btn-reset" id="cardStyleResetBtn" type="button">
+                            <i class="fas fa-rotate-left"></i> 重置设定
+                        </button>
+                        <div class="card-style-footer-actions">
+                            <button class="card-style-btn card-style-btn-cancel" onclick="closeCardStyleModal()">取消</button>
+                            <button class="card-style-btn card-style-btn-confirm" id="cardStyleConfirmBtn" disabled>确认应用</button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -40545,6 +41206,20 @@
                     if (!selectedStyleId) return;
                     applyCardStyle(selectedStyleId);
                     closeCardStyleModal();
+                });
+            }
+
+            // 左下角「重置设定」：一键恢复为系统最初的默认名片样式
+            var resetStyleBtn = document.getElementById('cardStyleResetBtn');
+            if (resetStyleBtn) {
+                resetStyleBtn.addEventListener('click', function() {
+                    var defaultStyle = cardStyleData.filter(function(s) { return s.category === 'system'; })[0];
+                    if (!defaultStyle) return;
+                    applyCardStyle(defaultStyle.id);
+                    closeCardStyleModal();
+                    if (typeof showToast === 'function') {
+                        showToast({ type: 'success', title: '名片样式', message: '已重置为系统默认样式「' + defaultStyle.name + '」' });
+                    }
                 });
             }
 
@@ -48930,6 +49605,7 @@ ID：${user ? user.userId : '---'}
         })();
     </script>
 
+        <script src="./js/nav-mega.js?v=1" defer></script>
         <script src="./js/customFont.js?v=1.1" defer></script>
 </body>
 </html>

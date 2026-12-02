@@ -9064,6 +9064,21 @@
             particles: true
         },
         {
+            id: 'monthly-bg-december',
+            name: '十二月雪境',
+            gradient: 'radial-gradient(circle at 20% 16%, rgba(150, 200, 255, 0.30) 0%, transparent 38%), radial-gradient(circle at 82% 78%, rgba(245, 250, 255, 0.22) 0%, transparent 42%), radial-gradient(circle at 58% 38%, rgba(120, 230, 210, 0.18) 0%, transparent 48%), radial-gradient(circle at 12% 74%, rgba(90, 120, 190, 0.24) 0%, transparent 50%), radial-gradient(circle at 74% 22%, rgba(200, 220, 255, 0.16) 0%, transparent 45%), linear-gradient(135deg, #050a18 0%, #0a1428 15%, #12233d 30%, #1b3550 45%, #2b4d6b 60%, #46708f 72%, #7fa8c6 86%, #12213a 100%)',
+            backgroundSize: '300% 300%',
+            animation: 'decemberShift 24s ease infinite',
+            isDynamic: true,
+            category: 'special',
+            locked: true,
+            unlockType: 'mail',
+            unlockSource: 'monthly_mail_december',
+            showDate: true,
+            dateText: '2026.12',
+            particles: true
+        },
+        {
             id: 'bg-3d-space',
             name: '3D太空遨游',
             gradient: 'radial-gradient(ellipse at 50% 50%, #1a1a3e 0%, #0f0c29 50%, #050510 100%)',
@@ -9086,6 +9101,22 @@
             unlockSource: 'pass_phase_120',
             showDate: true,
             dateText: 'S1 · 顶点',
+            is3D: true
+        },
+        {
+            // 第二赛季阶段奖励 120 级付费档位专属动态背景（明亮淡蓝主题）
+            id: 'pass-bg-s2-120',
+            name: '锚点起点',
+            gradient: 'radial-gradient(circle at 22% 18%, rgba(111, 227, 255, 0.32) 0%, transparent 42%), radial-gradient(circle at 78% 76%, rgba(63, 155, 255, 0.30) 0%, transparent 46%), radial-gradient(circle at 52% 46%, rgba(216, 247, 255, 0.18) 0%, transparent 52%), linear-gradient(135deg, #061c30 0%, #0b2b46 24%, #11496b 46%, #1c6f9c 64%, #3aa7d8 82%, #9be7ff 100%)',
+            backgroundSize: '300% 300%',
+            animation: 'passS2Shift 22s ease infinite',
+            isDynamic: true,
+            category: 'special',
+            locked: true,
+            unlockType: 'pass',
+            unlockSource: 'pass_bg_s2_120',
+            showDate: true,
+            dateText: 'S2 · 锚点',
             is3D: true
         }
     ];
@@ -9674,9 +9705,11 @@
             });
             
             document.addEventListener('click', function(e) {
+                var userAreaEl = document.getElementById('uiMinUserArea');
                 if (userDropdown.classList.contains('show') && 
                     !userDropdown.contains(e.target) && 
-                    !userMenuBtn.contains(e.target)) {
+                    !userMenuBtn.contains(e.target) &&
+                    !(userAreaEl && userAreaEl.contains(e.target))) {
                     userDropdown.classList.remove('show');
                     userMenuBtn.querySelector('i').className = 'fas fa-chevron-down';
                 }

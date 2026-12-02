@@ -5814,7 +5814,7 @@ const PASS_XP_BONUS = 40;      // 使用一次每周加成 → 40 经验（4 级
 const PASS_WEEKLY_SEASON_KEY = 'pre_pass_weekly_bonus_window';
 // 通行证开发者调试「进入休赛期 / 关闭休赛期」开关，由 pass.js 写入，深渊回响读取后同步生效
 const PASS_DEV_OFFSEASON_KEY = 'pre_pass_dev_offseason';
-const PASS_WEEKLY_SEASON_FALLBACK = ['2026-09-30T20:00:00Z', '2026-11-30T20:00:00Z'];
+const PASS_WEEKLY_SEASON_FALLBACK = ['2026-12-09T20:00:00Z', '2027-02-10T20:00:00Z'];
 function passDevOffSeasonForced() {
   try { return localStorage.getItem(PASS_DEV_OFFSEASON_KEY) === '1'; } catch (e) { return false; }
 }
@@ -5889,7 +5889,7 @@ function addPassExpExternal(amount) {
   try { data = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
   if (!data || typeof data.level !== 'number') {
     data = {
-      version: 1, seasonId: 1, level: 0, exp: 0, totalExp: 0, expOverflow: 0,
+      version: 1, seasonId: 2, level: 0, exp: 0, totalExp: 0, expOverflow: 0,
       isPremium: false, hasBundle: false, seasonBadgeOwned: false, purchasedLevels: 0,
       levelRewardClaimed: {}, premiumRewardClaimed: {}, exFreeClaimed: 0, exPremiumClaimed: 0,
       lastDailyRefresh: null, lastWeeklyRefresh: null, dailyTasks: [], weeklyTasks: [],

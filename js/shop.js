@@ -403,7 +403,7 @@ var SHOP_ITEM_PRICES = {
 //     ★ start 留空 '' = 立即开始；end 留空 '' = 永不结束
 //     ★ 到点自动开始 / 到点自动结束，无需手动干预
 var SHOP_GLOBAL_PROMO = {
-    enabled: true,
+    enabled: false,
     discount: 20,                     // ★ 全场促销折扣百分比，修改此单一数值即可
     start: '2026-11-12 04:00:00',     // 促销开始时间（UTC+8）
     end: '2026-11-26 04:00:00'        // 促销截止时间（UTC+8）
@@ -892,6 +892,28 @@ var SHOP_SPECIAL_ITEMS = {
             particles: true,
             showDate: true,
             dateText: '2026.10'
+        }
+    },
+    sp_bg_november: {
+        kind: 'background',
+        targetId: 'monthly-bg-november',
+        unlockSource: 'monthly_mail_november',
+        name: '限定背景「十一月霜宵」',
+        icon: 'fas fa-snowflake',
+        color: '#6b8eaf',
+        price: 5000,
+        enabled: true,
+        desc: '十一月限定动态背景，暮秋霜夜与初冬初寒主题，霜青暮蓝渐变配霜白光晕、动态星粒子与年月角标（2026.11）',
+        note: '限定返场 · 固定价 5000 PRE Coin，不参与任何促销与折扣；已通过邮件领取过该背景的用户无需再次购买',
+        preview: {
+            name: '十一月霜宵',
+            gradient: 'radial-gradient(circle at 22% 18%, rgba(150, 190, 220, 0.28) 0%, transparent 40%), radial-gradient(circle at 80% 76%, rgba(120, 155, 195, 0.24) 0%, transparent 45%), radial-gradient(circle at 50% 42%, rgba(200, 175, 110, 0.14) 0%, transparent 50%), radial-gradient(circle at 12% 72%, rgba(75, 95, 135, 0.22) 0%, transparent 50%), radial-gradient(circle at 76% 24%, rgba(165, 145, 95, 0.12) 0%, transparent 45%), linear-gradient(135deg, #0c1320 0%, #141e2c 15%, #1d2b3a 30%, #2a3d4c 45%, #445566 60%, #687888 72%, #8a8068 88%, #2a2a28 100%)',
+            isDynamic: true,
+            backgroundSize: '300% 300%',
+            animation: 'novemberShift 23s ease infinite',
+            particles: true,
+            showDate: true,
+            dateText: '2026.11'
         }
     },
     sp_bg_3d_space: {

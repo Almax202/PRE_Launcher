@@ -1567,6 +1567,62 @@ var mailSystem = {
                 }
             ]
         },
+        {
+            version: 40,
+            date: "2026-12-02",
+            mails: [
+                {
+                    id: 'monthly_mail_december',
+                    title: '十二月限定动态背景',
+                    sender: 'PRE Launcher',
+                    content: '十二月限定动态背景「十二月雪境」已发放！点击"领取"按钮即可获得这一专属背景。\n\n该背景以仲冬雪夜与极光初现为主题，采用深夜靛蓝、冰晶青蓝与雪银白交织的渐变配色，缀以极光般的冷绿光晕与疏落星芒，右下角带有年月数字显示和动态星粒子效果，为您的桌面带来落雪无声、寂光流转的十二月仲冬氛围。\n\n岁末将至，冬深雪重，愿这抹雪夜的清光为您收束这一年的繁忙，也照亮下一段旅程的起点。祝您冬日温暖、岁末安宁。\n\n该动态背景领取有效期截止至 2027-01-01 04:00:00 (UTC+8)，请及时领取！领取后可前往 系统设置 → 个性化 → 特殊获取 中查看与应用。\n\n祝您使用愉快！',
+                    attachments: [
+                        {
+                            name: '十二月雪境',
+                            type: 'background',
+                            gradient: 'radial-gradient(circle at 20% 16%, rgba(150, 200, 255, 0.30) 0%, transparent 38%), radial-gradient(circle at 82% 78%, rgba(245, 250, 255, 0.22) 0%, transparent 42%), radial-gradient(circle at 58% 38%, rgba(120, 230, 210, 0.18) 0%, transparent 48%), radial-gradient(circle at 12% 74%, rgba(90, 120, 190, 0.24) 0%, transparent 50%), radial-gradient(circle at 74% 22%, rgba(200, 220, 255, 0.16) 0%, transparent 45%), linear-gradient(135deg, #050a18 0%, #0a1428 15%, #12233d 30%, #1b3550 45%, #2b4d6b 60%, #46708f 72%, #7fa8c6 86%, #12213a 100%)',
+                            isDynamic: true,
+                            backgroundSize: '300% 300%',
+                            animation: 'decemberShift 24s ease infinite',
+                            particles: true,
+                            showDate: true,
+                            dateText: '2026.12'
+                        }
+                    ],
+                    startTime: "2026-12-02 04:00:00",
+                    endTime: "2027-01-01 04:00:00"
+                }
+            ]
+        },
+        {
+            version: 41,
+            date: "2026-12-02",
+            mails: [
+                {
+                    id: 'compensation_mail_20261202',
+                    title: '2026-12-02 版本更新补偿',
+                    sender: 'PRE Launcher',
+                    content: '亲爱的用户，您好！\n\n感谢您一直以来对 PRE Launcher 的支持与厚爱。RC 3.0.4.6 (c6) 重大版本更新现已发布，第二赛季通行证「锚点」也即将于 2026-12-10 04:00 (UTC+8) 正式开启，并持续至 2027-02-11 04:00 (UTC+8)。新赛季将带来明亮淡蓝主题、120 级奖励、免费 / 付费双档位阶段奖励，以及限定名片样式与 3D 动态背景。\n\n随着第二赛季开启，仓库中的第一赛季通行证限定物品将按照既有继承规则，在扣除 80% 后按同类转换为第二赛季物品；PRE Coin 等统一货币不受继承扣除影响。第一赛季通行证已经结束，请及时查看历史赛季完成度，并留意新赛季活动公告与通行证手册。\n\n本次更新还带来了全部曲目快速预载、专辑浏览不中断播放、十二月限定动态背景与多项体验优化，并修复了历史赛季完成度、等级提速完成度、活动公告跳转按钮及播放器侧边栏等问题。\n\n为感谢您在本次版本更新前已完成账户注册，我们特为您奉上经验值补给卡 Ⅰ ×1 与经验值加成卡 Ⅰ ×1 作为版本更新补偿。经验值补给卡 Ⅰ 使用后获得 300 点经验值，将立即对您的账户等级生效；经验值加成卡 Ⅰ 使用后 30 分钟内经验获取提升 5%（可与不同类型加成卡叠加，同类型不可叠加，最多同时 5 张）。领取后物品将发放至您的仓库。\n\n本邮件发放对象为 2026-12-02 22:40:00 (UTC+8) 之前完成注册的账户；\n领取有效期截至 2026-12-10 04:00:00 (UTC+8)，逾期未领取将无法补发，请及时领取。\n\n祝您使用愉快！',
+                    attachments: [
+                        {
+                            name: '经验值补给卡 Ⅰ',
+                            type: 'warehouse',
+                            itemId: 'exp_supply_1',
+                            count: 1
+                        },
+                        {
+                            name: '经验值加成卡 Ⅰ',
+                            type: 'warehouse',
+                            itemId: 'exp_boost_small',
+                            count: 1
+                        }
+                    ],
+                    startTime: "2026-12-02 22:40:00",
+                    endTime: "2026-12-10 04:00:00",
+                    requireRegisteredBefore: "2026-12-02 22:40:00"
+                }
+            ]
+        },
     ],
     
     applyMailUpdates: function() {

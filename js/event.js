@@ -44,6 +44,26 @@ var SEASON_PASS_EVENT = {
     endTime: '2026-12-01 04:00:00'      // 赛季结束 04:00 (UTC+8)
 };
 
+// 第二赛季「锚点」通行证活动配置（与 js/pass.js PASS_CONFIG 保持一致）
+// 2026-12-10 04:00 ~ 2027-02-11 04:00 (UTC+8)
+var SEASON_PASS_S2_EVENT = {
+    eventId: 'center_season_s2',
+    announcementId: 'event_season_s2',
+    startTime: '2026-12-10 04:00:00',
+    endTime: '2027-02-11 04:00:00'
+};
+
+// 全部赛季通行证活动配置（用于 Dev「全部解禁」强制视为进行中）
+var SEASON_PASS_EVENT_LIST = [SEASON_PASS_EVENT, SEASON_PASS_S2_EVENT];
+
+// 是否为赛季通行证活动 / 公告（Dev 解禁时强制进行中）
+function isSeasonPassEventId(id) {
+    return SEASON_PASS_EVENT_LIST.some(function(s) { return s.eventId === id; });
+}
+function isSeasonPassAnnouncementId(id) {
+    return SEASON_PASS_EVENT_LIST.some(function(s) { return s.announcementId === id; });
+}
+
 // ==================== 活动公告数据 ====================
 var eventAnnouncementData = {
     categories: [
@@ -52,8 +72,20 @@ var eventAnnouncementData = {
         { id: 'ended', name: '已结束', icon: 'fa-flag-checkered' }
     ],
     // 公告侧边栏排序配置：按数组顺序显示
-    sortOrder: ['event_winter_sale_1', 'event_lottery', 'event_season_s1', 'event_level_boost', 'event_autumn_sale', 'event_002', 'event_001', 'event_daily_checkin'],
+    sortOrder: ['event_season_s2', 'event_winter_sale_1', 'event_lottery', 'event_season_s1', 'event_level_boost', 'event_autumn_sale', 'event_002', 'event_001', 'event_daily_checkin'],
     announcements: [
+        {
+            id: 'event_season_s2',
+            category: 'upcoming',
+            title: '第二赛季通行证「锚点」即将开启',
+            date: '2026-12-10',
+            endDate: '2027-02-11',
+            startTime: SEASON_PASS_S2_EVENT.startTime,
+            endTime: SEASON_PASS_S2_EVENT.endTime,
+            description: '全新第二赛季通行证「锚点」即将开启：明亮淡蓝主题、120 级奖励长线、免费 / 付费双档位阶段奖励，购买组合包可获得 100 点通行证经验与限定「第二赛季纪念徽章」。',
+            content: '<h2>第二赛季通行证「锚点」即将开启</h2><p>第一赛季「初始化」已经结束，全新<span style="color:#6fe3ff;font-weight:600;">第二赛季通行证「锚点」(Season 2 - Anchor)</span>即将接棒——当航行足够远，真正决定你归处的，是抛下的那个锚。</p><h3>赛季时间</h3><p>开启时间：2026年12月10日 04:00（UTC+8）<br>结束时间：2027年2月11日 04:00（UTC+8）<br>赛季共计 60 天（约两个月）</p><h3>赛季主题</h3><p>第二赛季采用<span style="color:#6fe3ff;font-weight:600;">明亮淡蓝色主题</span>与全新赛季标识「锚点」，通行证窗口、任务页签、各类弹窗与按钮配色同步切换为淡蓝渐变，并新增低开销的动态光带与呼吸式赛季徽标。</p><h3>奖励结构</h3><ul><li><strong>等级数量不变：</strong>仍为 120 级长线，满级后进入 EX 溢出阶段</li><li><strong>每级最多 3~4 件物品：</strong>免费档位 1 件、付费档位 2 件；仅在 10/15/20/25…120 级追加 1 份 PRE 硬币，即这些档位共 4 件</li><li><strong>PRE 硬币总量不变：</strong>全赛季付费档合计仍为 <strong>5000 枚</strong></li><li><strong>投放精简：</strong>经验值补给卡、经验值加成卡与 PRE Coin 补给包系列总量下调，奖励更聚焦</li><li><strong>EX 溢出奖励：</strong>发放逻辑与物品内容保持不变</li></ul><h3>阶段奖励（免费 / 付费双档位）</h3><p>阶段奖励升级为上下两行共用一条进度线，即使<strong>未购买付费通行证也可以领取免费档位奖励</strong>。</p><ul><li><strong>免费档位：</strong>5 级经验值补给卡 Ⅲ / 25 级 PRE Coin 补给包 Ⅱ / 50 级 PRE Coin 补给包 Ⅲ / 75 级经验值补给卡 Ⅳ / 100 级限定名片样式「通行证·第二赛季」</li><li><strong>付费档位：</strong>5 级经验值补给卡 Ⅳ / 25 级 PRE Coin 补给包 Ⅲ / 50 级经验值补给卡 Ⅴ / 75 级 PRE Coin 补给包 Ⅳ / 100 级自选物品兑换卡 / 120 级限定 3D 动态背景「锚点起点」</li></ul><h3>通行证组合包调整</h3><ul><li>价格不变：本体 6480 PRE Coin；组合包原价 12900，未购买本体享 8 折优惠价 10368 PRE Coin</li><li>立即奖励由「+10 级」调整为 <strong>+100 点通行证经验值</strong>（等效 10 级）</li><li>新增 <strong>「第二赛季纪念徽章」×1</strong>，可展示在用户名片个人荣勋中；经验值补给卡 Ⅳ×2 与 PRE Coin 补给包 Ⅳ×1 保持不变</li></ul><h3>赛季物品与继承</h3><p>赛季开启后所有赛季物品统一命名为「物品名「第二赛季」」；仓库中第一赛季的赛季限定物品延续继承机制，扣除 80% 后按同类转换为第二赛季物品。</p><h3>回顾历史赛季</h3><p>「回顾历史赛季」新增第二赛季按钮（第一赛季按钮右侧），同时保留敬请期待占位；点击第一赛季按钮将直接展示第一赛季完成度，第二赛季期间不再提供通行证切换功能。</p><h3>通行证手册</h3><p>手册标题右侧新增赛季切换按钮，可按赛季查看第一赛季 / 第二赛季的全部公告内容。</p><h3>任务系统</h3><p>通行证任务、每周事项与等级提速内容保持不变；同时修复了等级提速关闭后完成度显示为 0 的问题。</p><h3>参与方式</h3><p>赛季开启后点击「立即参与」即可打开赛季通行证界面；也可通过大厅顶部「通行证」入口进入。</p><h3>公告发布时间</h3><p>2026年12月1日（UTC+8）</p>',
+            banner: ''
+        },
         {
             id: 'event_level_boost',
             category: 'current',
@@ -250,6 +282,107 @@ var passAnnouncementData = {
     ]
 };
 
+// ==================== 第二赛季通行证公告（「锚点」） ====================
+// 与第一赛季公告同结构：category 对应 passAnnouncementData.categories
+var passAnnouncementSeason2Announcements = [
+    {
+        id: 'pass_ann_s2_launch',
+        category: 'system',
+        title: '第二赛季通行证「锚点」正式上线',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>第二赛季通行证「锚点」正式上线</h2><p>第一赛季「初始化」已经结束，全新<span style="color:#9fefff;font-weight:600;">第二赛季通行证「锚点」(Season 2 - Anchor)</span>正式接棒——当航行足够远，真正决定你归处的，是抛下的那个锚。</p><h3>赛季时间</h3><p>开启时间：2026年12月10日 04:00（UTC+8）<br>结束时间：2027年2月11日 04:00（UTC+8）<br>赛季共计 60 天（约两个月）</p><h3>赛季主题</h3><p>第二赛季采用<span style="color:#9fefff;font-weight:600;">明亮淡蓝色主题</span>与全新赛季标识「锚点」，通行证窗口、任务页签、各类弹窗与按钮配色均同步切换为淡蓝渐变，并新增了低开销的动态光带与呼吸式赛季徽标，在保证流畅度的前提下带来更明亮通透的视觉体验。</p><h3>等级与奖励结构</h3><ul><li><strong>等级数量不变：</strong>仍为 120 级长线，满级后进入 EX 溢出阶段</li><li><strong>每级最多 3~4 件物品：</strong>免费档位 1 件，付费档位 2 件；仅当等级为 10/15/20/25…120 时，付费档位追加 1 份 PRE 硬币，即这些档位共 4 件物品</li><li><strong>经验值补给卡 / 加成卡 / PRE Coin 补给包总量下调：</strong>本季整体缩减了上述系列物品的投放数量，奖励更精炼</li><li><strong>PRE 硬币总量不变：</strong>全赛季付费档 PRE 硬币合计仍为 <strong>5000 枚</strong>，集中投放于上述 23 个档位</li><li><strong>EX 溢出奖励不变：</strong>满级后每溢出 1 级仍可获得随机物品箱（免费：中级箱 / 付费：高级箱）</li></ul><h3>购买方式</h3><p>通行证本体：6480 PRE Coin<br>通行证组合包：原价 12900 PRE Coin，未购买本体时直接购买可享优惠价 10368 PRE Coin<br>等级直购：每级 300 PRE Coin（价格不变）</p><h3>温馨提示</h3><p>赛季开启后，第一赛季的通行证等级与任务进度将冻结归档，可在「回顾历史赛季」中查看第一赛季的完成度；仓库中的第一赛季物品会按继承机制折算为第二赛季物品。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_reward_structure',
+        category: 'rules',
+        title: '第二赛季奖励结构说明',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>第二赛季奖励结构说明</h2><p>为了让奖励更聚焦、节奏更清晰，第二赛季对 <span style="color:#9fefff;font-weight:600;">120 级奖励长线</span>的结构进行了调整。</p><h3>物品数量规则</h3><ul><li><strong>免费档位：</strong>每级 1 件免费物品（所有人可领取）</li><li><strong>付费档位：</strong>每级 2 件付费物品（需购买通行证本体或组合包）</li><li><strong>第四件物品：</strong>仅出现在 <strong>10 / 15 / 20 / 25 … 120 级</strong>（5 的整数倍且不小于 10），内容为 <strong>PRE 硬币</strong></li><li>因此绝大多数等级档位共发放 <strong>3 件物品</strong>，上述档位共发放 <strong>4 件物品</strong></li></ul><h3>PRE 硬币投放</h3><ul><li>上述 23 个档位每档固定 200 枚 PRE 硬币，逢 30 的倍数档位（30 / 60 / 90 / 120 级）额外 +100 枚</li><li>全赛季付费档 PRE 硬币合计 <strong>5000 枚</strong>，与第一赛季保持一致</li><li>未购买付费通行证时不会获得 PRE 硬币，但免费档位物品不受影响</li></ul><h3>投放总量调整</h3><ul><li><strong>经验值补给卡系列：</strong>总量下调，稀有投放档位更集中</li><li><strong>经验值加成卡系列：</strong>总量下调，高级加成卡改为少量定点投放</li><li><strong>PRE Coin 补给包系列：</strong>总量下调（补给包 Ⅲ / Ⅱ / Ⅰ 分别限量投放）</li><li><strong>EX 溢出奖励：</strong>发放逻辑与物品内容完全不变</li></ul><h3>温馨提示</h3><p>奖励在等级达标后需<strong>手动领取</strong>，也可使用「全部领取」一键收取；赛季结束后未领取的等级奖励将无法补领。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_phase_guide',
+        category: 'rules',
+        title: '阶段奖励双档位机制说明',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>阶段奖励双档位机制说明</h2><p>第二赛季的「阶段奖励」升级为 <span style="color:#9fefff;font-weight:600;">免费 / 付费双档位</span>：上下两行共用一条进度线，免费档位在线上方，付费档位在线下方，即使<strong>未购买付费通行证也可以领取免费档位奖励</strong>。</p><h3>免费档位（无需购买，线上方）</h3><ul><li><strong>第 5 级：</strong>经验值补给卡 Ⅲ ×1</li><li><strong>第 25 级：</strong>PRE Coin 补给包 Ⅱ ×1</li><li><strong>第 50 级：</strong>PRE Coin 补给包 Ⅲ ×1</li><li><strong>第 75 级：</strong>经验值补给卡 Ⅳ ×1</li><li><strong>第 100 级：</strong>限定名片样式「通行证·第二赛季」（与本赛季淡蓝主题色一致）</li></ul><h3>付费档位（购买后自动解锁，线下方）</h3><ul><li><strong>第 5 级：</strong>经验值补给卡 Ⅳ ×1</li><li><strong>第 25 级：</strong>PRE Coin 补给包 Ⅲ ×1</li><li><strong>第 50 级：</strong>经验值补给卡 Ⅴ ×1</li><li><strong>第 75 级：</strong>PRE Coin 补给包 Ⅳ ×1</li><li><strong>第 100 级：</strong>自选物品兑换卡 ×1</li><li><strong>第 120 级：</strong>限定 3D 动态背景「锚点起点」（与本赛季淡蓝主题色一致）</li></ul><h3>领取规则</h3><ul><li>免费档位：只需通行证等级达到对应节点即可领取</li><li>付费档位：需<strong>已购买付费通行证或通行证组合包</strong>且等级达到对应节点</li><li>每个节点仅可领取一次，购买付费通行证后此前已达成的节点可一并补领</li><li>奖励类型包括仓库物品、用户名片样式与 3D 动态背景，领取后立即发放 / 解锁</li></ul><h3>温馨提示</h3><p>赛季结束前请及时领取全部已达成的阶段奖励，赛季结束后未领取的节点将无法补领。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_bundle',
+        category: 'rules',
+        title: '通行证组合包调整说明',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>通行证组合包调整说明</h2><p>第二赛季的通行证本体与组合包<strong>价格保持不变</strong>，但对组合包内的立即奖励进行了部分调整。</p><h3>价格</h3><ul><li>通行证本体：<strong>6480 PRE Coin</strong></li><li>通行证组合包：原价 <strong>12900 PRE Coin</strong>；未购买本体时直接购买享约 8 折优惠价 <strong>10368 PRE Coin</strong></li><li>等级直购：每级 <strong>300 PRE Coin</strong></li></ul><h3>组合包立即获得内容（调整后）</h3><ul><li><strong>通行证经验值 +100</strong>（原「立即获得 10 个通行证等级」调整为直接给予 100 点通行证经验值，等效 10 级）</li><li>经验值补给卡 Ⅳ ×2</li><li>PRE Coin 补给包 Ⅳ ×1</li><li><strong>「第二赛季纪念徽章」×1</strong>（全新徽章，可展示在用户名片个人荣勋中）</li></ul><h3>其余内容不变</h3><ul><li>组合包仍包含通行证本体的全部付费档位内容</li><li>购买组合包后立即解锁付费档位、付费阶段奖励与全部付费特权</li></ul><h3>温馨提示</h3><p>通行证经验值将直接计入当前通行证等级与经验进度，并同步推进与等级相关的赛季任务；已购买通行证本体后再购买组合包按原价结算。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_inherit',
+        category: 'system',
+        title: '第二赛季物品命名与继承说明',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>第二赛季物品命名与继承说明</h2><p>第二赛季开启后，所有赛季限定物品的名称统一变更为 <span style="color:#9fefff;font-weight:600;">「物品名「第二赛季」」</span> 的形式，例如「经验值补给卡 Ⅰ「第二赛季」」。</p><h3>命名规则</h3><ul><li>通行证等级奖励、EX 溢出随机物品箱开出的物品均按新赛季后缀命名</li><li>仓库、物品详情弹窗、通行证奖励卡片与结算弹窗中的名称保持一致</li></ul><h3>继承机制（延续第一赛季规则）</h3><ul><li>赛季轮换后，仓库中第一赛季的赛季限定物品<strong>不再直接过期清除</strong>，而是<strong>扣除 80%</strong>（保留 20%，小数向上取整）</li><li>保留部分<strong>自动转换为第二赛季的同类物品</strong>，并归并为一条记录，可继续正常使用</li><li>PRE Coin 等统一货币与普通限时物品（签到奖励等）不受影响</li></ul><h3>示例</h3><p>第一赛季持有的「经验值补给卡 Ⅱ「第一赛季」」共 11 件 → 赛季轮换后保留 ⌈11×20%⌉ = 3 件，并转换为「经验值补给卡 Ⅱ「第二赛季」」。</p><h3>温馨提示</h3><p>继承折算仅在赛季轮换时执行一次；建议在赛季结束前使用或规划好手中的赛季物品，以减少折算损耗。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_review',
+        category: 'rules',
+        title: '回顾历史赛季功能说明（第二赛季）',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>回顾历史赛季功能说明（第二赛季）</h2><p>第二赛季开启后，「回顾历史赛季」弹窗中新增 <span style="color:#9fefff;font-weight:600;">第二赛季「锚点」</span> 块状按钮（位于第一赛季按钮右侧），同时保留第一赛季按钮与「敬请期待」占位。</p><h3>查看方式</h3><ul><li>第一赛季按钮：点击后<strong>直接弹出第一赛季完成度弹窗</strong>，查看该赛季的等级、任务、每周事项与阶段奖励完成情况</li><li>第二赛季按钮：为当前进行中的赛季，点击后返回当前通行证</li><li>「敬请期待」占位：后续赛季尚未开放</li></ul><h3>不再提供通行证切换</h3><ul><li>同一时间仅有一个赛季通行证处于进行状态，第二赛季期间<strong>不再提供切换回第一赛季通行证的功能</strong></li><li>第一赛季的等级、经验与任务进度已在赛季结束时冻结归档，不会与新赛季并行累积</li><li>若第一赛季未产生任何通行证进度，则对应卡片显示「无记录」</li></ul><h3>温馨提示</h3><p>历史赛季完成度仅用于回顾展示，不会影响当前赛季的任何数据与奖励领取。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_manual_switch',
+        category: 'system',
+        title: '通行证手册赛季切换功能',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>通行证手册赛季切换功能</h2><p>通行证手册（公告弹窗）标题右侧新增 <span style="color:#9fefff;font-weight:600;">赛季切换按钮</span>，常态显示「第 X 赛季」，点击后展开多级菜单，可在各赛季公告之间切换查看。</p><h3>使用方式</h3><ul><li>打开通行证窗口 → 点击左上角「手册」按钮</li><li>点击标题右侧的赛季切换按钮，在下拉菜单中选择「第 2 赛季」（当前赛季）或「第 1 赛季」（历史公告）</li><li>切换后左侧公告目录与右侧内容同步更新，当前查看的赛季会以高亮样式标注</li></ul><h3>内容范围</h3><ul><li>第二赛季公告涵盖赛季上线、奖励结构、阶段奖励、组合包调整、物品继承、历史赛季回顾与手册切换等全部新机制</li><li>第一赛季公告完整保留，可随时回看当时的规则说明</li></ul><h3>温馨提示</h3><p>手册仅用于内容查阅，切换查看的赛季不会影响当前通行证数据；点击菜单以外区域可收起菜单。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_boost_fix',
+        category: 'system',
+        title: '等级提速完成度显示修复说明',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>等级提速完成度显示修复说明</h2><p>我们修复了一个与「赛季完成度」相关的显示问题：</p><h3>问题现象</h3><ul><li>玩家已完成「等级提速」的全部任务后，由于等级提速条目会随赛季关闭而一并下线，赛季完成度中的「等级提速完成度」会被重置显示为 0%</li><li>该问题会进一步拉低赛季完成度总进度，与实际完成情况不符</li></ul><h3>修复内容</h3><ul><li>等级提速关闭后，只要该赛季存在已完成的提速任务记录，完成度将<strong>按真实记录展示</strong>并继续计入总进度</li><li>维度详情中会标注「提速已结束，保留完成记录」，便于区分</li><li>历史赛季的完成度同样按归档记录保留展示</li></ul><h3>温馨提示</h3><p>若您从未参与过等级提速任务，该维度仍会显示为未开启且不计入总进度，这是正常表现。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    },
+    {
+        id: 'pass_ann_s2_tasks',
+        category: 'rules',
+        title: '第二赛季任务系统说明',
+        date: '2026-12-10',
+        updatedAt: '2026-12-10',
+        content: '<h2>第二赛季任务系统说明</h2><p>第二赛季的 <span style="color:#9fefff;font-weight:600;">通行证任务、每周事项与等级提速</span> 内容<strong>全部保持不变</strong>，您可以使用与第一赛季相同的节奏继续积累通行证经验。</p><h3>任务系统（不变）</h3><ul><li><strong>日常任务：</strong>每日凌晨 4 点刷新，固定 8 个任务，全部完成每日 20 点通行证经验</li><li><strong>周常任务：</strong>每周一凌晨 4 点刷新，固定 10 个任务，每个 5 点经验，全部完成每周 50 点经验</li><li><strong>赛季任务：</strong>贯穿赛季的 15 个长线目标，单任务 5~10 点经验</li></ul><h3>每周事项（不变）</h3><ul><li>自赛季开启起每 7 天开放 1 周，全赛季共 8 周，每周 10 个任务，单任务 3~10 点经验</li><li>仅已开放周次可领取，页签栏内实时显示距下一周开放的天数</li></ul><h3>等级提速（不变）</h3><ul><li>赛季最后一周（结束前 7 天）限时开启，倒数第二周为等待期</li><li>共 15 个专属任务，每个 10 点经验，全部完成合计 150 点（相当于 15 级）</li></ul><h3>经验获取途径</h3><ul><li>完成日常 / 周常 / 赛季任务、每周事项与等级提速任务</li><li>每日签到（仅限赛季进行期间，固定 +3 点通行证经验值）</li><li>深渊回响：每周加成与周期挑战同样仅在新赛季时间窗内发放通行证经验</li></ul><h3>温馨提示</h3><p>通行证经验与账号成长经验相互独立；赛季结束后未领取的任务经验将随赛季一并失效。</p><h3>公告发布时间</h3><p>2026年12月10日（UTC+8）</p>'
+    }
+];
+
+// 组装分赛季结构：手册按赛季切换查看（第 1 赛季 = 原有公告，第 2 赛季 = 本季新增公告）
+(function() {
+    var s1Announcements = passAnnouncementData.announcements.slice();
+    var s2Announcements = passAnnouncementSeason2Announcements;
+    passAnnouncementData.seasons = [
+        {
+            id: 1,
+            label: '第 1 赛季',
+            name: '第一赛季通行证「初始化」',
+            categories: passAnnouncementData.categories,
+            announcements: s1Announcements
+        },
+        {
+            id: 2,
+            label: '第 2 赛季',
+            name: '第二赛季通行证「锚点」',
+            categories: passAnnouncementData.categories,
+            announcements: s2Announcements
+        }
+    ];
+    // 顶层公告同步为当前赛季（第二赛季）
+    passAnnouncementData.announcements = s2Announcements;
+})();
+
 // ==================== 活动中心数据（基础模板，内容可随时更新） ====================
 var eventCenterData = {
     categories: [
@@ -260,8 +393,23 @@ var eventCenterData = {
         { id: 'ended', name: '已结束', icon: 'fa-flag-checkered' }
     ],
     // 活动侧边栏排序配置：按数组顺序显示
-    sortOrder: ['center_season_s1', 'center_winter_sale_1', 'center_005', 'center_004', 'center_003', 'center_002', 'center_001', 'center_lottery'],
+    sortOrder: ['center_season_s2', 'center_season_s1', 'center_winter_sale_1', 'center_005', 'center_004', 'center_003', 'center_002', 'center_001', 'center_lottery'],
     events: [
+        {
+            id: 'center_season_s2',
+            category: 'season',
+            title: '第二赛季「锚点」',
+            subtitle: '赛季通行证即将开启',
+            status: 'upcoming',
+            description: '全新第二赛季通行证「锚点」即将开启！<p>明亮淡蓝主题 + 全新赛季标识，120 级免费/付费双档位奖励长线，日常/周常/赛季三层任务系统，满级后更有 EX 溢出奖励持续发放。</p><p>阶段奖励升级为免费 / 付费双档位：未购买通行证也可领取免费档位奖励，100 级免费档位送出限定名片样式「通行证·第二赛季」，120 级付费档位送出限定 3D 动态背景「锚点起点」。</p><p>购买通行证组合包可立即获得 100 点通行证经验值（等效 10 级）、经验值补给卡Ⅳ×2、PRE Coin 补给包Ⅳ×1 与限定「第二赛季纪念徽章」。</p><p>赛季时间：2026年12月10日 04:00 - 2027年2月11日 04:00（UTC+8）</p><p>赛季开始后点击「立即参与」即可打开赛季通行证界面</p>',
+            icon: 'fa-anchor',
+            announcementId: 'event_season_s2',
+            showParticipate: true,
+            participateAction: 'pass',
+            startTime: SEASON_PASS_S2_EVENT.startTime,
+            endTime: SEASON_PASS_S2_EVENT.endTime
+        },
+
         {
             id: 'center_season_s1',
             category: 'season',
@@ -432,11 +580,11 @@ function applyTimedEventStates() {
         if (!evt.startTime && !evt.endTime) return;
         var state = getEventTimeState(evt.startTime, evt.endTime);
         // 赛季通行证活动：Dev 全部解禁时强制视为进行中
-        if (devUnlockActive && evt.id === SEASON_PASS_EVENT.eventId) state = 'active';
+        if (devUnlockActive && isSeasonPassEventId(evt.id)) state = 'active';
         if (evt.status !== state) { evt.status = state; changed = true; }
         // 已结束的活动归入「已结束」类别（Dev 解禁的赛季活动除外，保持原分类）
         if (state === 'ended' && evt.category !== 'ended') { evt.category = 'ended'; changed = true; }
-        if (devUnlockActive && evt.id === SEASON_PASS_EVENT.eventId && evt.category === 'ended') {
+        if (devUnlockActive && isSeasonPassEventId(evt.id) && evt.category === 'ended') {
             evt.category = 'season'; changed = true;
         }
     });
@@ -451,7 +599,7 @@ function applyTimedEventStates() {
         if (!ann.startTime && !ann.endTime) return;
         var state = getEventTimeState(ann.startTime, ann.endTime);
         // 赛季通行证公告：Dev 全部解禁时强制视为当前活动（进行中）
-        if (devUnlockActive && ann.id === SEASON_PASS_EVENT.announcementId) state = 'active';
+        if (devUnlockActive && isSeasonPassAnnouncementId(ann.id)) state = 'active';
         var newCat = annCatMap[state];
         if (newCat && ann.category !== newCat) { ann.category = newCat; changed = true; }
     });
@@ -716,6 +864,8 @@ function generateEventAnnouncementModal() {
                         <p>请选择左侧公告查看详情</p>
                     </div>
                     <div class="event-detail" id="eventAnnouncementDetail" style="display: none;"></div>
+                    <!-- 跳转按钮固定层：位于滚动内容之外，避免随公告内容滚动而移动 -->
+                    <div class="event-jump-btn-host" id="eventAnnouncementJumpHost"></div>
                 </div>
             </div>
         </div>
@@ -847,12 +997,14 @@ function showEventAnnouncementDetail(id) {
         triggerBannerSweep(bannerArea);
     }
 
+    // 跳转按钮宿主：位于滚动区域之外的固定层（右下角不随公告内容滚动）
+    var jumpHost = document.getElementById('eventAnnouncementJumpHost');
+    if (jumpHost) jumpHost.innerHTML = '';
+
     if (detailEl) {
         detailEl.classList.add('event-detail-jump-wrapper');
         var centerEvent = eventCenterData.events.find(function(e) { return e.announcementId === id; });
-        if (centerEvent) {
-            var existingJumpBtn = detailEl.querySelector('.event-announcement-jump-btn');
-            if (existingJumpBtn) existingJumpBtn.remove();
+        if (centerEvent && jumpHost) {
             var jumpBtn = document.createElement('button');
             jumpBtn.className = 'event-announcement-jump-btn';
             jumpBtn.innerHTML = '<i class="fas fa-arrow-right"></i><span>跳转至相应活动</span>';
@@ -878,7 +1030,7 @@ function showEventAnnouncementDetail(id) {
                     }, 150);
                 }, 350);
             });
-            detailEl.appendChild(jumpBtn);
+            jumpHost.appendChild(jumpBtn);
         }
     }
 }

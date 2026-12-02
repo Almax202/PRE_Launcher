@@ -3,7 +3,7 @@ const LangManager = (function() {
     const langMap = {
         'zh': {
             title: 'LauncherLogin',
-            username: '账号',
+            username: '账号 / 手机号 / 邮箱',
             password: '密码',
             captcha: '验证码',
             remember: '快速登录',
@@ -99,7 +99,7 @@ const LangManager = (function() {
             confirmLogin: '重新登录确认',
             confirmLoginMessage: '已确认重新登录，账户注销操作终止',
             backToTop: '返回顶部',
-            enterAccount: '请输入账号',
+            enterAccount: '请输入账号、手机号或邮箱',
             enterPassword: '请输入密码',
             enterUsername: '请输入用户名',
             usernameMinLength: '用户名至少需要3个字符',
@@ -176,7 +176,7 @@ const LangManager = (function() {
         },
         'en': {
             title: 'LauncherLogin',
-            username: 'Account',
+            username: 'Account / Phone / Email',
             password: 'Password',
             captcha: 'Captcha',
             remember: 'Quick Login',
@@ -272,7 +272,7 @@ const LangManager = (function() {
             confirmLogin: 'Re-login confirmation',
             confirmLoginMessage: 'Re-login confirmed, account deletion operation terminated',
             backToTop: 'Back to top',
-            enterAccount: 'Please enter account',
+            enterAccount: 'Please enter account, phone or email',
             enterPassword: 'Please enter password',
             enterUsername: 'Please enter username',
             usernameMinLength: 'Username must be at least 3 characters',
@@ -349,7 +349,7 @@ const LangManager = (function() {
         },
         'ja': {
             title: 'ランチャーログイン',
-            username: 'アカウント',
+            username: 'アカウント / 電話番号 / メール',
             password: 'パスワード',
             captcha: 'キャプチャ',
             remember: 'クイックログイン',
@@ -445,7 +445,7 @@ const LangManager = (function() {
             confirmLogin: '再ログイン確認',
             confirmLoginMessage: '再ログインが確認されました、アカウント削除操作は終了しました',
             backToTop: '上部に戻る',
-            enterAccount: 'アカウントを入力してください',
+            enterAccount: 'アカウント、電話番号またはメールを入力してください',
             enterPassword: 'パスワードを入力してください',
             enterUsername: 'ユーザー名を入力してください',
             usernameMinLength: 'ユーザー名は3文字以上である必要があります',
@@ -522,7 +522,7 @@ const LangManager = (function() {
         },
         'ko': {
             title: '런처로그인',
-            username: '계정',
+            username: '계정 / 전화번호 / 이메일',
             password: '비밀번호',
             captcha: '인증코드',
             remember: '빠른 로그인',
@@ -618,7 +618,7 @@ const LangManager = (function() {
             confirmLogin: '다시 로그인 확인',
             confirmLoginMessage: '다시 로그인이 확인되었습니다, 계정 삭제 작업이 종료되었습니다',
             backToTop: '맨 위로 돌아가기',
-            enterAccount: '계정을 입력하세요',
+            enterAccount: '계정, 전화번호 또는 이메일을 입력하세요',
             enterPassword: '비밀번호를 입력하세요',
             enterUsername: '사용자 이름을 입력하세요',
             usernameMinLength: '사용자 이름은 최소 3자 이상이어야 합니다',
@@ -712,9 +712,12 @@ const LangManager = (function() {
         // 更新登录表单
         document.getElementById('username').placeholder = texts.username;
         document.getElementById('password').placeholder = texts.password;
-        document.getElementById('captcha').placeholder = texts.captcha;
-        document.querySelector('label[for="remember"]').textContent = texts.remember;
-        document.querySelector('label[for="autoLogin"]').textContent = texts.autoLogin;
+        var loginCaptchaInput = document.getElementById('loginCaptchaInput');
+        if (loginCaptchaInput) loginCaptchaInput.placeholder = texts.captcha;
+        var rememberLabel = document.querySelector('label[for="remember"] span');
+        var autoLoginLabel = document.querySelector('label[for="autoLogin"] span');
+        if (rememberLabel) rememberLabel.textContent = texts.remember;
+        if (autoLoginLabel) autoLoginLabel.textContent = texts.autoLogin;
         document.getElementById('loginButton').innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + texts.loginBtn;
         
         // 更新全局设置模态框（已改为全屏样式，仅保留切换功能条目与取消/确定按钮）
