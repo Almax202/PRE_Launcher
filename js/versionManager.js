@@ -22,7 +22,7 @@ const versionInfo = {
     colormatchgame: "RC 1.2.0",
 
     // 深渊回响（回合制 Roguelike）版本号
-    abyss: "RC 1.1.1",
+    abyss: "RC 1.1.2",
 
     // 内部版本号
     // 格式：年月日.版本号四位数.补丁批次.累积更新次数.组件版本
