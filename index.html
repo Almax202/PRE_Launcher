@@ -5427,10 +5427,15 @@
                 var levelBadge = document.getElementById('uiMinLevelBadge');
                 var ddLevelText = document.getElementById('uiMinDropdownLevelText');
                 var ddAvatarContainer = document.querySelector('.ui-min-dropdown-avatar');
+                var ddUsername = document.getElementById('uiMinDropdownUsername');
+                var ddUserid = document.getElementById('uiMinDropdownUserid');
+                var ddLevelBadge = document.getElementById('uiMinDropdownLevel');
                 
                 if (currentUser && currentUser.username) {
                     if (userNameEl) userNameEl.textContent = currentUser.username;
                     if (userIdEl) userIdEl.textContent = 'ID: ' + (currentUser.userId || '---');
+                    if (ddUsername) ddUsername.textContent = currentUser.username;
+                    if (ddUserid) ddUserid.textContent = 'ID: ' + (currentUser.userId || '---');
                     
                     // Update avatar from localStorage
                     var avatarInfo = JSON.parse(localStorage.getItem('currentUserAvatar') || 'null');
@@ -5506,10 +5511,14 @@
                     }
                     if (levelBadge) levelBadge.textContent = level || 1;
                     if (ddLevelText) ddLevelText.textContent = 'Lv.' + (level || 1);
+                    if (ddLevelBadge) ddLevelBadge.textContent = level || 1;
                 } else {
                     if (userNameEl) userNameEl.textContent = '未登录';
                     if (userIdEl) userIdEl.textContent = 'ID: ---';
+                    if (ddUsername) ddUsername.textContent = '未登录';
+                    if (ddUserid) ddUserid.textContent = 'ID: ---';
                     if (ddLevelText) ddLevelText.textContent = 'Lv.1';
+                    if (ddLevelBadge) ddLevelBadge.textContent = '1';
                     if (avatarContainer) {
                         avatarContainer.style.backgroundImage = '';
                         avatarContainer.style.backgroundSize = '';
@@ -10946,7 +10955,7 @@
                     </div>
                     <p class="feedback-unified-subtitle">
                         启用"快速登录"后，您的账号密码将保存在本地浏览器中。下次访问登录页面时，
-                        将自动回填账号和密码。下次访问时，完成人机验证后点击快速登录即可进入游戏大厅。
+                        将自动回填账号，仅保留账号名与登录按钮，点击登录即可直接进入游戏大厅，无需再次进行人机验证，并自动同意用户协议与隐私政策。
                     </p>
                     <p class="feedback-unified-tip" style="color: #e74c3c; font-weight: 600; margin-bottom: 18px;">
                         <i class="fas fa-exclamation-triangle" style="color: #e74c3c;"></i>请注意：此功能仅建议在个人设备上使用，公共设备请谨慎开启！
@@ -11256,9 +11265,15 @@
         }
 
         function enableQuickLoginMode() {
-            // 快速登录仅预填凭据，密码、登录选项、协议与验证入口始终保持可见
-            document.getElementById('passwordSection').style.display = 'block';
-            document.querySelector('.agreement-section').style.display = 'block';
+            // 快速登录模式：凭据已保存在本地，仅保留账号名与登录按钮，
+            // 无需再次进行人机验证，并自动同意用户协议与隐私政策。
+            document.getElementById('passwordSection').style.display = 'none';
+            document.querySelector('.agreement-section').style.display = 'none';
+            var verifyBox = document.getElementById('loginVerifyBox');
+            if (verifyBox) verifyBox.style.display = 'none';
+            var agreement = document.getElementById('loginAgreement');
+            if (agreement) agreement.checked = true; // 自动同意条款
+            setLoginHumanVerified(true);             // 跳过人机验证
             document.getElementById('loginForm').classList.add('quick-login-active');
             document.getElementById('loginButton').innerHTML = '<i class="fas fa-sign-in-alt"></i> 快速登录';
             document.getElementById('loginButton').classList.add('quick-login');
@@ -11266,8 +11281,13 @@
         }
         
         function disableQuickLoginMode() {
+            // 退出快速登录模式：恢复完整的登录表单（密码、选项、协议、人机验证入口）
             document.getElementById('passwordSection').style.display = 'block';
             document.querySelector('.agreement-section').style.display = 'block';
+            var verifyBox = document.getElementById('loginVerifyBox');
+            if (verifyBox) verifyBox.style.display = '';
+            var agreement = document.getElementById('loginAgreement');
+            if (agreement) agreement.checked = false;
             document.getElementById('loginForm').classList.remove('quick-login-active');
             document.getElementById('loginButton').innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
             document.getElementById('loginButton').classList.remove('quick-login');
@@ -13274,14 +13294,28 @@
                                             <span class="total-value" id="checkinTotal">0</span>
                                             <span class="total-unit">天</span>
                                         </div>
+                                        <div class="checkin-monthcard" id="checkinMonthCard" style="display: none;">
+                                            <span class="mc-label">月卡剩余</span>
+                                            <span class="mc-value" id="monthCardRemainDays">0</span>
+                                            <span class="mc-unit">天</span>
+                                        </div>
                                     </div>
                                     <div class="checkin-rewards-info">
-                                        <div class="reward-item clickable" id="dailyRewardDetailBtn" title="查看今日签到可领取的全部奖励">
-                                            <i class="fas fa-coins"></i>
-                                            <div class="reward-info">
-                                                <span class="reward-label">每日奖励 <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px;"></i></span>
-                                                <span class="reward-value" id="dailyExpPreview">250 EXP + 30 PRE</span>
-                                            </div>
+                                        <div class="reward-item reward-item-split" id="dailyRewardGroup">
+                                            <button type="button" class="reward-split-btn" id="dailyRewardDetailBtn" title="查看今日签到可领取的全部奖励">
+                                                <i class="fas fa-coins"></i>
+                                                <div class="reward-info">
+                                                    <span class="reward-label">每日奖励 <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px;"></i></span>
+                                                    <span class="reward-value">查看内容</span>
+                                                </div>
+                                            </button>
+                                            <button type="button" class="reward-split-btn reward-split-mc" id="monthlyRewardClaimBtn" title="查看今日可获取的月卡奖励" style="display: none;">
+                                                <i class="fas fa-id-card"></i>
+                                                <div class="reward-info">
+                                                    <span class="reward-label">月卡奖励</span>
+                                                    <span class="reward-value" id="monthlyRewardPreview">今日可领取</span>
+                                                </div>
+                                            </button>
                                         </div>
                                         <div class="reward-item clickable" id="monthlyRewardOverviewBtn" title="查看本月每日奖励一览">
                                             <i class="fas fa-calendar-check"></i>
@@ -13302,6 +13336,13 @@
                                             <div class="reward-info">
                                                 <span class="reward-label">我要补签</span>
                                                 <span class="reward-value" id="makeupAvailableDays">可补签 0 天</span>
+                                            </div>
+                                        </div>
+                                        <div class="reward-item clickable" id="checkinCalendarBtn" title="查看从注册日到今天的年度签到日历，回看每月签到、连签与补签，并为特别的日子添加便签或星标">
+                                            <i class="fas fa-calendar-days"></i>
+                                            <div class="reward-info">
+                                                <span class="reward-label">签到日历</span>
+                                                <span class="reward-value">年度签到记录</span>
                                             </div>
                                         </div>
                                     </div>
@@ -16200,6 +16241,26 @@
                     color: #a05cd6;
                 }
 
+                .cr-section-mc {
+                    background: linear-gradient(135deg, #fdf8ec 0%, #f7f8fa 100%);
+                    border-color: #f0e6c8;
+                }
+
+                .cr-icon-mc {
+                    background: linear-gradient(135deg, #f6d365 0%, #d4af37 100%);
+                    color: #fff;
+                }
+
+                .cr-tag-mc {
+                    color: #b8860b;
+                    background: rgba(212, 175, 55, 0.16);
+                }
+
+                .cr-tag-mc-done {
+                    color: #8a8a96;
+                    background: rgba(120, 120, 130, 0.14);
+                }
+
                 .cr-section-tag {
                     font-size: 12px;
                     font-weight: 600;
@@ -16384,6 +16445,20 @@
 
                 body.dark-mode .cr-item-expire {
                     color: #85858f;
+                }
+
+                body.dark-mode .cr-section-mc {
+                    background: linear-gradient(135deg, #2a2620 0%, #262632 100%);
+                    border-color: #3d3520;
+                }
+
+                body.dark-mode .cr-tag-mc {
+                    color: #e6c86b;
+                }
+
+                body.dark-mode .cr-tag-mc-done {
+                    color: #aaaab4;
+                    background: rgba(255, 255, 255, 0.08);
                 }
 
                 @media (max-width: 600px) {
@@ -17392,6 +17467,73 @@
                     transform: translateY(-1px);
                     box-shadow: 0 4px 12px rgba(79, 172, 254, 0.15);
                 }
+
+                /* 签到状态 · 月卡剩余天数（金色，与月卡卡片一致） */
+                .checkin-card.enhanced .checkin-monthcard { align-items: baseline; gap: 5px; }
+                .checkin-card.enhanced .checkin-monthcard .mc-label,
+                .checkin-card.enhanced .checkin-monthcard .mc-unit { font-size: 14px; color: #888; }
+                .checkin-card.enhanced .checkin-monthcard .mc-value {
+                    font-size: 36px; font-weight: bold; color: #d4af37;
+                }
+
+                /* 每日奖励 / 月卡奖励：同一个大按钮内部左右两段，无间隙、无独立圆角 */
+                .reward-item.reward-item-split {
+                    padding: 0; background: #f8f9fa; border: 1px solid #f0f0f0;
+                    border-radius: 12px; gap: 0; align-items: stretch; overflow: hidden;
+                }
+                .reward-item-split .reward-split-btn {
+                    flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center;
+                    gap: 10px; padding: 14px; background: transparent; border: none;
+                    border-radius: 0; font-family: inherit; color: inherit; text-align: center;
+                    cursor: pointer; transition: background 0.2s ease;
+                }
+                .reward-item-split .reward-split-btn:hover { background: #e8f4ff; }
+                .reward-item-split .reward-split-btn > i { font-size: 24px; color: #667eea; }
+                .reward-item-split .reward-split-mc {
+                    background: linear-gradient(135deg, #fff9e6, #fff2cc);
+                    border-left: 1px solid #efe0a8;
+                }
+                .reward-item-split .reward-split-mc:hover {
+                    background: linear-gradient(135deg, #fff3cc, #ffe9a8);
+                }
+                .reward-item-split .reward-split-mc > i { color: #d4af37; }
+                .reward-item-split .reward-split-mc .reward-label { color: #b8912a; }
+                .reward-item-split .reward-split-mc .reward-value { color: #a67c1a; }
+
+                /* 月卡奖励弹窗 · 剩余天数条 */
+                .mc-reward-days {
+                    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px;
+                    padding: 8px 16px; border-radius: 999px;
+                    background: linear-gradient(135deg, #fff8e1, #ffefc2);
+                    border: 1px solid #f0e0a8; color: #a67c1a; font-size: 14px; font-weight: 600;
+                }
+                .mc-reward-days i { color: #d4af37; }
+                .mc-reward-days b { color: #d4af37; font-size: 18px; }
+                /* 月卡奖励弹窗 · 点击领取按钮 */
+                .mc-reward-actions { margin: 16px 0 12px; display: flex; }
+                .mc-claim-btn {
+                    flex: 1; height: 44px; border: none; border-radius: 10px; cursor: pointer;
+                    font-family: inherit; font-size: 15px; font-weight: 700; color: #7a5a00;
+                    background: linear-gradient(135deg, #ffe082, #f6c445);
+                    box-shadow: 0 6px 16px rgba(212, 175, 55, 0.28);
+                    transition: filter 0.15s ease, transform 0.1s ease;
+                }
+                .mc-claim-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+                .mc-claim-btn.is-claimed { background: #e8e8ee; color: #999; box-shadow: none; cursor: not-allowed; }
+                .mc-claim-btn.is-claimed:hover { filter: none; transform: none; }
+                body.dark-mode .mc-reward-days { background: #3a3220; border-color: #5a4a20; color: #e8c766; }
+                body.dark-mode .mc-claim-btn { color: #3a2d00; }
+                body.dark-mode .mc-claim-btn.is-claimed { background: #2a2a3e; color: #777; }
+                body.dark-mode .reward-item.reward-item-split {
+                    background: #16213e; border-color: rgba(255, 255, 255, 0.1);
+                }
+                body.dark-mode .reward-item-split .reward-split-btn { background: transparent; }
+                body.dark-mode .reward-item-split .reward-split-btn:hover { background: #2a3a4a; }
+                body.dark-mode .reward-item-split .reward-split-mc {
+                    background: linear-gradient(135deg, #3a3220, #332c1c); border-left-color: #5a4a20;
+                }
+                body.dark-mode .reward-item-split .reward-split-mc .reward-label { color: #d4af37; }
+                body.dark-mode .reward-item-split .reward-split-mc .reward-value { color: #e8c766; }
                 
                 .reward-item i {
                     font-size: 24px;
@@ -17909,6 +18051,220 @@
                     .mk-card-day { font-size: 20px; }
                 }
 
+                /* ==================== 每日签到 · 签到日历弹窗 ==================== */
+                .ckc-overlay {
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(0, 0, 0, 0.55);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 99997;
+                    padding: 20px;
+                    box-sizing: border-box;
+                    animation: mkFadeIn 0.2s ease;
+                }
+                .ckc-modal {
+                    width: 94%;
+                    max-width: 1180px;
+                    height: 86vh;
+                    max-height: 900px;
+                    background: #fff;
+                    border-radius: 18px;
+                    padding: 22px 26px 20px;
+                    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+                    display: flex;
+                    flex-direction: column;
+                    gap: 14px;
+                    animation: mkPop 0.22s ease;
+                    box-sizing: border-box;
+                }
+                .ckc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+                .ckc-header-text h3 { margin: 0 0 4px; font-size: 19px; color: #333; display: flex; align-items: center; gap: 8px; }
+                .ckc-header-text h3 i { color: #667eea; }
+                .ckc-header-text p { margin: 0; font-size: 12.5px; color: #888; }
+                .ckc-close {
+                    flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; border: none;
+                    background: #f2f3f7; color: #888; cursor: pointer; font-size: 14px; transition: all 0.2s ease;
+                }
+                .ckc-close:hover { background: #667eea; color: #fff; transform: rotate(90deg); }
+
+                .ckc-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+                .ckc-cal-panel {
+                    display: flex; flex-direction: column; min-height: 0;
+                    border: 1px solid #f0f0f4; border-radius: 14px; padding: 14px 16px; background: #fbfbfd;
+                }
+                .ckc-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+
+                .ckc-cal-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+                .ckc-nav {
+                    width: 34px; height: 34px; border-radius: 10px; border: 1px solid #e6e8ee;
+                    background: #fff; color: #667eea; cursor: pointer; transition: all 0.15s ease;
+                }
+                .ckc-nav:hover { background: #667eea; color: #fff; border-color: #667eea; }
+                .ckc-month-select {
+                    flex: 1 1 auto; height: 34px; border-radius: 10px; border: 1px solid #e6e8ee;
+                    padding: 0 12px; font-size: 14px; font-weight: 600; color: #444; background: #fff; cursor: pointer;
+                }
+                .ckc-today-btn {
+                    height: 34px; padding: 0 16px; border-radius: 10px; border: none;
+                    background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-size: 13px;
+                    font-weight: 600; cursor: pointer; transition: filter 0.15s ease;
+                }
+                .ckc-today-btn:hover { filter: brightness(1.08); }
+
+                .ckc-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 6px; }
+                .ckc-weekday { text-align: center; font-size: 12px; color: #999; font-weight: 600; padding: 4px 0; }
+                .ckc-days {
+                    flex: 1 1 auto; display: grid; grid-template-columns: repeat(7, 1fr);
+                    grid-auto-rows: minmax(44px, 1fr); gap: 6px; min-height: 0; overflow-y: auto;
+                }
+                .ckc-empty { display: block; }
+                .ckc-day {
+                    position: relative; border: 1px solid #eef0f4; background: #fff; border-radius: 10px;
+                    cursor: pointer; padding: 6px 4px 4px; display: flex; flex-direction: column;
+                    align-items: center; justify-content: flex-start; gap: 2px; min-height: 44px;
+                    transition: all 0.15s ease; font-family: inherit;
+                }
+                .ckc-day:hover { border-color: #b9c2ff; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15); transform: translateY(-1px); }
+                .ckc-day-num { font-size: 13px; font-weight: 600; color: #555; line-height: 1; }
+                .ckc-day.future { opacity: 0.45; cursor: not-allowed; background: #fafafa; }
+                .ckc-day.future:hover { transform: none; box-shadow: none; border-color: #eef0f4; }
+                .ckc-day.today { border-color: #667eea; box-shadow: inset 0 0 0 2px rgba(102, 126, 234, 0.18); }
+                .ckc-day.selected { border-color: #ff6b9d; box-shadow: inset 0 0 0 2px rgba(255, 107, 157, 0.25); background: #fff5f8; }
+                .ckc-day.checked { background: linear-gradient(160deg, #eef6ff, #e3f2ff); border-color: #bfe0ff; }
+                .ckc-day.checked .ckc-day-num { color: #2b7fd4; }
+                .ckc-day.streak { background: linear-gradient(160deg, #fff8e1, #ffeeba); border-color: #ffd76a; }
+                .ckc-day.streak .ckc-day-num { color: #b8860b; }
+                .ckc-day.makeup { background: linear-gradient(160deg, #fff0f7, #ffe0ee); border-color: #ffb3d3; }
+                .ckc-day.makeup .ckc-day-num { color: #d64584; }
+                .ckc-day-mark { font-size: 9px; line-height: 1; }
+                .ckc-mark-check { color: #2b7fd4; }
+                .ckc-day.makeup .ckc-mark-check { color: #d64584; }
+                .ckc-mark-star { color: #f5a623; }
+                .ckc-mark-note { color: #8e7cc3; }
+                .ckc-day.starred { outline: 1px dashed #f5a623; outline-offset: -3px; }
+
+                .ckc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #888; margin-top: 12px; }
+                .ckc-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+                .ckc-dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+                .ckc-dot-checked { background: linear-gradient(135deg, #4facfe, #00c2ff); }
+                .ckc-dot-streak { background: linear-gradient(135deg, #ffd700, #ffaa00); }
+                .ckc-dot-makeup { background: linear-gradient(135deg, #ff9ad5, #ff6b9d); }
+                .ckc-dot-star { background: #f5a623; }
+                .ckc-dot-note { background: #8e7cc3; }
+                .ckc-dot-missed { background: #f5f5f5; border: 1px solid #ddd; }
+
+                .ckc-month-stats {
+                    display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12.5px; color: #666;
+                    margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e8e8ee;
+                }
+                .ckc-stat { display: inline-flex; align-items: center; gap: 5px; }
+                .ckc-stat i { color: #667eea; }
+                .ckc-stat b { color: #ff6b9d; font-size: 14px; }
+
+                .ckc-side-section { background: #f8f9fb; border: 1px solid #f0f0f4; border-radius: 14px; padding: 12px 14px; }
+                .ckc-side-title { font-size: 13px; font-weight: 700; color: #555; display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+                .ckc-side-title i { color: #667eea; }
+                .ckc-selected-date { font-size: 15px; font-weight: 700; color: #333; }
+                .ckc-selected-status { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+                .ckc-chip { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; background: #eef0f4; color: #666; }
+                .ckc-chip-today { background: #e7ecff; color: #5566dd; }
+                .ckc-chip-checked { background: #e3f2ff; color: #2b7fd4; }
+                .ckc-chip-streak { background: #fff3d6; color: #b8860b; }
+                .ckc-chip-makeup { background: #ffe6f1; color: #d64584; }
+                .ckc-chip-future { background: #f2f2f2; color: #999; }
+                .ckc-chip-missed { background: #fdecec; color: #d35b5b; }
+                .ckc-chip-star { background: #fff6e0; color: #c8860a; }
+                .ckc-chip-note { background: #f0ecfa; color: #7a5fc0; }
+
+                .ckc-star-btn {
+                    width: 100%; height: 38px; border-radius: 10px; border: 1px solid #ffd76a;
+                    background: #fff; color: #c8860a; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+                }
+                .ckc-star-btn:hover:not(:disabled) { background: #fff8e1; }
+                .ckc-star-btn.is-starred { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #fff; border-color: transparent; }
+                .ckc-star-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+                .ckc-note-input {
+                    width: 100%; min-height: 74px; resize: vertical; box-sizing: border-box; border-radius: 10px;
+                    border: 1px solid #e6e8ee; padding: 9px 10px; font-size: 13px; color: #444;
+                    font-family: inherit; line-height: 1.5; background: #fff;
+                }
+                .ckc-note-input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.15); }
+                .ckc-note-input:disabled { background: #f5f5f5; color: #aaa; }
+                .ckc-note-actions { display: flex; gap: 8px; margin-top: 8px; }
+                .ckc-btn { flex: 1 1 0; height: 34px; border-radius: 9px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+                .ckc-btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+                .ckc-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+                .ckc-btn-ghost { background: #fff; border: 1px solid #e6e8ee; color: #888; }
+                .ckc-btn-ghost:hover:not(:disabled) { background: #f2f3f7; }
+                .ckc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+                .ckc-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+                .ckc-quick {
+                    height: 34px; border-radius: 9px; border: 1px solid #e6e8ee; background: #fff;
+                    color: #667eea; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+                }
+                .ckc-quick:hover { background: #eef2ff; border-color: #b9c2ff; }
+
+                .ckc-starlist { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+                .ckc-star-item {
+                    display: flex; align-items: center; gap: 7px; width: 100%; text-align: left;
+                    border: 1px solid #f0e6c8; background: #fffdf5; border-radius: 9px; padding: 6px 9px;
+                    font-size: 12px; color: #8a6d1a; cursor: pointer; transition: all 0.15s ease;
+                }
+                .ckc-star-item:hover { background: #fff6e0; border-color: #ffd76a; }
+                .ckc-star-item i { color: #f5a623; flex: 0 0 auto; }
+                .ckc-star-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .ckc-empty-tip { font-size: 12px; color: #aaa; line-height: 1.6; }
+
+                /* 签到日历 · 暗黑模式 */
+                body.dark-mode .ckc-modal { background: #1e1e2e; }
+                body.dark-mode .ckc-header-text h3 { color: #fff; }
+                body.dark-mode .ckc-header-text p { color: #9a9aae; }
+                body.dark-mode .ckc-close { background: #2a2a3e; color: #bbb; }
+                body.dark-mode .ckc-cal-panel { background: #262638; border-color: #33334a; }
+                body.dark-mode .ckc-nav { background: #2a2a3e; border-color: #38384f; color: #aab6ff; }
+                body.dark-mode .ckc-nav:hover { background: #667eea; color: #fff; }
+                body.dark-mode .ckc-month-select { background: #2a2a3e; border-color: #38384f; color: #ddd; }
+                body.dark-mode .ckc-weekday { color: #8a8fa8; }
+                body.dark-mode .ckc-day { background: #2a2a3e; border-color: #38384f; }
+                body.dark-mode .ckc-day-num { color: #ccc; }
+                body.dark-mode .ckc-day.future { background: #232333; }
+                body.dark-mode .ckc-day.selected { background: #3a2436; border-color: #ff6b9d; }
+                body.dark-mode .ckc-day.checked { background: linear-gradient(160deg, #23324a, #1f2a3e); border-color: #3a5a80; }
+                body.dark-mode .ckc-day.checked .ckc-day-num { color: #7fb8e8; }
+                body.dark-mode .ckc-day.streak { background: linear-gradient(160deg, #3a3220, #332c1c); border-color: #8a6d1a; }
+                body.dark-mode .ckc-day.streak .ckc-day-num { color: #e8c766; }
+                body.dark-mode .ckc-day.makeup { background: linear-gradient(160deg, #3a2436, #331f2e); border-color: #6b3a52; }
+                body.dark-mode .ckc-day.makeup .ckc-day-num { color: #ffa6c9; }
+                body.dark-mode .ckc-legend { color: #9a9aae; }
+                body.dark-mode .ckc-dot-missed { background: #2a2a3e; border-color: #444458; }
+                body.dark-mode .ckc-month-stats { color: #9a9aae; border-top-color: #33334a; }
+                body.dark-mode .ckc-side-section { background: #262638; border-color: #33334a; }
+                body.dark-mode .ckc-side-title { color: #ccc; }
+                body.dark-mode .ckc-selected-date { color: #fff; }
+                body.dark-mode .ckc-chip { background: #2f2f45; color: #bbb; }
+                body.dark-mode .ckc-note-input { background: #2a2a3e; border-color: #38384f; color: #ddd; }
+                body.dark-mode .ckc-btn-ghost { background: #2a2a3e; border-color: #38384f; color: #bbb; }
+                body.dark-mode .ckc-quick { background: #2a2a3e; border-color: #38384f; color: #aab6ff; }
+                body.dark-mode .ckc-star-item { background: #332c1c; border-color: #5a4a20; color: #e8c766; }
+                body.dark-mode .ckc-empty-tip { color: #7f7f95; }
+
+                /* 签到日历 · 移动端上下布局 */
+                @media (max-width: 900px) {
+                    .ckc-modal { height: 90vh; padding: 16px 14px 14px; }
+                    .ckc-body { grid-template-columns: 1fr; overflow-y: auto; }
+                    .ckc-cal-panel { min-height: 420px; }
+                    .ckc-side { overflow: visible; }
+                    .ckc-days { grid-auto-rows: 40px; }
+                    .ckc-day { min-height: 36px; }
+                }
+
                 /* ==================== 弹窗统一动效（与「我要补签」弹窗一致） ==================== */
                 @keyframes mkFadeOut { from { opacity: 1; } to { opacity: 0; } }
                 @keyframes mkPopOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(10px) scale(0.97); } }
@@ -17917,6 +18273,7 @@
                 .modal-closing.mk-modal,
                 .modal-closing.milestone-modal,
                 .modal-closing.gc-modal,
+                .modal-closing.ckc-modal,
                 .modal-closing.mk-confirm-box { animation-name: mkPopOut; }
 
                 .mk-confirm-overlay { animation: mkFadeIn 0.2s ease; }
@@ -26003,6 +26360,14 @@
             if (makeupBtn) {
                 makeupBtn.addEventListener('click', openMakeupCheckinModal);
             }
+            var checkinCalendarBtn = document.getElementById('checkinCalendarBtn');
+            if (checkinCalendarBtn) {
+                checkinCalendarBtn.addEventListener('click', openCheckinCalendarModal);
+            }
+            var monthlyCardRewardBtn = document.getElementById('monthlyRewardClaimBtn');
+            if (monthlyCardRewardBtn) {
+                monthlyCardRewardBtn.addEventListener('click', openMonthlyCardRewardModal);
+            }
             loadCheckinData();
             initDevModeButtons();
         }
@@ -26015,7 +26380,7 @@
             }
             if (overlay.classList.contains('modal-closing')) return;
             overlay.classList.add('modal-closing');
-            var box = overlay.querySelector('.mk-modal, .milestone-modal, .gc-modal, .mk-confirm-box');
+            var box = overlay.querySelector('.mk-modal, .milestone-modal, .gc-modal, .mk-confirm-box, .ckc-modal');
             if (box) box.classList.add('modal-closing');
             setTimeout(function() {
                 if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -26438,6 +26803,107 @@
             });
         }
 
+        // ==================== PRE 月卡 · 每日签到融合 ====================
+        // 同步每日签到界面中的月卡信息：剩余天数、月卡奖励按钮与领取状态
+        function updateMonthlyCardCheckinUI() {
+            var active = (typeof isMonthlyCardActive === 'function') && isMonthlyCardActive();
+            var mcWrap = document.getElementById('checkinMonthCard');
+            var mcDays = document.getElementById('monthCardRemainDays');
+            var mcBtn = document.getElementById('monthlyRewardClaimBtn');
+            var mcPreview = document.getElementById('monthlyRewardPreview');
+            var days = (typeof getMonthlyCardRemainingDays === 'function') ? getMonthlyCardRemainingDays() : 0;
+
+            if (mcWrap) mcWrap.style.display = active ? 'flex' : 'none';
+            if (mcDays) mcDays.textContent = days;
+            if (mcBtn) mcBtn.style.display = active ? '' : 'none';
+            if (mcPreview) {
+                var claimed = (typeof isMonthlyCardClaimedToday === 'function') && isMonthlyCardClaimedToday();
+                mcPreview.textContent = claimed ? '今日已领取' : '今日可领取';
+            }
+            var group = document.getElementById('dailyRewardGroup');
+            if (group) group.classList.toggle('has-monthly', active);
+        }
+
+        // 月卡奖励弹窗：展示今日可获取的月卡奖励物品
+        function openMonthlyCardRewardModal() {
+            if (typeof isMonthlyCardActive !== 'function' || !isMonthlyCardActive()) {
+                showToast({ type: 'info', title: '未开通月卡', message: '购买 PRE 月卡后，每日签到即可一并领取月卡奖励' });
+                return;
+            }
+            var days = (typeof getMonthlyCardRemainingDays === 'function') ? getMonthlyCardRemainingDays() : 0;
+            var rewards = (typeof getMonthlyCardDailyRewardViews === 'function') ? getMonthlyCardDailyRewardViews() : [];
+            var claimed = (typeof isMonthlyCardClaimedToday === 'function') && isMonthlyCardClaimedToday();
+
+            var cardsHtml = rewards.map(function(r) {
+                return '<div class="dr-card">' +
+                    '<div class="dr-card-icon" style="background:' + r.color + ';"><i class="' + r.icon + '"></i></div>' +
+                    '<div class="dr-card-main">' +
+                        '<div class="dr-card-title">' + r.name + '</div>' +
+                        '<div class="dr-card-sub">月卡每日奖励</div>' +
+                    '</div>' +
+                    '<div class="dr-card-value">×' + r.count + '</div>' +
+                '</div>';
+            }).join('');
+
+            var overlay = document.createElement('div');
+            overlay.className = 'milestone-modal-overlay';
+            overlay.innerHTML =
+                '<div class="milestone-modal dr-override">' +
+                    '<div class="milestone-modal-header">' +
+                        '<h3><i class="fas fa-id-card"></i> 月卡奖励 · 今日可获取</h3>' +
+                        '<button class="milestone-close"><i class="fas fa-times"></i></button>' +
+                    '</div>' +
+                    '<div class="mc-reward-days"><i class="fas fa-crown"></i> 月卡剩余 <b>' + days + '</b> 天</div>' +
+                    '<div class="dr-status-tip' + (claimed ? ' dr-status-done' : '') + '" id="mcRewardStatus">' +
+                        (claimed
+                            ? '<i class="fas fa-circle-check"></i> 今日月卡奖励已领取，明日 04:00 后可再次领取'
+                            : '<i class="fas fa-gift"></i> 今日尚未领取：可点击下方「点击领取」，或在每日签到中一并领取') +
+                    '</div>' +
+                    '<div class="dr-cards">' + cardsHtml + '</div>' +
+                    '<div class="mc-reward-actions">' +
+                        (claimed
+                            ? '<button class="mc-claim-btn is-claimed" type="button" disabled><i class="fas fa-check"></i> 今日已领取</button>'
+                            : '<button class="mc-claim-btn" type="button" id="mcRewardClaimNow"><i class="fas fa-hand-pointer"></i> 点击领取</button>') +
+                    '</div>' +
+                    '<div class="dr-foot-tip"><i class="fas fa-circle-info"></i> 月卡奖励已融合进每日签到，也可在此手动领取；每日仅可领取一次，重复领取将被拦截。</div>' +
+                '</div>';
+            document.body.appendChild(overlay);
+
+            function closeOverlay() { animateModalClose(overlay); }
+            overlay.querySelector('.milestone-close').addEventListener('click', closeOverlay);
+            overlay.addEventListener('click', function(e) { if (e.target === overlay) closeOverlay(); });
+
+            // 双重保险：手动领取今日月卡奖励（已领取用户不可重复领取）
+            var claimBtn = overlay.querySelector('#mcRewardClaimNow');
+            if (claimBtn) {
+                claimBtn.addEventListener('click', function() {
+                    var res = (typeof claimMonthlyCardDailyReward === 'function')
+                        ? claimMonthlyCardDailyReward('月卡奖励弹窗 · 手动领取')
+                        : { ok: false, reason: 'unavailable' };
+
+                    var statusEl = overlay.querySelector('#mcRewardStatus');
+                    if (res && res.ok) {
+                        showToast({ type: 'success', title: '领取成功', message: '今日月卡奖励已发放至账户' });
+                        if (statusEl) {
+                            statusEl.className = 'dr-status-tip dr-status-done';
+                            statusEl.innerHTML = '<i class="fas fa-circle-check"></i> 今日月卡奖励已领取，明日 04:00 后可再次领取';
+                        }
+                        claimBtn.outerHTML = '<button class="mc-claim-btn is-claimed" type="button" disabled><i class="fas fa-check"></i> 今日已领取</button>';
+                    } else if (res && res.reason === 'inactive') {
+                        showToast({ type: 'warning', title: '月卡已失效', message: '当前没有生效中的 PRE 月卡' });
+                    } else {
+                        showToast({ type: 'info', title: '无需重复领取', message: '今日月卡奖励已领取，无法重复获取' });
+                        if (statusEl) {
+                            statusEl.className = 'dr-status-tip dr-status-done';
+                            statusEl.innerHTML = '<i class="fas fa-circle-check"></i> 今日月卡奖励已领取，明日 04:00 后可再次领取';
+                        }
+                        claimBtn.outerHTML = '<button class="mc-claim-btn is-claimed" type="button" disabled><i class="fas fa-check"></i> 今日已领取</button>';
+                    }
+                    if (typeof updateMonthlyCardCheckinUI === 'function') updateMonthlyCardCheckinUI();
+                });
+            }
+        }
+
         // 打开本月奖励一览弹窗
         function openMonthlyRewardOverview() {
             var today = new Date();
@@ -26614,6 +27080,9 @@
 
             // 更新「我要补签」按钮的可补签天数
             updateMakeupButtonLabel(user);
+
+            // 同步 PRE 月卡剩余天数与月卡奖励入口
+            updateMonthlyCardCheckinUI();
             
             // 检查今日是否已签到（以凌晨 4 点为签到日分界）
             var today = getCheckinDayStr();
@@ -27127,6 +27596,415 @@
             calendarEl.innerHTML = html;
         }
 
+        // ==================== 每日签到 · 签到日历（年度回看 + 便签 / 星标） ====================
+        var CKC_WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+        function ckcPad2(n) { return (n < 10 ? '0' : '') + n; }
+        function ckcKey(y, m, d) { return y + '-' + ckcPad2(m + 1) + '-' + ckcPad2(d); }
+        function ckcKeyOfDate(dt) { return ckcKey(dt.getFullYear(), dt.getMonth(), dt.getDate()); }
+        function ckcEsc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // 读取（并初始化）当前用户的日历便签 / 星标数据
+        function getCalendarMarks(user) {
+            if (!user) return {};
+            if (!user.userProfile) user.userProfile = {};
+            if (!user.userProfile.calendarMarks || typeof user.userProfile.calendarMarks !== 'object') {
+                user.userProfile.calendarMarks = {};
+            }
+            return user.userProfile.calendarMarks;
+        }
+
+        // 保存某日的便签 / 星标（无内容时自动清除该日记录）
+        function saveCalendarMark(dateKey, patch) {
+            var rec = getCurrentUserRecord();
+            if (!rec.user) return false;
+            var marks = getCalendarMarks(rec.user);
+            var cur = marks[dateKey] || { star: false, note: '' };
+            var next = {
+                star: patch.star !== undefined ? !!patch.star : !!cur.star,
+                note: patch.note !== undefined ? String(patch.note || '') : (cur.note || '')
+            };
+            if (!next.star && !next.note) {
+                delete marks[dateKey];
+            } else {
+                marks[dateKey] = next;
+            }
+            rec.users[rec.index] = rec.user;
+            persistUsers(rec.users);
+            return true;
+        }
+
+        // 签到历史映射（dateKey -> { streak }）
+        function buildCheckinHistoryMap(user) {
+            var map = {};
+            var hist = (user && user.userProfile && user.userProfile.checkinStats && user.userProfile.checkinStats.history) || [];
+            hist.forEach(function (h) {
+                var d = new Date(h.date);
+                if (isNaN(d.getTime())) return;
+                var k = ckcKeyOfDate(d);
+                if (!map[k] || (h.streak || 0) > (map[k].streak || 0)) map[k] = { streak: h.streak || 0 };
+            });
+            return map;
+        }
+
+        // 补签映射（dateKey -> true）
+        function buildMakeupMap(user) {
+            var map = {};
+            var list = (user && user.userProfile && user.userProfile.checkinStats && user.userProfile.checkinStats.makeupDays) || [];
+            list.forEach(function (ds) {
+                var d = new Date(ds);
+                if (!isNaN(d.getTime())) map[ckcKeyOfDate(d)] = true;
+            });
+            return map;
+        }
+
+        // 日历起始日：优先注册日，缺失时回退到最早签到记录，再回退到今天
+        function resolveCalendarStartDate(user, now) {
+            if (user && user.createdAt) {
+                var d = new Date(user.createdAt);
+                if (!isNaN(d.getTime())) return d;
+            }
+            var earliest = null;
+            var hist = (user && user.userProfile && user.userProfile.checkinStats && user.userProfile.checkinStats.history) || [];
+            hist.forEach(function (h) {
+                var t = new Date(h.date);
+                if (!isNaN(t.getTime()) && (!earliest || t < earliest)) earliest = t;
+            });
+            return earliest || now;
+        }
+
+        function openCheckinCalendarModal() {
+            if (document.getElementById('ckcOverlay')) return;
+            var rec = getCurrentUserRecord();
+            var user = rec.user;
+            if (!user) { showAlert('请先登录后再查看签到日历'); return; }
+
+            var now = new Date();
+            var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            var todayKey = ckcKeyOfDate(today);
+            var startDate = resolveCalendarStartDate(user, today);
+            var startMonth = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+            var endMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            if (startMonth > endMonth) startMonth = new Date(endMonth.getTime());
+
+            var view = { y: today.getFullYear(), m: today.getMonth() };
+            var selectedKey = todayKey;
+            var histMap = {}, makeupMap = {}, marks = {};
+
+            var overlay = document.createElement('div');
+            overlay.className = 'ckc-overlay';
+            overlay.id = 'ckcOverlay';
+            overlay.innerHTML =
+                '<div class="ckc-modal">' +
+                    '<div class="ckc-header">' +
+                        '<div class="ckc-header-text">' +
+                            '<h3><i class="fas fa-calendar-days"></i> 签到日历</h3>' +
+                            '<p>从注册日至今的年度签到记录 · 可回看每月签到、连签与补签，并为特别的日子添加便签或星标</p>' +
+                        '</div>' +
+                        '<button class="ckc-close" type="button" title="关闭"><i class="fas fa-times"></i></button>' +
+                    '</div>' +
+                    '<div class="ckc-body">' +
+                        '<div class="ckc-cal-panel">' +
+                            '<div class="ckc-cal-toolbar">' +
+                                '<button class="ckc-nav" type="button" id="ckcPrev" title="上个月"><i class="fas fa-chevron-left"></i></button>' +
+                                '<select class="ckc-month-select" id="ckcMonthSelect"></select>' +
+                                '<button class="ckc-nav" type="button" id="ckcNext" title="下个月"><i class="fas fa-chevron-right"></i></button>' +
+                                '<button class="ckc-today-btn" type="button" id="ckcTodayBtn">今天</button>' +
+                            '</div>' +
+                            '<div class="ckc-weekdays">' +
+                                CKC_WEEKDAYS.map(function (w) { return '<span class="ckc-weekday">' + w + '</span>'; }).join('') +
+                            '</div>' +
+                            '<div class="ckc-days" id="ckcDays"></div>' +
+                            '<div class="ckc-legend">' +
+                                '<span class="ckc-legend-item"><i class="ckc-dot ckc-dot-checked"></i>已签到</span>' +
+                                '<span class="ckc-legend-item"><i class="ckc-dot ckc-dot-streak"></i>连签 7 天以上</span>' +
+                                '<span class="ckc-legend-item"><i class="ckc-dot ckc-dot-makeup"></i>已补签</span>' +
+                                '<span class="ckc-legend-item"><i class="ckc-dot ckc-dot-star"></i>星标</span>' +
+                                '<span class="ckc-legend-item"><i class="ckc-dot ckc-dot-note"></i>便签</span>' +
+                                '<span class="ckc-legend-item"><i class="ckc-dot ckc-dot-missed"></i>未签到</span>' +
+                            '</div>' +
+                            '<div class="ckc-month-stats" id="ckcMonthStats"></div>' +
+                        '</div>' +
+                        '<div class="ckc-side">' +
+                            '<div class="ckc-side-section">' +
+                                '<div class="ckc-side-title"><i class="fas fa-crosshairs"></i> 选中日期</div>' +
+                                '<div class="ckc-selected-date" id="ckcSelectedDate">—</div>' +
+                                '<div class="ckc-selected-status" id="ckcSelectedStatus"></div>' +
+                            '</div>' +
+                            '<div class="ckc-side-section">' +
+                                '<div class="ckc-side-title"><i class="fas fa-star"></i> 星标</div>' +
+                                '<button class="ckc-star-btn" type="button" id="ckcStarBtn">设为星标</button>' +
+                            '</div>' +
+                            '<div class="ckc-side-section">' +
+                                '<div class="ckc-side-title"><i class="fas fa-sticky-note"></i> 便签</div>' +
+                                '<textarea class="ckc-note-input" id="ckcNoteInput" maxlength="200" placeholder="为这一天写下备注…"></textarea>' +
+                                '<div class="ckc-note-actions">' +
+                                    '<button class="ckc-btn ckc-btn-primary" type="button" id="ckcNoteSave">保存便签</button>' +
+                                    '<button class="ckc-btn ckc-btn-ghost" type="button" id="ckcNoteClear">清除</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ckc-side-section">' +
+                                '<div class="ckc-side-title"><i class="fas fa-bolt"></i> 快捷功能</div>' +
+                                '<div class="ckc-quick-grid">' +
+                                    '<button class="ckc-quick" type="button" id="ckcQuickToday">跳到今天</button>' +
+                                    '<button class="ckc-quick" type="button" id="ckcQuickReg">回到注册月</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="ckc-side-section ckc-side-star">' +
+                                '<div class="ckc-side-title"><i class="fas fa-thumbtack"></i> 星标速览</div>' +
+                                '<div class="ckc-starlist" id="ckcStarList"></div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(overlay);
+
+            var daysEl = overlay.querySelector('#ckcDays');
+            var monthSelect = overlay.querySelector('#ckcMonthSelect');
+            var statsEl = overlay.querySelector('#ckcMonthStats');
+            var selectedDateEl = overlay.querySelector('#ckcSelectedDate');
+            var selectedStatusEl = overlay.querySelector('#ckcSelectedStatus');
+            var starBtn = overlay.querySelector('#ckcStarBtn');
+            var noteInput = overlay.querySelector('#ckcNoteInput');
+            var noteSave = overlay.querySelector('#ckcNoteSave');
+            var noteClear = overlay.querySelector('#ckcNoteClear');
+            var starListEl = overlay.querySelector('#ckcStarList');
+
+            // 月份下拉：注册月 ~ 当前月
+            (function buildMonthOptions() {
+                var opts = '';
+                var cursor = new Date(startMonth.getTime());
+                while (cursor <= endMonth) {
+                    var vy = cursor.getFullYear(), vm = cursor.getMonth();
+                    opts += '<option value="' + vy + '-' + vm + '">' + vy + ' 年 ' + (vm + 1) + ' 月</option>';
+                    cursor = new Date(vy, vm + 1, 1);
+                }
+                monthSelect.innerHTML = opts;
+            })();
+
+            function clampView() {
+                var vd = new Date(view.y, view.m, 1);
+                if (vd < startMonth) { view.y = startMonth.getFullYear(); view.m = startMonth.getMonth(); }
+                if (vd > endMonth) { view.y = endMonth.getFullYear(); view.m = endMonth.getMonth(); }
+            }
+
+            function dateToKey(k) {
+                var p = String(k).split('-');
+                return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            }
+
+            function renderStarList() {
+                var keys = Object.keys(marks).filter(function (k) { return marks[k] && marks[k].star; }).sort().reverse();
+                if (!keys.length) {
+                    starListEl.innerHTML = '<div class="ckc-empty-tip">还没有星标日期，选中某天后点击「设为星标」。</div>';
+                    return;
+                }
+                starListEl.innerHTML = keys.map(function (k) {
+                    var d = dateToKey(k);
+                    var note = marks[k].note ? ' · ' + ckcEsc(marks[k].note).slice(0, 18) : '';
+                    return '<button type="button" class="ckc-star-item" data-jump="' + k + '">' +
+                        '<i class="fas fa-star"></i><span>' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + note + '</span></button>';
+                }).join('');
+            }
+
+            function updateSide() {
+                var dt = dateToKey(selectedKey);
+                var h = histMap[selectedKey];
+                var isChecked = !!h;
+                var isMakeup = !!makeupMap[selectedKey];
+                var mark = marks[selectedKey] || {};
+                var isFuture = dt > today;
+
+                selectedDateEl.textContent = dt.getFullYear() + ' 年 ' + (dt.getMonth() + 1) + ' 月 ' + dt.getDate() + ' 日 · 周' + CKC_WEEKDAYS[dt.getDay()];
+
+                var chips = [];
+                if (selectedKey === todayKey) chips.push('<span class="ckc-chip ckc-chip-today">今天</span>');
+                if (isChecked) {
+                    chips.push('<span class="ckc-chip ckc-chip-checked">已签到</span>');
+                    var sc = (h.streak || 0) >= 7 ? 'ckc-chip-streak' : '';
+                    chips.push('<span class="ckc-chip ' + sc + '">连签 ' + (h.streak || 0) + ' 天</span>');
+                } else if (isMakeup) {
+                    chips.push('<span class="ckc-chip ckc-chip-makeup">已补签</span>');
+                } else if (isFuture) {
+                    chips.push('<span class="ckc-chip ckc-chip-future">尚未到来</span>');
+                } else {
+                    chips.push('<span class="ckc-chip ckc-chip-missed">未签到</span>');
+                }
+                if (mark.star) chips.push('<span class="ckc-chip ckc-chip-star">⭐ 星标</span>');
+                if (mark.note) chips.push('<span class="ckc-chip ckc-chip-note">📝 有便签</span>');
+                selectedStatusEl.innerHTML = chips.join('');
+
+                starBtn.textContent = mark.star ? '取消星标' : '设为星标';
+                starBtn.classList.toggle('is-starred', !!mark.star);
+                starBtn.disabled = isFuture;
+                noteInput.disabled = isFuture;
+                noteSave.disabled = isFuture;
+                noteClear.disabled = isFuture;
+                noteInput.value = mark.note || '';
+            }
+
+            function render() {
+                clampView();
+                // 从存储刷新用户数据，确保便签/星标保存后与最新记录一致
+                var freshRec = getCurrentUserRecord();
+                if (freshRec.user) user = freshRec.user;
+                var vy = view.y, vm = view.m;
+                monthSelect.value = vy + '-' + vm;
+                histMap = buildCheckinHistoryMap(user);
+                makeupMap = buildMakeupMap(user);
+                marks = getCalendarMarks(user);
+
+                var daysInMonth = new Date(vy, vm + 1, 0).getDate();
+                var firstDow = new Date(vy, vm, 1).getDay();
+                var checkedCount = 0, makeupCount = 0, starCount = 0, noteCount = 0, maxStreak = 0;
+
+                var html = '';
+                for (var i = 0; i < firstDow; i++) {
+                    html += '<span class="ckc-empty"></span>';
+                }
+                for (var day = 1; day <= daysInMonth; day++) {
+                    var key = ckcKey(vy, vm, day);
+                    var dt = new Date(vy, vm, day);
+                    var isFuture = dt > today;
+                    var isToday = key === todayKey;
+                    var h = histMap[key];
+                    var isChecked = !!h;
+                    var isMakeup = !!makeupMap[key];
+                    var mark = marks[key];
+                    if (isChecked) checkedCount++;
+                    if (isMakeup) makeupCount++;
+                    if (isChecked && (h.streak || 0) > maxStreak) maxStreak = h.streak || 0;
+                    if (mark && mark.star) starCount++;
+                    if (mark && mark.note) noteCount++;
+
+                    var cls = 'ckc-day';
+                    if (isChecked) cls += ' checked';
+                    if (isMakeup) cls += ' makeup';
+                    if (isChecked && (h.streak || 0) >= 7) cls += ' streak';
+                    if (isToday) cls += ' today';
+                    if (isFuture) cls += ' future';
+                    if (key === selectedKey) cls += ' selected';
+                    if (mark && mark.star) cls += ' starred';
+
+                    var marksHtml = '';
+                    if (isChecked || isMakeup) marksHtml += '<span class="ckc-day-mark ckc-mark-check"><i class="fas fa-check"></i></span>';
+                    if (mark && mark.star) marksHtml += '<span class="ckc-day-mark ckc-mark-star"><i class="fas fa-star"></i></span>';
+                    if (mark && mark.note) marksHtml += '<span class="ckc-day-mark ckc-mark-note"><i class="fas fa-sticky-note"></i></span>';
+
+                    var dayTitle = vy + '/' + (vm + 1) + '/' + day;
+                    if (isChecked) dayTitle += ' · 已签到（连签 ' + (h.streak || 0) + ' 天）';
+                    else if (isMakeup) dayTitle += ' · 已补签';
+                    else if (isFuture) dayTitle += ' · 尚未到来';
+                    else dayTitle += ' · 未签到';
+                    if (mark && mark.star) dayTitle += ' · 星标';
+                    if (mark && mark.note) dayTitle += ' · ' + mark.note;
+
+                    html += '<button type="button" class="' + cls + '" data-key="' + key + '"' + (isFuture ? ' disabled' : '') + ' title="' + ckcEsc(dayTitle) + '">' +
+                        '<span class="ckc-day-num">' + day + '</span>' + marksHtml + '</button>';
+                }
+                daysEl.innerHTML = html;
+
+                statsEl.innerHTML =
+                    '<span class="ckc-stat"><i class="fas fa-check-circle"></i> 本月签到 <b>' + checkedCount + '</b> 天</span>' +
+                    '<span class="ckc-stat"><i class="fas fa-calendar-plus"></i> 本月补签 <b>' + makeupCount + '</b> 天</span>' +
+                    '<span class="ckc-stat"><i class="fas fa-fire"></i> 单次最高连签 <b>' + maxStreak + '</b> 天</span>' +
+                    '<span class="ckc-stat"><i class="fas fa-star"></i> 本月星标 <b>' + starCount + '</b></span>' +
+                    '<span class="ckc-stat"><i class="fas fa-sticky-note"></i> 本月便签 <b>' + noteCount + '</b></span>';
+
+                updateSide();
+                renderStarList();
+            }
+
+            function selectKey(k) {
+                selectedKey = k;
+                var d = dateToKey(k);
+                view.y = d.getFullYear();
+                view.m = d.getMonth();
+                render();
+            }
+
+            // 切换月份后，若当前选中日不在该月，则自动选中该月 1 号
+            function syncSelectionToView() {
+                var p = String(selectedKey).split('-');
+                if (parseInt(p[0], 10) !== view.y || (parseInt(p[1], 10) - 1) !== view.m) {
+                    selectedKey = ckcKey(view.y, view.m, 1);
+                }
+            }
+
+            // ===== 事件绑定 =====
+            overlay.querySelector('.ckc-close').addEventListener('click', function () {
+                animateModalClose(overlay);
+            });
+            overlay.addEventListener('click', function (e) {
+                if (e.target === overlay) animateModalClose(overlay);
+            });
+            overlay.querySelector('#ckcPrev').addEventListener('click', function () {
+                var d = new Date(view.y, view.m - 1, 1);
+                if (d < startMonth) return;
+                view.y = d.getFullYear(); view.m = d.getMonth(); syncSelectionToView(); render();
+            });
+            overlay.querySelector('#ckcNext').addEventListener('click', function () {
+                var d = new Date(view.y, view.m + 1, 1);
+                if (d > endMonth) return;
+                view.y = d.getFullYear(); view.m = d.getMonth(); syncSelectionToView(); render();
+            });
+            overlay.querySelector('#ckcTodayBtn').addEventListener('click', function () {
+                selectKey(todayKey);
+            });
+            overlay.querySelector('#ckcQuickToday').addEventListener('click', function () {
+                selectKey(todayKey);
+            });
+            overlay.querySelector('#ckcQuickReg').addEventListener('click', function () {
+                selectKey(ckcKey(startMonth.getFullYear(), startMonth.getMonth(), 1));
+            });
+            monthSelect.addEventListener('change', function () {
+                var p = String(this.value).split('-');
+                view.y = parseInt(p[0], 10);
+                view.m = parseInt(p[1], 10);
+                syncSelectionToView();
+                render();
+            });
+            daysEl.addEventListener('click', function (e) {
+                var btn = e.target.closest ? e.target.closest('.ckc-day') : null;
+                if (!btn || btn.disabled) return;
+                selectedKey = btn.getAttribute('data-key');
+                render();
+            });
+            starBtn.addEventListener('click', function () {
+                var dt = dateToKey(selectedKey);
+                if (dt > today) return;
+                var cur = marks[selectedKey] || {};
+                var nextStar = !cur.star;
+                saveCalendarMark(selectedKey, { star: nextStar });
+                showToast({ type: 'success', title: nextStar ? '已设为星标' : '已取消星标', message: (dt.getMonth() + 1) + '/' + dt.getDate() + (nextStar ? ' 已加入星标速览' : ' 已移出星标速览') });
+                render();
+            });
+            noteSave.addEventListener('click', function () {
+                var dt = dateToKey(selectedKey);
+                if (dt > today) return;
+                var txt = String(noteInput.value || '').trim();
+                saveCalendarMark(selectedKey, { note: txt });
+                showToast({ type: 'success', title: txt ? '便签已保存' : '便签已清空', message: (dt.getMonth() + 1) + '/' + dt.getDate() + ' 的便签已更新' });
+                render();
+            });
+            noteClear.addEventListener('click', function () {
+                noteInput.value = '';
+                saveCalendarMark(selectedKey, { note: '' });
+                showToast({ type: 'info', title: '便签已清除', message: '仍保留该日的星标状态' });
+                render();
+            });
+            starListEl.addEventListener('click', function (e) {
+                var item = e.target.closest ? e.target.closest('.ckc-star-item') : null;
+                if (!item) return;
+                selectKey(item.getAttribute('data-jump'));
+            });
+
+            render();
+        }
+
         // ==================== 每日签到 · 我要补签 ====================
         var MAKEUP_DAILY_LIMIT = 2;         // 每日最多补签次数（凌晨 4 点刷新）
         var MAKEUP_ITEM_ID = 'makeup_card'; // 补签卡（含限时补签卡）
@@ -27539,9 +28417,9 @@
             };
             user.userProfile.checkinStats.history.push(historyEntry);
             
-            // 只保留最近60天的历史
-            if (user.userProfile.checkinStats.history.length > 60) {
-                user.userProfile.checkinStats.history = user.userProfile.checkinStats.history.slice(-60);
+            // 保留约一年的签到历史（签到日历需回看注册至今的年度记录）
+            if (user.userProfile.checkinStats.history.length > 400) {
+                user.userProfile.checkinStats.history = user.userProfile.checkinStats.history.slice(-400);
             }
             
             // 计算经验值奖励
@@ -27611,6 +28489,25 @@
                 dailyTaskMarkProgress('checkin');
             }
 
+            // ============ PRE 月卡：每日奖励随签到一并领取（替代原邮件发放） ============
+            var mcActive = (typeof isMonthlyCardActive === 'function') && isMonthlyCardActive();
+            var mcClaimRes = null;
+            if (mcActive && typeof claimMonthlyCardDailyReward === 'function') {
+                mcClaimRes = claimMonthlyCardDailyReward('每日签到 · PRE 月卡奖励');
+            }
+            // 月卡生效时，收集今日月卡奖励用于签到结果弹窗展示，避免用户误以为月卡未被领取
+            var mcRewardViews = [];
+            var mcJustClaimed = false;
+            if (mcActive) {
+                if (mcClaimRes && mcClaimRes.ok && mcClaimRes.rewards && mcClaimRes.rewards.length) {
+                    mcRewardViews = mcClaimRes.rewards;
+                    mcJustClaimed = true;
+                } else if (typeof getMonthlyCardDailyRewardViews === 'function') {
+                    // 今日已提前领取过：仍展示奖励内容并标记「今日已领取」，消除用户疑虑
+                    mcRewardViews = getMonthlyCardDailyRewardViews();
+                }
+            }
+
             // 更新界面（若本次签到升至满级，阶段突破提示延迟到结果弹窗关闭后弹出）
             _checkinStagePromptPending = true;
             loadCheckinData();
@@ -27650,7 +28547,10 @@
                 passExp: passExpGained,
                 leveledUp: result.leveledUp,
                 newLevel: result.newLevel,
-                claimableMilestones: claimableDaysAfterCheckin.length
+                claimableMilestones: claimableDaysAfterCheckin.length,
+                monthlyCardActive: mcActive,
+                monthlyCardRewards: mcRewardViews,
+                monthlyCardJustClaimed: mcJustClaimed
             });
         }
 
@@ -27750,6 +28650,33 @@
                     '</div>';
             }
 
+            // —— PRE 月卡每日奖励区块（仅月卡生效时展示；已领取也展示，消除“未领取”疑虑） ——
+            var mcSectionHtml = '';
+            if (data.monthlyCardActive && data.monthlyCardRewards && data.monthlyCardRewards.length > 0) {
+                var mcRowsHtml = '';
+                data.monthlyCardRewards.forEach(function (r) {
+                    var qtyText = (r && r.type === 'precoin') ? ('+' + r.count) : ('×' + (r ? r.count : 1));
+                    mcRowsHtml +=
+                        '<div class="cr-item-row">' +
+                            '<span class="cr-item-icon" style="background:' + r.color + '22;color:' + r.color + ';"><i class="' + r.icon + '"></i></span>' +
+                            '<span class="cr-item-name">' + r.name + '</span>' +
+                            '<span class="cr-item-expire">' + qtyText + '</span>' +
+                        '</div>';
+                });
+                var mcStatusTag = data.monthlyCardJustClaimed
+                    ? '<span class="cr-section-tag cr-tag-mc">已随签到发放</span>'
+                    : '<span class="cr-section-tag cr-tag-mc-done">今日已领取</span>';
+                mcSectionHtml =
+                    '<div class="cr-section cr-section-mc">' +
+                        '<div class="cr-section-head">' +
+                            '<span class="cr-section-icon cr-icon-mc"><i class="fas fa-id-card"></i></span>' +
+                            '<span class="cr-section-title">PRE 月卡每日奖励</span>' +
+                            mcStatusTag +
+                        '</div>' +
+                        mcRowsHtml +
+                    '</div>';
+            }
+
             // —— 里程碑可领取提示 ——
             var milestoneHintHtml = '';
             if (data.claimableMilestones > 0) {
@@ -27772,6 +28699,7 @@
                         expSectionHtml +
                         coinSectionHtml +
                         itemSectionHtml +
+                        mcSectionHtml +
                         passSectionHtml +
                         milestoneHintHtml +
                     '</div>' +
@@ -30648,8 +31576,10 @@
                 return;
             }
 
-            // 所有手动登录（含快速登录）都必须先完成人机验证
-            if (!loginHumanVerified) {
+            // 快速登录模式下凭据已保存在本地，无需再次进行人机验证
+            var isQuickLogin = document.getElementById('loginButton').classList.contains('quick-login');
+
+            if (!isQuickLogin && !loginHumanVerified) {
                 showToastWarning('请先点击“点击进行验证”完成人机验证，再进行登录', '需要安全验证');
                 var verifyBox = document.getElementById('loginVerifyBox');
                 if (verifyBox) {
@@ -30664,7 +31594,6 @@
                 return;
             }
             
-            var isQuickLogin = document.getElementById('loginButton').classList.contains('quick-login');
             var loginAgreement = document.getElementById('loginAgreement');
             var agreementSection = document.querySelector('.agreement-section');
             

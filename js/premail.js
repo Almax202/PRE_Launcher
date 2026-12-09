@@ -1623,6 +1623,35 @@ var mailSystem = {
                 }
             ]
         },
+        {
+            version: 42,
+            date: "2026-12-09",
+            mails: [
+                {
+                    id: 'compensation_mail_20261209',
+                    title: '2026-12-09 版本更新补偿',
+                    sender: 'PRE Launcher',
+                    content: '亲爱的用户，您好！\n\n感谢您一直以来对 PRE Launcher 的支持与厚爱。RC 3.0.4.7 (c6) 重要版本更新现已发布：本次更新为「深渊回响」带来第二期周期挑战与三种全新玩法，每日签到新增签到日历并将月卡每日奖励并入签到，音乐播放器同步上线自定义排序、专辑管理与封面、自定义专辑导入歌曲，以及铺满内容区的展开侧边栏与网格排列，幸运抽奖机则移除了全部幸运币奖品。\n\n特别提醒：第二赛季通行证「锚点」将于明日 2026-12-10 04:00 (UTC+8) 正式开启。届时仓库中的第一赛季通行证限定物品将按照既有继承规则，在扣除 80% 后按同类转换为第二赛季物品；PRE Coin 等统一货币不受影响。请提前做好准备，并留意新赛季活动公告与通行证手册。\n\n为感谢您在本次版本更新前已完成账户注册，我们特为您奉上经验值补给卡 Ⅰ ×1 与经验值加成卡 Ⅰ ×1 作为版本更新补偿。经验值补给卡 Ⅰ 使用后获得 300 点经验值，将立即对您的账户等级生效；经验值加成卡 Ⅰ 使用后 30 分钟内经验获取提升 5%（可与不同类型加成卡叠加，同类型不可叠加，最多同时 5 张）。领取后物品将发放至您的仓库。\n\n本邮件发放对象为 2026-12-09 22:30:00 (UTC+8) 之前完成注册的账户；\n领取有效期截至 2026-12-17 04:00:00 (UTC+8)，逾期未领取将无法补发，请及时领取。\n\n祝您使用愉快！',
+                    attachments: [
+                        {
+                            name: '经验值补给卡 Ⅰ',
+                            type: 'warehouse',
+                            itemId: 'exp_supply_1',
+                            count: 1
+                        },
+                        {
+                            name: '经验值加成卡 Ⅰ',
+                            type: 'warehouse',
+                            itemId: 'exp_boost_small',
+                            count: 1
+                        }
+                    ],
+                    startTime: "2026-12-09 22:30:00",
+                    endTime: "2026-12-17 04:00:00",
+                    requireRegisteredBefore: "2026-12-09 22:30:00"
+                }
+            ]
+        },
     ],
     
     applyMailUpdates: function() {
@@ -1866,48 +1895,10 @@ function _monthlyCardMailAttachments() {
     });
 }
 
-// 检查并发放当天月卡邮件（仅在月卡生效且当天尚未发放时执行）
+// 月卡奖励已改为融合进「每日签到」领取（购买当天/签到当天即时发放），不再通过邮件发放。
+// 保留此函数以兼容既有调用（如商店购买流程），旧邮件仍可正常领取。
 function checkMonthlyCardDailyMail() {
-    if (typeof mailSystem === 'undefined' || typeof getMonthlyCardState !== 'function') return false;
-    if (mailSystem.getUserPrefix() === '') return false;
-
-    var state = getMonthlyCardState();
-    if (!state || !state.cards || state.cards.length === 0) return false;
-    if (typeof getMonthlyCardRemainingMs === 'function' && getMonthlyCardRemainingMs() <= 0) return false;
-
-    var now = Date.now();
-    var dateKey = _monthlyCardMailDateKey(now);
-    if (state.lastIssuedDate === dateKey) return false;
-
-    var mailId = 'pre_monthly_card_daily_' + dateKey;
-    var exists = mailSystem.getMails().some(function(m) { return m.id === mailId; });
-    if (!exists) {
-        var remainingDays = (typeof getMonthlyCardRemainingDays === 'function') ? getMonthlyCardRemainingDays() : 0;
-        var content = '今日的月卡奖励已发放，请注意查收。\n\n' +
-            '本封邮件有效期为 7 天（截至一周后的凌晨 04:00），请在有效期内领取，逾期将无法补领。\n' +
-            '当前月卡剩余天数：' + remainingDays + ' 天。\n\n' +
-            '— PRE Launcher 月卡系统';
-
-        // 每日发放时间统一为当天凌晨 04:00（启动器统一刷新时间）
-        var sendTime = _monthlyCardMailCycleStart(now);
-        mailSystem.addMail({
-            id: mailId,
-            title: _MONTHLY_CARD_MAIL_TITLE,
-            sender: _MONTHLY_CARD_MAIL_SENDER,
-            content: content,
-            attachments: _monthlyCardMailAttachments(),
-            mailType: 'reward',
-            sendTime: sendTime,
-            expireTime: _monthlyCardMailExpireTime(now),
-            isRead: false,
-            isClaimed: false
-        });
-        console.log('[MailSystem] Monthly card daily mail issued:', mailId);
-    }
-
-    state.lastIssuedDate = dateKey;
-    if (typeof saveMonthlyCardState === 'function') saveMonthlyCardState(state);
-    return !exists;
+    return false;
 }
 
 // 启动器登录后定时校验：

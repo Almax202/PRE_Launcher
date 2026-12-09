@@ -1110,3 +1110,32 @@ body[data-motion="none"] *::after{
 .brand-mark .pre-lucide{filter:drop-shadow(0 0 8px rgba(255,160,60,.75))}
 /* emoji 图标与文字之间保留一点呼吸感 */
 .btn .emoji-ic,.pill .emoji-ic,.res-item .emoji-ic{margin-right:2px}
+
+/* ==================== 周期挑战 · 周期切换多级菜单 ==================== */
+.challenge-hero{overflow:visible !important}
+.cycle-set-wrap{position:relative}
+.cycle-menu{
+  display:none;position:absolute;top:calc(100% + 6px);right:0;left:auto;z-index:130;
+  min-width:260px;max-width:320px;max-height:340px;overflow:auto;padding:6px;border-radius:12px;
+  border:1px solid rgba(120,180,255,.4);
+  background:linear-gradient(165deg,rgba(20,26,48,.99),rgba(8,11,22,.99));
+  box-shadow:0 26px 60px -20px rgba(0,0,0,.95),0 0 26px -12px rgba(110,160,255,.55);
+}
+.cycle-menu.on{display:block}
+.cycle-item{
+  display:flex;flex-direction:column;gap:5px;width:100%;text-align:left;
+  padding:9px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:.16s;
+}
+.cycle-item:hover{background:rgba(120,180,255,.08);border-color:rgba(120,180,255,.28)}
+.cycle-item.sel{background:rgba(120,180,255,.14);border-color:rgba(130,185,255,.5)}
+.cycle-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;color:#e8eefc;font-size:13px}
+.cycle-sub{font-size:11px;line-height:1.6}
+.cycle-chals{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.cycle-chal{
+  font-size:10.5px;padding:3px 7px;border-radius:999px;white-space:nowrap;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--muted);
+}
+.cycle-chal.done{color:#7ce0b0;border-color:rgba(90,220,160,.35);background:rgba(60,200,140,.1)}
+
+/* 战斗中挑战叠加效果标签 */
+.mod-tag.ch{color:#9fd4ff;border-color:rgba(120,180,255,.4);background:rgba(90,140,255,.12)}

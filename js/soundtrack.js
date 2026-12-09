@@ -348,6 +348,24 @@
             lrc: 'sounds/lrc/浊燃作战 - 主界面.lrc',
             colors: ['#4facfe', '#00c6fb']
         },
+        {
+            id: 'track-38',
+            title: 'City Blue',
+            artist: 'Mili',
+            album: '边狱巴士公司',
+            src: 'sounds/City Blue.mp3',
+            lrc: 'sounds/lrc/City Blue.lrc',
+            colors: ['#fa709a', '#feb47b']
+        },
+        {
+            id: 'track-39',
+            title: 'Rendezvous',
+            artist: 'Mili',
+            album: '边狱巴士公司',
+            src: 'sounds/Rendezvous.mp3',
+            lrc: 'sounds/lrc/Rendezvous.lrc',
+            colors: ['#fa709a', '#feb47b']
+        },
     ];
 
     // ==================== 专辑数据（曲目合集快速配置） ====================
@@ -362,8 +380,8 @@
         {
             id: 'album-limbus',
             name: '边狱巴士公司',
-            description: 'Mili · 6 首',
-            trackIds: ['track-01', 'track-02', 'track-03', 'track-04', 'track-05', 'track-06'],
+            description: 'Mili · 8 首',
+            trackIds: ['track-01', 'track-02', 'track-03', 'track-04', 'track-05', 'track-06','track-38','track-39'],
             colors: ['#fa709a', '#feb47b']
         },
         {
@@ -400,6 +418,9 @@
     var STORAGE_KEY_PLAYLISTS = 'soundtrack_playlists';
     // 曲目时长缓存（key = track.id，value = 秒数），避免每次进入都重新探测
     var STORAGE_KEY_DURATIONS = 'soundtrack_track_durations';
+    // 手动添加的自定义专辑 + 对代码内置专辑的编辑覆盖（名称/艺人/颜色/封面）
+    var STORAGE_KEY_CUSTOM_ALBUMS = 'soundtrack_custom_albums';
+    var STORAGE_KEY_ALBUM_OVERRIDES = 'soundtrack_album_overrides';
 
     // 导入歌曲的封面渐变色（循环取用）
     var CUSTOM_TRACK_COLORS = [
@@ -477,6 +498,17 @@
         // 歌词显示：开启后随播放进度滚动展示 LRC 歌词
         lyricsOn: false,
 
+        // 曲目排序：'default'(添加顺序) | 'artist'(按艺人) | 'album'(按专辑) | 'title'(A-Z 首字母)
+        sortMode: 'default',
+
+        // 侧边栏完整展开（播放列表模式下向右展开成网格）与网格列数（1~5）
+        sidebarExpanded: false,
+        gridCols: 3,
+
+        // 手动添加的自定义专辑（localStorage 持久化）与代码专辑的编辑覆盖
+        customAlbums: [],
+        albumOverrides: {},
+
         // 组件布局：位置预设 + 整体缩放
         layout: {
             position: 'center',   // 对应 LAYOUT_PRESETS 的 key
@@ -553,6 +585,7 @@
                 shuffle: state.shuffle,
                 repeat: state.repeat,
                 lastIndex: state.currentIndex,
+                lastTrackId: (getTrack(state.currentIndex) || {}).id || null,
                 layout: state.layout,
                 foldExpanded: state.foldExpanded,
                 sidebarCollapsed: state.sidebarCollapsed,
@@ -560,6 +593,9 @@
                 miniBar: state.miniBar,
                 playStyle: state.playStyle,
                 lyricsOn: state.lyricsOn,
+                sortMode: state.sortMode,
+                sidebarExpanded: state.sidebarExpanded,
+                gridCols: state.gridCols,
                 mixer: state.mixer
             }));
         } catch (e) { /* 存储不可用时静默 */ }
@@ -576,6 +612,15 @@
             if (s.repeat === 'off' || s.repeat === 'all' || s.repeat === 'one') state.repeat = s.repeat;
             if (typeof s.lastIndex === 'number' && s.lastIndex >= 0 && s.lastIndex < state.tracks.length) {
                 state.currentIndex = s.lastIndex;
+            }
+            // 优先按曲目 id 恢复上次播放曲目（避免排序模式不同导致 lastIndex 指向错误曲目）
+            if (s.lastTrackId) {
+                for (var ti = 0; ti < state.tracks.length; ti++) {
+                    if (state.tracks[ti] && state.tracks[ti].id === s.lastTrackId) {
+                        state.currentIndex = ti;
+                        break;
+                    }
+                }
             }
             // 布局设置
             if (s.layout && typeof s.layout === 'object') {
@@ -618,6 +663,17 @@
             // 歌词显示开关
             if (typeof s.lyricsOn === 'boolean') {
                 state.lyricsOn = s.lyricsOn;
+            }
+            // 曲目排序（持久化，刷新/重启后保持）
+            if (s.sortMode === 'default' || s.sortMode === 'artist' || s.sortMode === 'album' || s.sortMode === 'title') {
+                state.sortMode = s.sortMode;
+            }
+            // 侧边栏完整展开状态与网格列数
+            if (typeof s.sidebarExpanded === 'boolean') {
+                state.sidebarExpanded = s.sidebarExpanded;
+            }
+            if (typeof s.gridCols === 'number' && s.gridCols >= 1 && s.gridCols <= 5) {
+                state.gridCols = Math.round(s.gridCols);
             }
             // 调音器
             if (s.mixer && typeof s.mixer === 'object') {
@@ -662,6 +718,79 @@
         if (state.backgrounds[trackId] !== undefined) {
             delete state.backgrounds[trackId];
             saveBackgrounds();
+        }
+    }
+
+    // -------- 自定义专辑 / 代码专辑编辑覆盖（localStorage 持久化） --------
+    function loadCustomAlbums() {
+        try {
+            var raw = localStorage.getItem(STORAGE_KEY_CUSTOM_ALBUMS);
+            var arr = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(arr)) arr = [];
+            state.customAlbums = arr.filter(function (a) { return a && a.id && a.name; }).map(function (a) {
+                var colorFallback = ['#667eea', '#764ba2'];
+                return {
+                    id: String(a.id),
+                    name: String(a.name),
+                    artist: a.artist || '',
+                    colors: (a.colors && a.colors.length >= 2) ? a.colors : colorFallback,
+                    cover: a.cover || null,
+                    custom: true,
+                    createdAt: a.createdAt || Date.now(),
+                    // 专辑内的曲目（导入的音频 src 由 IndexedDB 恢复）
+                    tracks: (a.tracks || []).map(function (t) {
+                        return {
+                            id: String(t.id),
+                            title: String(t.title || '未知曲目'),
+                            artist: String(t.artist || '本地音乐'),
+                            album: String(t.album || a.name || ''),
+                            src: t.custom ? null : (t.src || null),
+                            colors: (t.colors && t.colors.length === 2) ? t.colors : colorFallback,
+                            custom: !!t.custom,
+                            lrcText: t.lrcText || null,
+                            _addOrder: (typeof t.ord === 'number') ? t.ord : undefined
+                        };
+                    })
+                };
+            });
+        } catch (e) { state.customAlbums = []; }
+        try {
+            var raw2 = localStorage.getItem(STORAGE_KEY_ALBUM_OVERRIDES);
+            var obj = raw2 ? JSON.parse(raw2) : {};
+            state.albumOverrides = (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+        } catch (e) { state.albumOverrides = {}; }
+    }
+
+    function saveCustomAlbums() {
+        try {
+            var payload = state.customAlbums.map(function (a) {
+                return {
+                    id: a.id, name: a.name, artist: a.artist || '', colors: a.colors,
+                    cover: a.cover || null, createdAt: a.createdAt || Date.now(),
+                    tracks: (a.tracks || []).map(function (t, idx) {
+                        var rec = {
+                            id: t.id, title: t.title, artist: t.artist || '本地音乐',
+                            album: t.album || '', colors: t.colors, custom: !!t.custom,
+                            ord: (typeof t._addOrder === 'number') ? t._addOrder : idx
+                        };
+                        // 自定义音频的 src 为 objectURL，不能持久化（由 IndexedDB 按 id 恢复）；代码内置音频保留静态路径
+                        if (!t.custom && t.src) rec.src = t.src;
+                        if (t.lrcText) rec.lrcText = t.lrcText;
+                        return rec;
+                    })
+                };
+            });
+            localStorage.setItem(STORAGE_KEY_CUSTOM_ALBUMS, JSON.stringify(payload));
+        } catch (e) {
+            toastWarning('专辑封面数据过大，无法保存。建议使用更小的封面图片。');
+        }
+    }
+
+    function saveAlbumOverrides() {
+        try {
+            localStorage.setItem(STORAGE_KEY_ALBUM_OVERRIDES, JSON.stringify(state.albumOverrides));
+        } catch (e) {
+            toastWarning('专辑封面数据过大，无法保存。建议使用更小的封面图片。');
         }
     }
 
@@ -754,6 +883,7 @@
                     tracks: p.tracks.map(function (t) {
                         var rec = { id: t.id, title: t.title, artist: t.artist, album: t.album || '', colors: t.colors, custom: true };
                         if (t.lrcText) rec.lrcText = t.lrcText;
+                        if (typeof t._addOrder === 'number') rec.ord = t._addOrder;   // 持久化原始添加顺序，供“按添加顺序”还原
                         return rec;
                     })
                 };
@@ -769,6 +899,8 @@
         var def = { id: 'default', name: '播放列表', builtin: true, tracks: SOUNDTRACK_TRACKS };
         state.playlists = [def];
         state.activePlaylistId = 'default';
+        // 记录内置曲目的原始添加顺序，供“按添加顺序排序”还原
+        SOUNDTRACK_TRACKS.forEach(function (t, i) { if (t && t._addOrder == null) t._addOrder = i; });
         try {
             var raw = localStorage.getItem(STORAGE_KEY_PLAYLISTS);
             if (raw) {
@@ -779,7 +911,7 @@
                         state.playlists.push({
                             id: String(p.id),
                             name: String(p.name || '新建播放列表'),
-                            tracks: p.tracks.map(function (t) {
+                            tracks: p.tracks.map(function (t, idx) {
                                 var rec = {
                                     id: String(t.id),
                                     title: String(t.title || '未知曲目'),
@@ -790,6 +922,7 @@
                                     custom: true
                                 };
                                 if (t.lrcText) rec.lrcText = String(t.lrcText);
+                                rec._addOrder = (typeof t.ord === 'number') ? t.ord : idx;   // 还原原始添加顺序
                                 return rec;
                             })
                         });
@@ -809,6 +942,10 @@
         var jobs = [];
         state.playlists.forEach(function (pl) {
             pl.tracks.forEach(function (t) { if (t.custom) jobs.push(t); });
+        });
+        // 自定义专辑内的自导入曲目也需要恢复音源
+        (state.customAlbums || []).forEach(function (a) {
+            (a.tracks || []).forEach(function (t) { if (t.custom) jobs.push(t); });
         });
         return Promise.all(jobs.map(function (t) {
             return idbGetAudio(t.id).then(function (rec) {
@@ -942,6 +1079,7 @@
         var startColor = pl.tracks.length;
         files.forEach(function (file, i) {
             var track = buildCustomTrack(file, startColor + i);
+            track._addOrder = pl.tracks.length;   // 记录添加顺序
             pl.tracks.push(track);
             idbPutAudio({ id: track.id, blob: file });
         });
@@ -1076,7 +1214,21 @@
             '.stk-expand-sidebar-btn { position: absolute; top: 14px; left: 14px; z-index: 20; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.08); background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); color: #764ba2; cursor: pointer; display: none; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); transition: all 0.2s ease; }',
             '.stk-expand-sidebar-btn:hover { background: #fff; color: #667eea; transform: scale(1.05); }',
             '.stk-player.sidebar-collapsed .stk-expand-sidebar-btn { display: flex; }',
-            '.stk-collapse-sidebar-btn { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(118,75,162,0.08); color: #764ba2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s ease; flex-shrink: 0; }',
+            '.stk-collapse-sidebar-btn { margin-left: 0; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(118,75,162,0.08); color: #764ba2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s ease; flex-shrink: 0; }',
+            '.stk-header-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }',
+            '.stk-sidebar-header > div:first-of-type { flex: 1; min-width: 0; }',
+            '.stk-sidebar-header h3, .stk-sidebar-header p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+            '.stk-expand-full-btn, .stk-arrange-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(118,75,162,0.08); color: #764ba2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.25s ease; flex-shrink: 0; }',
+            '.stk-expand-full-btn:hover, .stk-arrange-btn:hover { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; transform: scale(1.08); box-shadow: 0 3px 10px rgba(118,75,162,0.35); }',
+            '.stk-expand-full-btn.active { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; box-shadow: 0 3px 10px rgba(118,75,162,0.35); }',
+            '.stk-arrange-btn { display: none; }',
+            '.stk-player.sidebar-expanded .stk-arrange-btn { display: flex; }',
+            'body.dark-mode .stk-expand-full-btn, body.dark-mode .stk-arrange-btn { background: rgba(118,75,162,0.18); color: #d45d79; }',
+            'body.dark-mode .stk-expand-full-btn:hover, body.dark-mode .stk-arrange-btn:hover { color: #fff; }',
+            'body.dark-mode .stk-expand-full-btn.active { color: #fff; }',
+            '.stk-player.album-mode .stk-expand-full-btn, .stk-player.album-mode .stk-arrange-btn { display: none; }',
+            '.stk-player.sidebar-collapsed .stk-expand-full-btn, .stk-player.sidebar-collapsed .stk-arrange-btn { display: none; }',
+            '.stk-player.settings-mode .stk-expand-full-btn, .stk-player.settings-mode .stk-arrange-btn { display: none; }',
             '.stk-collapse-sidebar-btn:hover { background: rgba(118,75,162,0.2); color: #d45d79; }',
             'body.dark-mode .stk-expand-sidebar-btn { background: rgba(30,30,44,0.92); border-color: rgba(255,255,255,0.1); color: #9a9ab0; }',
             'body.dark-mode .stk-expand-sidebar-btn:hover { background: #1e1e2c; color: #d45d79; }',
@@ -1258,6 +1410,7 @@
             '.stk-import-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(118,75,162,0.38); filter: brightness(1.05); }',
             '.stk-import-btn:active { transform: translateY(0); }',
             '.stk-player.settings-mode .stk-import-bar { display: none !important; }',
+            '.stk-player.settings-mode .stk-album-track-bar { display: none !important; }',
             'body.dark-mode .stk-import-bar { border-bottom-color: rgba(255,255,255,0.1); }',
 
             /* ===== 空播放列表提示 ===== */
@@ -1548,6 +1701,129 @@
             '.stk-player.album-mode:not(.selected-album) .stk-main { background: #fff !important; }',
             'body.dark-mode .stk-player.album-mode:not(.selected-album) .stk-main { background: #1e1e2c !important; }',
 
+            /* ===== 曲目名称过长自动滚动（跑马灯） ===== */
+            '.stk-track-name-inner { display: inline-block; will-change: transform; }',
+            '.stk-track-name.stk-marquee { text-overflow: clip; }',
+            '.stk-track-name.stk-marquee .stk-track-name-inner { animation: stkMarquee var(--stk-dur, 8s) ease-in-out infinite alternate; }',
+            '@keyframes stkMarquee { 0%, 12% { transform: translateX(0); } 88%, 100% { transform: translateX(var(--stk-shift, -40px)); } }',
+            /* 侧边栏标题过长时滚动显示 */
+            '.stk-sidebar-header h3.stk-title-marquee { overflow: visible; text-overflow: clip; animation: stkTitleMarquee var(--stk-dur, 8s) ease-in-out infinite alternate; will-change: transform; }',
+            '@keyframes stkTitleMarquee { 0%, 12% { transform: translateX(0); } 88%, 100% { transform: translateX(var(--stk-shift, -40px)); } }',
+
+            /* ===== 侧边栏完整展开：铺满右侧内容区（右侧内容隐藏） ===== */
+            '.stk-player.sidebar-expanded .stk-sidebar { width: 100%; max-width: none; flex: 1 1 100%; transition: width 0.35s ease, max-width 0.35s ease; }',
+            '.stk-player.sidebar-expanded .stk-main { display: none !important; }',
+            '.stk-player.sidebar-expanded .stk-track-list { display: grid; grid-template-columns: repeat(var(--stk-cols, 3), minmax(0, 1fr)); gap: 10px; align-content: start; align-items: start; }',
+            '.stk-player.sidebar-expanded .stk-track-item { padding: 8px 9px; gap: 8px; }',
+            '.stk-player.sidebar-expanded .stk-track-cover { width: 34px; height: 34px; font-size: 13px; border-radius: 8px; }',
+            '.stk-player.sidebar-expanded .stk-track-index { width: 16px; font-size: 12px; }',
+            '.stk-player.sidebar-expanded .stk-track-name { font-size: 13px; }',
+            '.stk-player.sidebar-expanded .stk-track-singer { font-size: 11px; }',
+            '.stk-player.sidebar-expanded .stk-track-time { display: none; }',
+            '.stk-player.sidebar-expanded .stk-track-list[data-cols="1"] .stk-track-time { display: block; }',
+            '.stk-player.sidebar-expanded.settings-mode .stk-track-list { display: none; }',
+
+            /* ===== 专辑：新增专辑卡片（虚线边框） ===== */
+            '.stk-album-add-card { background: rgba(118,75,162,0.04); border: 2px dashed rgba(118,75,162,0.35); color: #764ba2; box-shadow: none; }',
+            '.stk-album-add-card::before { display: none; }',
+            '.stk-album-add-card:hover { border-color: #667eea; background: rgba(102,126,234,0.08); transform: translateY(-4px); box-shadow: 0 10px 24px rgba(118,75,162,0.18); }',
+            '.stk-album-add-card .stk-album-card-name { color: #764ba2; text-shadow: none; }',
+            '.stk-album-add-card .stk-album-card-desc { color: #9a8fb8; text-shadow: none; opacity: 1; }',
+            '.stk-album-add-icon { width: 50px; height: 50px; border-radius: 14px; border: 2px dashed rgba(118,75,162,0.4); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #764ba2; }',
+            'body.dark-mode .stk-album-add-card { background: rgba(118,75,162,0.08); border-color: rgba(179,157,219,0.4); }',
+            'body.dark-mode .stk-album-add-card .stk-album-card-name { color: #d5c6ff; }',
+            'body.dark-mode .stk-album-add-card .stk-album-card-desc { color: #9a8fb8; }',
+            'body.dark-mode .stk-album-add-icon { color: #d5c6ff; border-color: rgba(179,157,219,0.5); }',
+            '.stk-album-card-badge { position: absolute; top: 8px; right: 8px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.28); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 9px; }',
+
+            /* ===== 专辑详情：右上角“设置专辑”按钮 ===== */
+            '.stk-album-edit-bar { position: absolute; top: 18px; right: 22px; z-index: 7; display: none; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.92); border: 1px solid rgba(118,75,162,0.25); box-shadow: 0 4px 14px rgba(0,0,0,0.12); cursor: pointer; font-size: 12.5px; color: #555; font-weight: 600; transition: all 0.2s ease; backdrop-filter: blur(8px); }',
+            '.stk-album-edit-bar:hover { color: #764ba2; border-color: #667eea; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(118,75,162,0.25); }',
+            '.stk-player.album-mode.selected-album .stk-album-edit-bar { display: flex; }',
+            'body.dark-mode .stk-album-edit-bar { background: rgba(30,30,44,0.94); border-color: rgba(118,75,162,0.3); color: #ddd; }',
+            'body.dark-mode .stk-album-edit-bar:hover { color: #d45d79; border-color: #764ba2; }',
+
+            /* ===== 自定义专辑内：导入/选择歌曲工具条 ===== */
+            '.stk-album-track-bar { display: none; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); background: rgba(118,75,162,0.03); }',
+            '.stk-album-track-bar.show { display: flex; }',
+            '.stk-album-track-bar .stk-import-btn { flex: 1; justify-content: center; }',
+            'body.dark-mode .stk-album-track-bar { border-bottom-color: rgba(255,255,255,0.08); background: rgba(118,75,162,0.06); }',
+            '@media (max-width: 640px) { .stk-album-track-bar { flex-direction: column; } }',
+
+            /* ===== 选择已有歌曲加入专辑：弹窗 ===== */
+            '.stk-album-pick-mask { z-index: 99996; }',
+            '.stk-album-pick-box { width: min(560px, 92vw); max-height: 80vh; background: #fff; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.3); animation: stkPopIn 0.2s ease; }',
+            '.stk-album-pick-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #eee; }',
+            '.stk-album-pick-head h4 { margin: 0; font-size: 16px; color: #2c2c3a; }',
+            '.stk-album-pick-list { flex: 1; overflow-y: auto; padding: 8px 12px; }',
+            '.stk-album-pick-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; transition: background 0.15s; }',
+            '.stk-album-pick-row:hover { background: rgba(118,75,162,0.06); }',
+            '.stk-album-pick-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: #764ba2; flex-shrink: 0; }',
+            '.stk-album-pick-cover { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; flex-shrink: 0; }',
+            '.stk-album-pick-meta { flex: 1; min-width: 0; }',
+            '.stk-album-pick-title { font-size: 13px; font-weight: 600; color: #2c2c3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+            '.stk-album-pick-artist { font-size: 11px; color: #8a8a96; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+            '.stk-album-pick-empty { padding: 30px 16px; text-align: center; color: #a0a0b0; font-size: 13px; }',
+            '.stk-album-pick-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid #eee; }',
+            '.stk-album-pick-foot button { border: none; border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }',
+            '.stk-album-pick-cancel { background: rgba(0,0,0,0.06); color: #666; }',
+            '.stk-album-pick-ok { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; box-shadow: 0 4px 12px rgba(118,75,162,0.3); }',
+            'body.dark-mode .stk-album-pick-box { background: #262636; }',
+            'body.dark-mode .stk-album-pick-head { border-bottom-color: rgba(255,255,255,0.08); }',
+            'body.dark-mode .stk-album-pick-head h4 { color: #f0f0f5; }',
+            'body.dark-mode .stk-album-pick-title { color: #eee; }',
+            'body.dark-mode .stk-album-pick-foot { border-top-color: rgba(255,255,255,0.08); }',
+            'body.dark-mode .stk-album-pick-cancel { background: rgba(255,255,255,0.08); color: #bbb; }',
+
+            /* ===== 设置专辑弹窗 ===== */
+            '.stk-album-edit-mask { z-index: 99996; }',
+            '#stkAlbumDelMask { z-index: 99997; }',
+            '.stk-album-edit-box { width: min(760px, 94vw); max-height: 88vh; background: #fff; border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.3); display: flex; flex-direction: column; overflow: hidden; animation: stkPopIn 0.2s ease; }',
+            '.stk-album-edit-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid #eee; }',
+            '.stk-album-edit-head h4 { margin: 0; font-size: 17px; color: #2c2c3a; }',
+            '.stk-album-edit-close { width: 32px; height: 32px; border-radius: 50%; border: none; background: rgba(0,0,0,0.05); color: #666; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }',
+            '.stk-album-edit-close:hover { background: rgba(214,48,49,0.12); color: #d63031; }',
+            '.stk-album-edit-body { display: flex; gap: 24px; padding: 22px 24px; overflow-y: auto; }',
+            '.stk-album-edit-left { width: 220px; flex-shrink: 0; }',
+            '.stk-album-cover-preview { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; border: 1px solid #ececf4; background: linear-gradient(135deg, #f5f5fb, #faf6f9); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; overflow: hidden; }',
+            '.stk-album-cover-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #b8b8c8; font-size: 12px; }',
+            '.stk-album-cover-empty i { font-size: 30px; }',
+            '.stk-ae-cover-btn { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px; border-radius: 12px; border: 1px dashed rgba(118,75,162,0.4); background: rgba(118,75,162,0.05); color: #764ba2; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }',
+            '.stk-ae-cover-btn:hover { background: rgba(102,126,234,0.12); border-color: #667eea; }',
+            '.stk-ae-cover-hint { margin-top: 10px; font-size: 11px; color: #a0a0b0; line-height: 1.6; }',
+            '.stk-ae-cover-info { margin-top: 6px; font-size: 11.5px; color: #43a047; }',
+            '.stk-album-edit-right { flex: 1; min-width: 0; }',
+            '.stk-ae-label { display: block; font-size: 12.5px; font-weight: 600; color: #555; margin: 0 0 6px; }',
+            '.stk-ae-input { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: 12px; border: 1px solid #e0e0ea; background: #fafafe; font-size: 14px; color: #2c2c3a; outline: none; margin-bottom: 16px; transition: border-color 0.2s; font-family: inherit; }',
+            '.stk-ae-input:focus { border-color: #667eea; box-shadow: 0 0 0 2px rgba(102,126,234,0.12); }',
+            '.stk-ae-color-row { display: flex; align-items: center; gap: 14px; }',
+            '.stk-ae-color-item { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: #888; }',
+            '.stk-ae-color-item input[type="color"] { width: 56px; height: 38px; border: 1px solid #e0e0ea; border-radius: 10px; background: #fff; cursor: pointer; padding: 2px; }',
+            '.stk-ae-color-preview { flex: 1; height: 60px; border-radius: 12px; background: linear-gradient(135deg, #667eea, #764ba2); }',
+            '.stk-album-edit-foot { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid #eee; }',
+            '.stk-ae-foot-right { display: flex; gap: 10px; margin-left: auto; }',
+            '.stk-album-edit-foot button { border: none; border-radius: 10px; padding: 10px 20px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.2s; }',
+            '.stk-ae-cancel { background: rgba(0,0,0,0.06); color: #666; }',
+            '.stk-ae-cancel:hover { background: rgba(0,0,0,0.12); }',
+            '.stk-ae-save { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; box-shadow: 0 4px 12px rgba(118,75,162,0.3); }',
+            '.stk-ae-save:hover { filter: brightness(1.06); }',
+            '.stk-ae-delete { background: rgba(214,48,49,0.1); color: #d63031; }',
+            '.stk-ae-delete:hover { background: rgba(214,48,49,0.18); }',
+            '#stkAlbumDelOk { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; box-shadow: 0 4px 12px rgba(231,76,60,0.3); }',
+            '#stkAlbumDelCancel { background: rgba(0,0,0,0.06); color: #666; }',
+            'body.dark-mode .stk-album-edit-box { background: #262636; }',
+            'body.dark-mode .stk-album-edit-head { border-bottom-color: rgba(255,255,255,0.08); }',
+            'body.dark-mode .stk-album-edit-head h4 { color: #f0f0f5; }',
+            'body.dark-mode .stk-album-edit-close { background: rgba(255,255,255,0.08); color: #bbb; }',
+            'body.dark-mode .stk-album-cover-preview { border-color: rgba(255,255,255,0.1); background: linear-gradient(135deg, #2a2a3a, #2f2733); }',
+            'body.dark-mode .stk-album-cover-empty { color: #777; }',
+            'body.dark-mode .stk-ae-label { color: #ccc; }',
+            'body.dark-mode .stk-ae-input { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); color: #eee; }',
+            'body.dark-mode .stk-ae-color-item input[type="color"] { border-color: rgba(255,255,255,0.12); background: #1e1e2c; }',
+            'body.dark-mode .stk-album-edit-foot { border-top-color: rgba(255,255,255,0.08); }',
+            'body.dark-mode .stk-ae-cancel, body.dark-mode #stkAlbumDelCancel { background: rgba(255,255,255,0.08); color: #bbb; }',
+            '@media (max-width: 640px) { .stk-album-edit-body { flex-direction: column; } .stk-album-edit-left { width: 100%; } .stk-album-cover-preview { max-width: 220px; margin: 0 auto; } }',
+
             /* ===== 音乐律动可视化画布（播放样式） ===== */
             '.stk-visualizer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; display: none; }',
             '.stk-player.viz-on .stk-visualizer { display: block; }',
@@ -1753,11 +2029,20 @@
                         '<button class="stk-header-album-btn" id="stkAlbumBtn" title="专辑浏览"><i class="fas fa-compact-disc"></i></button>' +
                         '<button class="stk-header-more-btn" id="stkMoreBtn" title="更多操作"><i class="fas fa-ellipsis"></i></button>' +
                         '<button class="stk-header-settings-btn" id="stkSettingsBtn" title="播放器设置"><i class="fas fa-gear"></i></button>' +
-                        '<button class="stk-collapse-sidebar-btn" id="stkCollapseSidebarBtn" title="收起侧边栏"><i class="fas fa-angle-left"></i></button>' +
+                        '<div class="stk-header-actions">' +
+                            '<button class="stk-arrange-btn" id="stkArrangeBtn" title="设置排列"><i class="fas fa-table-cells"></i></button>' +
+                            '<button class="stk-expand-full-btn" id="stkExpandFullBtn" title="展开侧边栏"><i class="fas fa-angles-right"></i></button>' +
+                            '<button class="stk-collapse-sidebar-btn" id="stkCollapseSidebarBtn" title="收起侧边栏"><i class="fas fa-angle-left"></i></button>' +
+                        '</div>' +
                     '</div>' +
                     '<div class="stk-import-bar" id="stkImportBar">' +
                         '<button class="stk-import-btn" id="stkImportBtn" title="导入本地音频文件"><i class="fas fa-file-import"></i>导入歌曲</button>' +
                         '<input type="file" class="stk-import-input" id="stkImportInput" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac" multiple hidden>' +
+                    '</div>' +
+                    '<div class="stk-album-track-bar" id="stkAlbumTrackBar">' +
+                        '<button class="stk-import-btn" id="stkAlbumImportBtn" title="从本地导入音频到该专辑"><i class="fas fa-file-import"></i>导入歌曲</button>' +
+                        '<button class="stk-import-btn" id="stkAlbumPickBtn" title="选择已导入的歌曲加入该专辑"><i class="fas fa-list-check"></i>选择已有歌曲</button>' +
+                        '<input type="file" class="stk-import-input" id="stkAlbumImportInput" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac" multiple hidden>' +
                     '</div>' +
                     '<div class="stk-track-list" id="stkTrackList"></div>' +
                     '<div class="stk-settings-menu" id="stkSettingsMenu">' +
@@ -1842,6 +2127,7 @@
                 '<main class="stk-main">' +
                     '<button class="stk-expand-sidebar-btn" id="stkExpandSidebarBtn" title="展开侧边栏"><i class="fas fa-angle-right"></i></button>' +
                     '<button class="stk-album-back-bar" id="stkAlbumBackBtn" title="返回专辑列表"><i class="fas fa-angle-left"></i><span>返回专辑列表</span></button>' +
+                    '<button class="stk-album-edit-bar" id="stkAlbumEditBtn" title="设置专辑"><i class="fas fa-pen"></i><span>设置专辑</span></button>' +
                     '<div class="stk-bg-layer" id="stkBgLayer"></div>' +
                     '<div class="stk-bg-overlay" id="stkBgOverlay"></div>' +
                     '<canvas class="stk-visualizer" id="stkVisualizer"></canvas>' +
@@ -2079,9 +2365,45 @@
     }
 
     // ==================== 专辑浏览模式 ====================
+    // 汇总所有专辑：代码内置专辑（含编辑覆盖）+ 手动添加的自定义专辑
+    function getAllAlbums() {
+        var list = [];
+        SOUNDTRACK_ALBUMS.forEach(function (a) {
+            var ov = state.albumOverrides[a.id] || {};
+            var colors = (ov.colors && ov.colors.length >= 2) ? ov.colors : a.colors;
+            var name = ov.name || a.name;
+            var artist = (ov.artist !== undefined) ? ov.artist : (a.artist || '');
+            var trackIds = a.trackIds || [];
+            var cover = (ov.cover !== undefined) ? ov.cover : (a.cover || null);   // 代码内也可直接写 cover 指定封面
+            var desc;
+            if (ov.name || ov.artist !== undefined) {
+                desc = (artist ? artist + ' · ' : '') + trackIds.length + ' 首';
+            } else {
+                desc = a.description || ((artist ? artist + ' · ' : '') + trackIds.length + ' 首');
+            }
+            list.push({
+                id: a.id, name: name, artist: artist, colors: colors,
+                cover: cover, trackIds: trackIds, description: desc,
+                custom: false, codeAlbum: true
+            });
+        });
+        (state.customAlbums || []).forEach(function (a) {
+            var tcount = (a.tracks || []).length;
+            list.push({
+                id: a.id, name: a.name, artist: a.artist || '',
+                colors: (a.colors && a.colors.length >= 2) ? a.colors : ['#667eea', '#764ba2'],
+                cover: a.cover || null, trackIds: [],
+                description: (a.artist ? a.artist + ' · ' : '') + tcount + ' 首',
+                custom: true, codeAlbum: false
+            });
+        });
+        return list;
+    }
+
     function getAlbumById(id) {
-        for (var i = 0; i < SOUNDTRACK_ALBUMS.length; i++) {
-            if (SOUNDTRACK_ALBUMS[i].id === id) return SOUNDTRACK_ALBUMS[i];
+        var all = getAllAlbums();
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].id === id) return all[i];
         }
         return null;
     }
@@ -2119,29 +2441,32 @@
 
     function renderAlbumCards() {
         if (!ui.albumCards) return;
-        if (!SOUNDTRACK_ALBUMS.length) {
-            ui.albumCards.innerHTML =
-                '<div class="stk-empty-hint" style="grid-column: 1 / -1;">' +
-                    '<i class="fas fa-folder-open"></i>' +
-                    '<p>还没有任何专辑</p>' +
-                    '<span>在 soundtrack.js 的 SOUNDTRACK_ALBUMS 数组中新增一条即可</span>' +
-                '</div>';
-            return;
-        }
-        ui.albumCards.innerHTML = SOUNDTRACK_ALBUMS.map(function (album) {
+        var albums = getAllAlbums();
+        var html = albums.map(function (album, idx) {
             var colors = (album.colors && album.colors.length >= 2)
                 ? album.colors
-                : CUSTOM_TRACK_COLORS[SOUNDTRACK_ALBUMS.indexOf(album) % CUSTOM_TRACK_COLORS.length];
+                : CUSTOM_TRACK_COLORS[idx % CUSTOM_TRACK_COLORS.length];
             var title = esc(album.name || '未命名专辑');
-            var desc = esc(album.description || (album.trackIds ? album.trackIds.length + ' 首' : ''));
+            var desc = esc(album.description || ((album.trackIds ? album.trackIds.length : 0) + ' 首'));
+            var bgStyle = album.cover
+                ? 'background-image: url(\'' + album.cover + '\'); background-size: cover; background-position: center;'
+                : 'background: linear-gradient(135deg, ' + colors[0] + ', ' + colors[1] + ');';
             return '' +
-                '<button class="stk-album-card" data-album-id="' + esc(album.id) + '" ' +
-                        'style="background: linear-gradient(135deg, ' + colors[0] + ', ' + colors[1] + ');">' +
-                    '<div class="stk-album-card-icon"><i class="fas fa-compact-disc"></i></div>' +
+                '<button class="stk-album-card' + (album.cover ? ' has-cover' : '') + '" data-album-id="' + esc(album.id) + '" style="' + bgStyle + '">' +
+                    (album.cover ? '' : '<div class="stk-album-card-icon"><i class="fas fa-compact-disc"></i></div>') +
                     '<div class="stk-album-card-name">' + title + '</div>' +
                     '<div class="stk-album-card-desc">' + desc + '</div>' +
+                    (album.custom ? '<span class="stk-album-card-badge" title="手动添加的专辑"><i class="fas fa-pen"></i></span>' : '') +
                 '</button>';
         }).join('');
+        // 末尾固定追加“新增专辑”按钮（虚线边框，与普通专辑卡片同尺寸）
+        html += '' +
+            '<button class="stk-album-card stk-album-add-card" data-action="new-album" title="新增专辑">' +
+                '<div class="stk-album-add-icon"><i class="fas fa-plus"></i></div>' +
+                '<div class="stk-album-card-name">新增专辑</div>' +
+                '<div class="stk-album-card-desc">名称 / 艺人 / 颜色 / 封面</div>' +
+            '</button>';
+        ui.albumCards.innerHTML = html;
     }
 
     // 进入专辑浏览总览：显示专辑网格，侧边栏显示提示文本
@@ -2158,6 +2483,8 @@
         state.selectedAlbumId = null;
         if (ui.player) ui.player.classList.add('album-mode');
         if (ui.player) ui.player.classList.remove('selected-album');
+        // 专辑浏览时暂不启用“侧边栏完整展开”的网格布局（保留 state.sidebarExpanded，退出后恢复）
+        if (ui.player) ui.player.classList.remove('sidebar-expanded');
         if (ui.albumBtn) ui.albumBtn.classList.add('active');
 
         // 临时移除 fold-expanded class（保留 state.foldExpanded 持久化标志），避免专辑总览时半透明蒙层错乱
@@ -2202,6 +2529,7 @@
         updatePlaylistHeader();
         updateImportBarVisibility();
         updatePlayUI();
+        applySidebarExpanded();   // 退出专辑浏览后恢复“侧边栏完整展开”的网格布局
         // 注：fold-expanded 的恢复不再在这里做（currentIndex 已经是 -1）；
         //     用户下次从播放列表点歌时 loadTrack 内部会根据 state.foldExpanded 自动恢复
     }
@@ -2210,10 +2538,18 @@
     function selectAlbum(albumId) {
         var album = getAlbumById(albumId);
         if (!album) return;
-        var tracks = lookupTracksByIds(album.trackIds || []);
-        if (!tracks.length) {
-            toastWarning('该专辑暂无可加载的曲目（请确认 trackIds 是否与现有曲目匹配）');
-            return;
+        var tracks;
+        if (album.custom) {
+            // 自定义专辑：直接使用其内部曲目数组（可随时导入/选择歌曲加入）
+            var entry = getCustomAlbumEntry(album.id);
+            if (entry && !Array.isArray(entry.tracks)) entry.tracks = [];
+            tracks = entry ? entry.tracks : [];
+        } else {
+            tracks = lookupTracksByIds(album.trackIds || []);
+            if (!tracks.length) {
+                toastWarning('该专辑暂无可加载的曲目（请确认 trackIds 是否与现有曲目匹配）');
+                return;
+            }
         }
         state.selectedAlbumId = album.id;
         state.tracks = tracks;
@@ -2222,7 +2558,27 @@
 
         renderTrackList();
         updatePlaylistHeader();
+        updateAlbumTrackBar();
         // 右侧此时显示的是播放器组件（专辑网格被 CSS .selected-album 隐藏）
+    }
+
+    function getCustomAlbumEntry(id) {
+        for (var i = 0; i < state.customAlbums.length; i++) {
+            if (state.customAlbums[i].id === id) return state.customAlbums[i];
+        }
+        return null;
+    }
+
+    // 是否正在查看一个“自定义专辑”（可导入/选择歌曲）
+    function isCustomAlbumSelected() {
+        if (!state.albumMode || !state.selectedAlbumId) return false;
+        var a = getAlbumById(state.selectedAlbumId);
+        return !!(a && a.custom);
+    }
+
+    function updateAlbumTrackBar() {
+        if (!ui.albumTrackBar) return;
+        ui.albumTrackBar.classList.toggle('show', isCustomAlbumSelected());
     }
 
     // 从专辑详情返回到专辑总览
@@ -2255,8 +2611,9 @@
             } else {
                 ui.sidebarTitle.innerHTML = '专辑浏览<i class="fas fa-compact-disc stk-title-caret"></i>';
                 ui.sidebarTitle.title = '专辑浏览';
-                ui.trackCount.textContent = '共 ' + SOUNDTRACK_ALBUMS.length + ' 张专辑';
+                ui.trackCount.textContent = '共 ' + getAllAlbums().length + ' 张专辑';
             }
+            scheduleTitleMarquee();
             return true;
         }
         return false;
@@ -2274,13 +2631,28 @@
             return;
         }
         if (!state.tracks.length) {
-            ui.trackList.innerHTML =
-                '<div class="stk-empty-hint">' +
-                    '<i class="fas fa-compact-disc"></i>' +
-                    '<p>播放列表为空</p>' +
-                    '<span>点击上方"导入歌曲"按钮添加本地音乐</span>' +
-                '</div>';
+            var emptyHtml;
+            if (state.albumMode && state.selectedAlbumId) {
+                emptyHtml =
+                    '<div class="stk-empty-hint">' +
+                        '<i class="fas fa-compact-disc"></i>' +
+                        '<p>该专辑暂无曲目</p>' +
+                        '<span>点击上方「导入歌曲」或「选择已有歌曲」添加曲目</span>' +
+                    '</div>';
+            } else {
+                emptyHtml =
+                    '<div class="stk-empty-hint">' +
+                        '<i class="fas fa-compact-disc"></i>' +
+                        '<p>播放列表为空</p>' +
+                        '<span>点击上方"导入歌曲"按钮添加本地音乐</span>' +
+                    '</div>';
+            }
+            ui.trackList.innerHTML = emptyHtml;
             return;
+        }
+        // 播放列表模式下按当前排序方式排列（专辑详情保持 trackIds 原顺序）
+        if (!(state.albumMode && state.selectedAlbumId)) {
+            applyTrackSorting();
         }
         ui.trackList.innerHTML = state.tracks.map(function (t, i) {
             return '' +
@@ -2293,12 +2665,496 @@
                         '<i class="fas fa-music"></i>' +
                     '</div>' +
                     '<div class="stk-track-meta">' +
-                        '<div class="stk-track-name">' + esc(t.title) + '</div>' +
+                        '<div class="stk-track-name"><span class="stk-track-name-inner">' + esc(t.title) + '</span></div>' +
                         '<div class="stk-track-singer">' + esc(t.artist) + '</div>' +
                     '</div>' +
                     '<div class="stk-track-time" id="stkItemDur-' + i + '">' + (t._preloadedDuration ? formatTime(t._preloadedDuration) : '--:--') + '</div>' +
                 '</div>';
         }).join('');
+        scheduleTitleMarquee();
+    }
+
+    // ==================== 曲目自定义排序 ====================
+    var SORT_MODE_LABELS = { 'default': '添加顺序', 'artist': '按艺人', 'album': '按专辑', 'title': 'A-Z 首字母' };
+
+    // 按 state.sortMode 对当前活动曲目数组原地排序（保持正在播放曲目不变）
+    function applyTrackSorting() {
+        var list = state.tracks;
+        if (!list || list.length < 2) return;
+        var cur = list[state.currentIndex] || null;
+        var mode = state.sortMode || 'default';
+        var byOrder = function (a, b) { return (a._addOrder || 0) - (b._addOrder || 0); };
+        var cmp;
+        if (mode === 'artist') {
+            cmp = function (a, b) {
+                var r = String(a.artist || '').localeCompare(String(b.artist || ''), 'zh-Hans-CN');
+                return r || byOrder(a, b);
+            };
+        } else if (mode === 'album') {
+            cmp = function (a, b) {
+                var r = String(a.album || '').localeCompare(String(b.album || ''), 'zh-Hans-CN');
+                return r || byOrder(a, b);
+            };
+        } else if (mode === 'title') {
+            cmp = function (a, b) {
+                var r = String(a.title || '').localeCompare(String(b.title || ''), 'zh-Hans-CN');
+                return r || byOrder(a, b);
+            };
+        } else {
+            cmp = byOrder;
+        }
+        list.sort(cmp);
+        if (cur) {
+            var ni = list.indexOf(cur);
+            state.currentIndex = ni < 0 ? -1 : ni;
+        }
+    }
+
+    function setTrackSortMode(mode) {
+        if (!SORT_MODE_LABELS[mode]) return;
+        state.sortMode = mode;
+        saveSettings();
+        applyTrackSorting();
+        renderTrackList();
+        try { updateActiveTrackItem(); } catch (e) { }
+        scheduleTitleMarquee();
+        if (typeof window.showToastSuccess === 'function') {
+            window.showToastSuccess('曲目排序已设为：' + SORT_MODE_LABELS[mode], '音乐播放器');
+        }
+    }
+
+    // “更多”菜单内的排序子菜单
+    function renderSortSubmenu() {
+        if (!ui.menuMore) return;
+        var sub = ui.menuMore.querySelector('#stkSortSubmenu');
+        if (!sub) return;
+        var modes = ['default', 'artist', 'album', 'title'];
+        sub.innerHTML = modes.map(function (m) {
+            var active = state.sortMode === m;
+            return '<div class="stk-drop-item' + (active ? ' active' : '') + '" data-sort-mode="' + m + '">' +
+                '<span class="stk-pl-check">' + (active ? '<i class="fas fa-check"></i>' : '') + '</span>' +
+                '<span class="stk-drop-label">' + SORT_MODE_LABELS[m] + '</span>' +
+            '</div>';
+        }).join('');
+    }
+
+    // ==================== 曲目名称过长自动滚动（跑马灯） ====================
+    var _marqueeRaf = null;
+    function scheduleTitleMarquee() {
+        if (_marqueeRaf) cancelAnimationFrame(_marqueeRaf);
+        _marqueeRaf = requestAnimationFrame(function () {
+            _marqueeRaf = null;
+            applyTitleMarquee();
+        });
+    }
+
+    function applyTitleMarquee() {
+        if (!ui.trackList) return;
+        var nodes = ui.trackList.querySelectorAll('.stk-track-name');
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            var inner = el.querySelector('.stk-track-name-inner');
+            if (!inner) continue;
+            el.classList.remove('stk-marquee');
+            el.style.removeProperty('--stk-shift');
+            el.style.removeProperty('--stk-dur');
+            var cw = el.clientWidth;
+            if (!cw) continue;                     // 元素不可见（宽度为 0）时无法测量，跳过
+            var sw = inner.scrollWidth;
+            if (sw > cw + 2) {                     // 文本超出容器宽度 → 开启滚动
+                var shift = sw - cw + 10;
+                el.classList.add('stk-marquee');
+                el.style.setProperty('--stk-shift', '-' + shift + 'px');
+                el.style.setProperty('--stk-dur', Math.max(5, Math.min(18, shift / 20 + 4)) + 's');
+            }
+        }
+        applyHeaderTitleMarquee();
+    }
+
+    // 侧边栏标题（播放列表名 / 专辑名）过长时也滚动显示
+    function applyHeaderTitleMarquee() {
+        var el = ui.sidebarTitle;
+        if (!el) return;
+        el.classList.remove('stk-title-marquee');
+        el.style.removeProperty('--stk-shift');
+        el.style.removeProperty('--stk-dur');
+        var wrap = el.parentElement;
+        if (!wrap) return;
+        var cw = wrap.clientWidth;
+        if (!cw) return;
+        // 标题内包含切换箭头图标，需扣除其宽度再判断文本是否被截断
+        var sw = el.scrollWidth;
+        if (sw > cw + 2) {
+            var shift = sw - cw + 12;
+            el.classList.add('stk-title-marquee');
+            el.style.setProperty('--stk-shift', '-' + shift + 'px');
+            el.style.setProperty('--stk-dur', Math.max(6, Math.min(20, shift / 18 + 5)) + 's');
+        }
+    }
+
+    // ==================== 侧边栏完整展开（播放列表网格化） ====================
+    function applyTrackGridCols() {
+        if (!ui.trackList) return;
+        var cols = Math.max(1, Math.min(5, Math.round(state.gridCols || 3)));
+        ui.trackList.style.setProperty('--stk-cols', cols);
+        ui.trackList.setAttribute('data-cols', String(cols));
+    }
+
+    function applySidebarExpanded() {
+        if (!ui.player) return;
+        ui.player.classList.toggle('sidebar-expanded', !!state.sidebarExpanded);
+        if (ui.expandFullBtn) ui.expandFullBtn.classList.toggle('active', !!state.sidebarExpanded);
+        applyTrackGridCols();
+    }
+
+    function renderArrangeMenu() {
+        if (!ui.menuArrange) return;
+        var labels = ['一行一列', '一行两列', '一行三列', '一行四列', '一行五列'];
+        ui.menuArrange.innerHTML = labels.map(function (label, i) {
+            var cols = i + 1;
+            var active = Math.round(state.gridCols || 3) === cols;
+            return '<div class="stk-drop-item' + (active ? ' active' : '') + '" data-cols="' + cols + '">' +
+                '<span class="stk-pl-check">' + (active ? '<i class="fas fa-check"></i>' : '') + '</span>' +
+                '<span class="stk-drop-label">' + label + '</span>' +
+            '</div>';
+        }).join('');
+    }
+
+    // ==================== 专辑设置弹窗（新增 / 编辑 / 删除） ====================
+    var albumEditorCtx = { editingId: null, coverData: null, pendingDeleteId: null };
+    var albumPickerCtx = { albumId: null };
+
+    function updateAlbumCoverPreview(dataURL) {
+        var preview = document.getElementById('stkAlbumCoverPreview');
+        var empty = document.getElementById('stkAlbumCoverEmpty');
+        if (!preview) return;
+        if (dataURL) {
+            preview.style.backgroundImage = 'url(\'' + dataURL + '\')';
+            preview.classList.add('has-img');
+            if (empty) empty.style.display = 'none';
+        } else {
+            preview.style.backgroundImage = '';
+            preview.classList.remove('has-img');
+            if (empty) empty.style.display = '';
+        }
+    }
+
+    function updateAlbumColorPreview() {
+        var c0 = document.getElementById('stkAlbumColor0');
+        var c1 = document.getElementById('stkAlbumColor1');
+        var prev = document.getElementById('stkAlbumColorPreview');
+        if (prev && c0 && c1) {
+            prev.style.background = 'linear-gradient(135deg, ' + c0.value + ', ' + c1.value + ')';
+        }
+    }
+
+    function openAlbumEditor(albumId) {
+        var mask = document.getElementById('stkAlbumEditMask');
+        if (!mask) return;
+        var album = albumId ? getAlbumById(albumId) : null;
+        albumEditorCtx.editingId = album ? album.id : null;
+        albumEditorCtx.coverData = album ? (album.cover || null) : null;
+        albumEditorCtx.pendingDeleteId = null;
+        var titleEl = document.getElementById('stkAlbumEditTitle');
+        var nameEl = document.getElementById('stkAlbumNameInput');
+        var artistEl = document.getElementById('stkAlbumArtistInput');
+        var c0El = document.getElementById('stkAlbumColor0');
+        var c1El = document.getElementById('stkAlbumColor1');
+        var delBtn = document.getElementById('stkAlbumDeleteBtn');
+        var coverInput = document.getElementById('stkAlbumCoverInput');
+        var coverInfo = document.getElementById('stkAlbumCoverInfo');
+        if (coverInput) coverInput.value = '';
+        if (coverInfo) coverInfo.textContent = '';
+        if (album) {
+            if (titleEl) titleEl.textContent = '设置专辑';
+            if (nameEl) nameEl.value = album.name || '';
+            if (artistEl) artistEl.value = album.artist || '';
+            if (c0El) c0El.value = (album.colors && album.colors[0]) || '#667eea';
+            if (c1El) c1El.value = (album.colors && album.colors[1]) || '#764ba2';
+            if (delBtn) delBtn.style.display = album.custom ? '' : 'none';   // 代码内置专辑不显示删除
+        } else {
+            if (titleEl) titleEl.textContent = '新增专辑';
+            if (nameEl) nameEl.value = '';
+            if (artistEl) artistEl.value = '';
+            if (c0El) c0El.value = '#667eea';
+            if (c1El) c1El.value = '#764ba2';
+            if (delBtn) delBtn.style.display = 'none';
+        }
+        updateAlbumCoverPreview(albumEditorCtx.coverData);
+        updateAlbumColorPreview();
+        mask.classList.add('show');
+        setTimeout(function () { try { if (nameEl) nameEl.focus(); } catch (e) { } }, 40);
+    }
+
+    function hideAlbumEditor() {
+        var mask = document.getElementById('stkAlbumEditMask');
+        if (mask) mask.classList.remove('show');
+        albumEditorCtx.editingId = null;
+        albumEditorCtx.coverData = null;
+        albumEditorCtx.pendingDeleteId = null;
+        var input = document.getElementById('stkAlbumCoverInput');
+        if (input) input.value = '';
+        var info = document.getElementById('stkAlbumCoverInfo');
+        if (info) info.textContent = '';
+    }
+
+    function handleAlbumCoverSelect(file) {
+        var info = document.getElementById('stkAlbumCoverInfo');
+        if (!file) return;
+        if (!/^image\//.test(file.type || '')) {
+            toastWarning('请选择图片文件作为专辑封面');
+            return;
+        }
+        var limitMB = 2;
+        if (file.size > limitMB * 1024 * 1024) {
+            toastWarning('封面图片不能超过 ' + limitMB + 'MB，请压缩后再试');
+            if (info) info.textContent = '图片超过 ' + limitMB + 'MB，未导入';
+            return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+            var dataURL = reader.result;
+            var img = new Image();
+            img.onload = function () {
+                if (img.width < 300 || img.height < 300) {
+                    toastWarning('封面尺寸至少 300×300，当前 ' + img.width + '×' + img.height);
+                    if (info) info.textContent = '尺寸不足 300×300，未导入';
+                    return;
+                }
+                albumEditorCtx.coverData = dataURL;
+                updateAlbumCoverPreview(dataURL);
+                if (info) info.textContent = '已选择封面：' + img.width + '×' + img.height + '（约 ' + Math.round(file.size / 1024) + 'KB）';
+            };
+            img.onerror = function () { toastWarning('图片解析失败'); };
+            img.src = dataURL;
+        };
+        reader.onerror = function () { toastWarning('图片读取失败'); };
+        reader.readAsDataURL(file);
+    }
+
+    function saveAlbumEditor() {
+        var nameEl = document.getElementById('stkAlbumNameInput');
+        var artistEl = document.getElementById('stkAlbumArtistInput');
+        var c0El = document.getElementById('stkAlbumColor0');
+        var c1El = document.getElementById('stkAlbumColor1');
+        var name = String((nameEl && nameEl.value) || '').trim();
+        var artist = String((artistEl && artistEl.value) || '').trim();
+        if (!name) {
+            toastWarning('请填写专辑名称');
+            if (nameEl) nameEl.focus();
+            return;
+        }
+        var colors = [(c0El && c0El.value) || '#667eea', (c1El && c1El.value) || '#764ba2'];
+        var cover = albumEditorCtx.coverData || null;
+        var editingId = albumEditorCtx.editingId;
+        var msg;
+        if (editingId) {
+            var customEntry = null;
+            for (var i = 0; i < state.customAlbums.length; i++) {
+                if (state.customAlbums[i].id === editingId) { customEntry = state.customAlbums[i]; break; }
+            }
+            if (customEntry) {
+                customEntry.name = name;
+                customEntry.artist = artist;
+                customEntry.colors = colors;
+                customEntry.cover = cover;
+                saveCustomAlbums();
+            } else {
+                state.albumOverrides[editingId] = { name: name, artist: artist, colors: colors, cover: cover };
+                saveAlbumOverrides();
+            }
+            msg = '已更新专辑「' + name + '」';
+        } else {
+            var id = 'calbum-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            state.customAlbums.push({
+                id: id, name: name, artist: artist, colors: colors, cover: cover,
+                tracks: [], custom: true, createdAt: Date.now()
+            });
+            saveCustomAlbums();
+            msg = '已新增专辑「' + name + '」';
+        }
+        var wasSelected = editingId && state.selectedAlbumId === editingId;
+        hideAlbumEditor();
+        renderAlbumCards();
+        if (wasSelected) { applyAlbumHeader(); updatePlaylistHeader(); }
+        if (typeof window.showToastSuccess === 'function') {
+            window.showToastSuccess(msg, '音乐播放器');
+        }
+    }
+
+    function requestAlbumDelete() {
+        var editingId = albumEditorCtx.editingId;
+        if (!editingId) return;
+        var customEntry = null;
+        for (var i = 0; i < state.customAlbums.length; i++) {
+            if (state.customAlbums[i].id === editingId) { customEntry = state.customAlbums[i]; break; }
+        }
+        if (!customEntry) {
+            toastWarning('代码内置专辑不可删除');
+            return;
+        }
+        albumEditorCtx.pendingDeleteId = editingId;
+        var txt = document.getElementById('stkAlbumDelText');
+        if (txt) txt.textContent = '确定要删除专辑「' + customEntry.name + '」吗？删除后该专辑将彻底移除，且无法恢复。';
+        var mask = document.getElementById('stkAlbumDelMask');
+        if (mask) mask.classList.add('show');
+    }
+
+    function hideAlbumDeleteConfirm() {
+        var mask = document.getElementById('stkAlbumDelMask');
+        if (mask) mask.classList.remove('show');
+    }
+
+    function confirmAlbumDelete() {
+        var id = albumEditorCtx.pendingDeleteId;
+        hideAlbumDeleteConfirm();
+        if (!id) return;
+        var removed = null;
+        state.customAlbums = state.customAlbums.filter(function (a) {
+            if (a.id === id) { removed = a; return false; }
+            return true;
+        });
+        saveCustomAlbums();
+        albumEditorCtx.pendingDeleteId = null;
+        hideAlbumEditor();
+        if (state.selectedAlbumId === id) {
+            backToAlbumGrid();
+        }
+        renderAlbumCards();
+        if (typeof window.showToastSuccess === 'function' && removed) {
+            window.showToastSuccess('已删除专辑「' + removed.name + '」', '音乐播放器');
+        }
+    }
+
+    // ==================== 自定义专辑：导入本地歌曲 / 选择已有歌曲 ====================
+    function importAudioFilesToAlbum(files, albumId) {
+        var entry = getCustomAlbumEntry(albumId);
+        if (!entry) return;
+        if (!Array.isArray(entry.tracks)) entry.tracks = [];
+        var list = Array.prototype.slice.call(files || []);
+        var added = 0;
+        list.forEach(function (file) {
+            if (!file) return;
+            var isAudio = /^audio\//.test(file.type || '') || /\.(mp3|ogg|wav|flac|m4a|aac)$/i.test(file.name || '');
+            if (!isAudio) return;
+            var track = buildCustomTrack(file, entry.tracks.length);
+            track.album = entry.name;
+            track._addOrder = entry.tracks.length;
+            entry.tracks.push(track);
+            idbPutAudio({ id: track.id, blob: file });
+            added++;
+        });
+        if (!added) {
+            toastWarning('未识别到可导入的音频文件');
+            return;
+        }
+        saveCustomAlbums();
+        if (state.albumMode && state.selectedAlbumId === albumId) {
+            state.tracks = entry.tracks;
+            renderTrackList();
+            updatePlaylistHeader();
+            updateAlbumTrackBar();
+        }
+        if (typeof window.showToastSuccess === 'function') {
+            window.showToastSuccess('已向专辑「' + entry.name + '」导入 ' + added + ' 首歌曲', '音乐播放器');
+        }
+    }
+
+    // 汇总所有已存在的曲目（各播放列表 + 各自定义专辑），按 id 去重
+    function collectAllKnownTracks() {
+        var seen = {}, list = [];
+        function add(t) {
+            if (t && t.id && !seen[t.id]) { seen[t.id] = true; list.push(t); }
+        }
+        state.playlists.forEach(function (pl) { (pl.tracks || []).forEach(add); });
+        (state.customAlbums || []).forEach(function (a) { (a.tracks || []).forEach(add); });
+        return list;
+    }
+
+    function openAlbumPickModal() {
+        if (!isCustomAlbumSelected()) return;
+        var entry = getCustomAlbumEntry(state.selectedAlbumId);
+        if (!entry) return;
+        var mask = document.getElementById('stkAlbumPickMask');
+        var listEl = document.getElementById('stkAlbumPickList');
+        if (!mask || !listEl) return;
+        albumPickerCtx.albumId = entry.id;
+        var existing = {};
+        (entry.tracks || []).forEach(function (t) { existing[t.id] = true; });
+        var pool = collectAllKnownTracks().filter(function (t) { return !existing[t.id]; });
+        if (!pool.length) {
+            listEl.innerHTML =
+                '<div class="stk-album-pick-empty">' +
+                    '<i class="fas fa-circle-info" style="font-size:24px;display:block;margin-bottom:8px;"></i>' +
+                    '<p style="margin:0 0 4px;">没有可添加的歌曲</p>' +
+                    '<span>请先在播放列表中导入歌曲后再来选择</span>' +
+                '</div>';
+        } else {
+            listEl.innerHTML = pool.map(function (t) {
+                var colors = (t.colors && t.colors.length === 2) ? t.colors : ['#667eea', '#764ba2'];
+                return '<label class="stk-album-pick-row">' +
+                    '<input type="checkbox" value="' + esc(t.id) + '">' +
+                    '<span class="stk-album-pick-cover" style="background: linear-gradient(135deg, ' + colors[0] + ', ' + colors[1] + ');"><i class="fas fa-music"></i></span>' +
+                    '<span class="stk-album-pick-meta">' +
+                        '<span class="stk-album-pick-title">' + esc(t.title) + '</span>' +
+                        '<span class="stk-album-pick-artist">' + esc(t.artist) + '</span>' +
+                    '</span>' +
+                '</label>';
+            }).join('');
+        }
+        mask.classList.add('show');
+    }
+
+    function hideAlbumPickModal() {
+        var mask = document.getElementById('stkAlbumPickMask');
+        if (mask) mask.classList.remove('show');
+        albumPickerCtx.albumId = null;
+    }
+
+    function confirmAlbumPick() {
+        var entry = getCustomAlbumEntry(albumPickerCtx.albumId);
+        var mask = document.getElementById('stkAlbumPickMask');
+        var listEl = document.getElementById('stkAlbumPickList');
+        if (!entry) { if (mask) mask.classList.remove('show'); return; }
+        if (!Array.isArray(entry.tracks)) entry.tracks = [];
+        var checks = listEl ? listEl.querySelectorAll('input[type="checkbox"]:checked') : [];
+        var pool = collectAllKnownTracks();
+        var map = {};
+        pool.forEach(function (t) { map[t.id] = t; });
+        var existing = {};
+        entry.tracks.forEach(function (t) { existing[t.id] = true; });
+        var added = 0;
+        Array.prototype.forEach.call(checks, function (cb) {
+            var tid = cb.value;
+            var src = map[tid];
+            if (!src || existing[tid]) return;
+            entry.tracks.push({
+                id: src.id,
+                title: src.title,
+                artist: src.artist,
+                album: entry.name,
+                src: src.custom ? (src.src || null) : (src.src || null),
+                colors: (src.colors && src.colors.length === 2) ? src.colors : ['#667eea', '#764ba2'],
+                custom: !!src.custom,
+                lrcText: src.lrcText || null,
+                _addOrder: entry.tracks.length
+            });
+            existing[tid] = true;
+            added++;
+        });
+        if (mask) mask.classList.remove('show');
+        albumPickerCtx.albumId = null;
+        if (!added) return;
+        saveCustomAlbums();
+        if (state.albumMode && state.selectedAlbumId === entry.id) {
+            state.tracks = entry.tracks;
+            renderTrackList();
+            updatePlaylistHeader();
+            updateAlbumTrackBar();
+        }
+        if (typeof window.showToastSuccess === 'function') {
+            window.showToastSuccess('已向专辑「' + entry.name + '」添加 ' + added + ' 首歌曲', '音乐播放器');
+        }
     }
 
     function cacheElements() {
@@ -2336,6 +3192,8 @@
         ui.player = document.querySelector('.stk-player');
         ui.collapseSidebarBtn = document.getElementById('stkCollapseSidebarBtn');
         ui.expandSidebarBtn = document.getElementById('stkExpandSidebarBtn');
+        ui.expandFullBtn = document.getElementById('stkExpandFullBtn');
+        ui.arrangeBtn = document.getElementById('stkArrangeBtn');
 
         // 侧边栏头部：标题 + 更多/设置入口 + 返回按钮
         ui.sidebarTitle = document.getElementById('stkSidebarTitle');
@@ -2349,10 +3207,15 @@
         ui.albumGrid = document.getElementById('stkAlbumGrid');
         ui.albumCards = document.getElementById('stkAlbumCards');
         ui.albumBackBtn = document.getElementById('stkAlbumBackBtn');
+        ui.albumEditBtn = document.getElementById('stkAlbumEditBtn');
 
         // 导入歌曲栏
         ui.importBar = document.getElementById('stkImportBar');
         ui.importBtn = document.getElementById('stkImportBtn');
+        ui.albumTrackBar = document.getElementById('stkAlbumTrackBar');
+        ui.albumImportBtn = document.getElementById('stkAlbumImportBtn');
+        ui.albumImportInput = document.getElementById('stkAlbumImportInput');
+        ui.albumPickBtn = document.getElementById('stkAlbumPickBtn');
         ui.importInput = document.getElementById('stkImportInput');
 
         // 侧边栏设置菜单 + 右侧设置面板
@@ -2442,8 +3305,19 @@
                 '<span class="stk-drop-label">删除播放列表</span>' +
                 '<i class="fas fa-angle-right stk-sub-chevron"></i>' +
                 '<div class="stk-submenu" id="stkDeleteSubmenu"></div>' +
+            '</div>' +
+            '<div class="stk-drop-item has-sub" data-action="sort-tracks">' +
+                '<i class="fas fa-arrow-down-wide-short"></i>' +
+                '<span class="stk-drop-label">自定义排序</span>' +
+                '<i class="fas fa-angle-right stk-sub-chevron"></i>' +
+                '<div class="stk-submenu" id="stkSortSubmenu"></div>' +
             '</div>';
         document.body.appendChild(ui.menuMore);
+
+        // “设置排列”下拉菜单（侧边栏展开后启用，选择网格列数）
+        ui.menuArrange = document.createElement('div');
+        ui.menuArrange.className = 'stk-drop-menu';
+        document.body.appendChild(ui.menuArrange);
 
         // 播放列表切换/重命名菜单（点击标题弹出）
         ui.menuPlaylist = document.createElement('div');
@@ -2530,6 +3404,84 @@
         ui.transferConfirmCancelBtn = document.getElementById('stkTransferConfirmCancel');
         ui.transferConfirmOkBtn = document.getElementById('stkTransferConfirmOk');
 
+        // 设置专辑弹窗（新增 / 编辑；长宽较大，含名称/艺人/颜色/封面）
+        ui.albumEditMask = document.createElement('div');
+        ui.albumEditMask.className = 'stk-confirm-mask stk-album-edit-mask';
+        ui.albumEditMask.id = 'stkAlbumEditMask';
+        ui.albumEditMask.innerHTML =
+            '<div class="stk-album-edit-box">' +
+                '<div class="stk-album-edit-head">' +
+                    '<h4 id="stkAlbumEditTitle">新增专辑</h4>' +
+                    '<button class="stk-album-edit-close" id="stkAlbumEditClose" type="button" title="关闭"><i class="fas fa-xmark"></i></button>' +
+                '</div>' +
+                '<div class="stk-album-edit-body">' +
+                    '<div class="stk-album-edit-left">' +
+                        '<label class="stk-ae-label">专辑封面</label>' +
+                        '<div class="stk-album-cover-preview" id="stkAlbumCoverPreview">' +
+                            '<div class="stk-album-cover-empty" id="stkAlbumCoverEmpty"><i class="fas fa-image"></i><span>未设置封面</span></div>' +
+                        '</div>' +
+                        '<input type="file" id="stkAlbumCoverInput" accept="image/*" hidden>' +
+                        '<label class="stk-ae-cover-btn" for="stkAlbumCoverInput"><i class="fas fa-folder-open"></i>选择封面图片</label>' +
+                        '<div class="stk-ae-cover-hint">建议 1:1 正方形，尺寸至少 300×300，单张图片不超过 2MB。</div>' +
+                        '<div class="stk-ae-cover-info" id="stkAlbumCoverInfo"></div>' +
+                    '</div>' +
+                    '<div class="stk-album-edit-right">' +
+                        '<label class="stk-ae-label">专辑名称</label>' +
+                        '<input type="text" class="stk-ae-input" id="stkAlbumNameInput" maxlength="40" placeholder="输入专辑名称">' +
+                        '<label class="stk-ae-label">专辑艺人</label>' +
+                        '<input type="text" class="stk-ae-input" id="stkAlbumArtistInput" maxlength="40" placeholder="输入专辑艺人">' +
+                        '<label class="stk-ae-label">专辑颜色</label>' +
+                        '<div class="stk-ae-color-row">' +
+                            '<div class="stk-ae-color-item"><span>渐变起始</span><input type="color" id="stkAlbumColor0" value="#667eea"></div>' +
+                            '<div class="stk-ae-color-item"><span>渐变结束</span><input type="color" id="stkAlbumColor1" value="#764ba2"></div>' +
+                            '<div class="stk-ae-color-preview" id="stkAlbumColorPreview"></div>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="stk-album-edit-foot">' +
+                    '<button type="button" class="stk-ae-delete" id="stkAlbumDeleteBtn" style="display:none;"><i class="fas fa-trash-can"></i>删除该专辑</button>' +
+                    '<div class="stk-ae-foot-right">' +
+                        '<button type="button" class="stk-ae-cancel" id="stkAlbumEditCancel">取消</button>' +
+                        '<button type="button" class="stk-ae-save" id="stkAlbumEditSave">保存</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(ui.albumEditMask);
+
+        // 删除专辑二次确认弹窗
+        ui.albumDelMask = document.createElement('div');
+        ui.albumDelMask.className = 'stk-confirm-mask';
+        ui.albumDelMask.id = 'stkAlbumDelMask';
+        ui.albumDelMask.innerHTML =
+            '<div class="stk-confirm-box">' +
+                '<div class="stk-confirm-icon"><i class="fas fa-trash-can"></i></div>' +
+                '<h4>删除专辑</h4>' +
+                '<p id="stkAlbumDelText"></p>' +
+                '<div class="stk-confirm-actions">' +
+                    '<button id="stkAlbumDelCancel" type="button">取消</button>' +
+                    '<button id="stkAlbumDelOk" type="button">确定删除</button>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(ui.albumDelMask);
+
+        // 选择已有歌曲加入专辑：弹窗
+        ui.albumPickMask = document.createElement('div');
+        ui.albumPickMask.className = 'stk-confirm-mask stk-album-pick-mask';
+        ui.albumPickMask.id = 'stkAlbumPickMask';
+        ui.albumPickMask.innerHTML =
+            '<div class="stk-album-pick-box">' +
+                '<div class="stk-album-pick-head">' +
+                    '<h4>选择已有歌曲</h4>' +
+                    '<button class="stk-album-edit-close" id="stkAlbumPickClose" type="button" title="关闭"><i class="fas fa-xmark"></i></button>' +
+                '</div>' +
+                '<div class="stk-album-pick-list" id="stkAlbumPickList"></div>' +
+                '<div class="stk-album-pick-foot">' +
+                    '<button type="button" class="stk-album-pick-cancel" id="stkAlbumPickCancel">取消</button>' +
+                    '<button type="button" class="stk-album-pick-ok" id="stkAlbumPickOk">添加所选</button>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(ui.albumPickMask);
+
         // 底部小凸起图标：控制条被手动隐藏后显示，点击重新弹出控制条（fixed 贴浏览器底部，不受滚动影响）
         ui.miniBump = document.createElement('button');
         ui.miniBump.id = 'stkMiniBump';
@@ -2564,9 +3516,13 @@
         positionMenu(menu);
     }
 
+    function dropdownMenus() {
+        return [ui.menuMore, ui.menuPlaylist, ui.menuArrange];
+    }
+
     function closeAllDropdowns() {
         var closed = false;
-        [ui.menuMore, ui.menuPlaylist].forEach(function (m) {
+        dropdownMenus().forEach(function (m) {
             if (m && m.classList.contains('open')) {
                 m.classList.remove('open');
                 m._anchor = null;
@@ -2577,12 +3533,11 @@
     }
 
     function anyDropdownOpen() {
-        return (ui.menuMore && ui.menuMore.classList.contains('open')) ||
-               (ui.menuPlaylist && ui.menuPlaylist.classList.contains('open'));
+        return dropdownMenus().some(function (m) { return m && m.classList.contains('open'); });
     }
 
     function repositionOpenMenus() {
-        [ui.menuMore, ui.menuPlaylist].forEach(function (m) {
+        dropdownMenus().forEach(function (m) {
             if (m && m.classList.contains('open')) positionMenu(m);
         });
     }
@@ -2675,12 +3630,14 @@
         if (!ui.sidebarTitle) return;
         var pl = getActivePlaylist();
         if (!pl) return;
+        updateAlbumTrackBar();   // 只有自定义专辑详情才显示“导入/选择歌曲”工具条
         if (state.settingsMode) return;   // 设置模式下由设置面板处理标题
         // 专辑浏览模式优先
         if (applyAlbumHeader()) return;
         ui.sidebarTitle.innerHTML = esc(pl.name) + '<i class="fas fa-angle-down stk-title-caret"></i>';
         ui.sidebarTitle.title = '点击切换播放列表';
         ui.trackCount.textContent = '共 ' + pl.tracks.length + ' 首曲目';
+        scheduleTitleMarquee();
     }
 
     function updateImportBarVisibility() {
@@ -3836,10 +4793,16 @@
             state.components = { disc: true, songInfo: true };
             state.miniBar = { showAfterLeave: true, showToggleBtn: true, quickJump: true };
             state.playStyle = 'none';
+            state.sortMode = 'default';
+            state.sidebarExpanded = false;
+            state.gridCols = 3;
             state.mixer = { eq: [0, 0, 0, 0, 0, 0, 0], bass: 0, treble: 0, master: 1.0, pan: 0, preset: 'flat' };
             saveSettings();
             applyLayout();
             applyComponentsVisibility();
+            applySidebarExpanded();
+            applyTrackGridCols();
+            renderTrackList();
             applyPlayStyle();          // 停止律动可视化并解锁布局条目
             applyMixerState();         // 调音器重置：Web Audio 节点也恢复默认
             closeMixerPanel();
@@ -5036,9 +5999,15 @@
         // ===== 侧边栏折叠/展开 =====
         if (ui.collapseSidebarBtn) {
             ui.collapseSidebarBtn.addEventListener('click', function () {
+                // 若当前是“完整展开”状态，先退出展开（恢复右侧内容区），再收起侧边栏
+                if (state.sidebarExpanded) {
+                    state.sidebarExpanded = false;
+                    applySidebarExpanded();
+                }
                 state.sidebarCollapsed = true;
                 applySidebarCollapse();
                 saveSettings();
+                setTimeout(scheduleTitleMarquee, 380);
             });
         }
         if (ui.expandSidebarBtn) {
@@ -5046,6 +6015,45 @@
                 state.sidebarCollapsed = false;
                 applySidebarCollapse();
                 saveSettings();
+                setTimeout(scheduleTitleMarquee, 380);
+            });
+        }
+        // ===== 侧边栏完整展开 / 设置排列 =====
+        if (ui.expandFullBtn) {
+            ui.expandFullBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                closeAllDropdowns();
+                if (state.albumMode) return;
+                state.sidebarExpanded = !state.sidebarExpanded;
+                applySidebarExpanded();
+                saveSettings();
+                setTimeout(scheduleTitleMarquee, 380);
+            });
+        }
+        if (ui.arrangeBtn) {
+            ui.arrangeBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (!state.sidebarExpanded) return;
+                if (ui.menuArrange.classList.contains('open')) {
+                    closeAllDropdowns();
+                    return;
+                }
+                renderArrangeMenu();
+                openDropdown(ui.menuArrange, ui.arrangeBtn);
+            });
+        }
+        if (ui.menuArrange) {
+            ui.menuArrange.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var item = e.target.closest('.stk-drop-item');
+                if (!item) return;
+                var cols = parseInt(item.getAttribute('data-cols'), 10);
+                if (isNaN(cols)) return;
+                state.gridCols = cols;
+                saveSettings();
+                applyTrackGridCols();
+                closeAllDropdowns();
+                scheduleTitleMarquee();
             });
         }
 
@@ -5084,11 +6092,23 @@
         // 专辑卡片点击：选中专辑（事件委托）
         if (ui.albumCards) {
             ui.albumCards.addEventListener('click', function (e) {
+                // 末尾“新增专辑”按钮
+                if (e.target.closest('.stk-album-add-card')) {
+                    openAlbumEditor(null);
+                    return;
+                }
                 var card = e.target.closest('.stk-album-card');
                 if (!card) return;
                 var id = card.getAttribute('data-album-id');
                 if (!id) return;
                 selectAlbum(id);
+            });
+        }
+        // 专辑详情内“设置专辑”按钮（右上角）
+        if (ui.albumEditBtn) {
+            ui.albumEditBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (state.selectedAlbumId) openAlbumEditor(state.selectedAlbumId);
             });
         }
         // 专辑详情内返回按钮 → 回到专辑总览
@@ -5107,12 +6127,20 @@
                 return;
             }
             renderDeleteSubmenu();
+            renderSortSubmenu();
             openDropdown(ui.menuMore, ui.moreBtn);
         });
         ui.menuMore.addEventListener('click', function (e) {
             e.stopPropagation();
             var item = e.target.closest('.stk-drop-item');
             if (!item) return;
+            // 自定义排序选项（位于二级子菜单内）
+            var sortMode = item.getAttribute('data-sort-mode');
+            if (sortMode) {
+                closeAllDropdowns();
+                setTrackSortMode(sortMode);
+                return;
+            }
             // 点击"删除播放列表"父级：切换子菜单展开（兼容触摸屏）
             if (item.classList.contains('has-sub')) {
                 item.classList.toggle('sub-open');
@@ -5280,6 +6308,70 @@
         });
         document.addEventListener('scroll', repositionOpenMenus, true);
         window.addEventListener('resize', repositionOpenMenus);
+        window.addEventListener('resize', function () { scheduleTitleMarquee(); });
+        // 侧边栏/播放器从隐藏变为可见、或宽度变化时重新测量曲目名称是否需要滚动
+        if (window.ResizeObserver && ui.trackList) {
+            try {
+                var _titleRO = new ResizeObserver(function () { scheduleTitleMarquee(); });
+                _titleRO.observe(ui.trackList);
+            } catch (e) { }
+        }
+
+        // ===== 设置专辑弹窗 / 删除专辑确认弹窗 =====
+        var aeMask = document.getElementById('stkAlbumEditMask');
+        if (aeMask) {
+            var aeClose = document.getElementById('stkAlbumEditClose');
+            var aeCancel = document.getElementById('stkAlbumEditCancel');
+            var aeSave = document.getElementById('stkAlbumEditSave');
+            var aeDel = document.getElementById('stkAlbumDeleteBtn');
+            var aeCoverInput = document.getElementById('stkAlbumCoverInput');
+            var aeC0 = document.getElementById('stkAlbumColor0');
+            var aeC1 = document.getElementById('stkAlbumColor1');
+            if (aeClose) aeClose.addEventListener('click', hideAlbumEditor);
+            if (aeCancel) aeCancel.addEventListener('click', hideAlbumEditor);
+            if (aeSave) aeSave.addEventListener('click', saveAlbumEditor);
+            if (aeDel) aeDel.addEventListener('click', requestAlbumDelete);
+            if (aeCoverInput) {
+                aeCoverInput.addEventListener('change', function () {
+                    handleAlbumCoverSelect(aeCoverInput.files && aeCoverInput.files[0]);
+                    aeCoverInput.value = '';
+                });
+            }
+            if (aeC0) aeC0.addEventListener('input', updateAlbumColorPreview);
+            if (aeC1) aeC1.addEventListener('input', updateAlbumColorPreview);
+            aeMask.addEventListener('click', function (e) { if (e.target === aeMask) hideAlbumEditor(); });
+        }
+        var adMask = document.getElementById('stkAlbumDelMask');
+        if (adMask) {
+            var adOk = document.getElementById('stkAlbumDelOk');
+            var adCancel = document.getElementById('stkAlbumDelCancel');
+            if (adOk) adOk.addEventListener('click', confirmAlbumDelete);
+            if (adCancel) adCancel.addEventListener('click', hideAlbumDeleteConfirm);
+            adMask.addEventListener('click', function (e) { if (e.target === adMask) hideAlbumDeleteConfirm(); });
+        }
+
+        // ===== 自定义专辑：导入本地歌曲 / 选择已有歌曲 =====
+        if (ui.albumImportBtn && ui.albumImportInput) {
+            ui.albumImportBtn.addEventListener('click', function () { ui.albumImportInput.click(); });
+            ui.albumImportInput.addEventListener('change', function () {
+                var albumId = state.selectedAlbumId;
+                importAudioFilesToAlbum(ui.albumImportInput.files, albumId);
+                ui.albumImportInput.value = '';
+            });
+        }
+        if (ui.albumPickBtn) {
+            ui.albumPickBtn.addEventListener('click', openAlbumPickModal);
+        }
+        var apMask = document.getElementById('stkAlbumPickMask');
+        if (apMask) {
+            var apClose = document.getElementById('stkAlbumPickClose');
+            var apCancel = document.getElementById('stkAlbumPickCancel');
+            var apOk = document.getElementById('stkAlbumPickOk');
+            if (apClose) apClose.addEventListener('click', hideAlbumPickModal);
+            if (apCancel) apCancel.addEventListener('click', hideAlbumPickModal);
+            if (apOk) apOk.addEventListener('click', confirmAlbumPick);
+            apMask.addEventListener('click', function (e) { if (e.target === apMask) hideAlbumPickModal(); });
+        }
 
         // ===== 右侧设置面板：自定义背景（选择后立即生效并保存） =====
         ui.bgFileInput.addEventListener('change', function () {
@@ -5474,6 +6566,8 @@
 
         ui.player.classList.add('settings-mode');
         ui.main.classList.add('settings-mode');
+        // 设置面板位于右侧内容区：临时退出“侧边栏完整展开”，保证设置界面可见（状态保留，退出设置后恢复）
+        ui.player.classList.remove('sidebar-expanded');
         ui.sidebarTitle.textContent = '播放器设置';
         ui.trackCount.textContent = '选择条目进行调整';
         updateLayoutEntryLock();
@@ -5505,6 +6599,9 @@
                 }
             }
         }
+        // 恢复“侧边栏完整展开”状态（若进入设置前处于展开）
+        applySidebarExpanded();
+        setTimeout(scheduleTitleMarquee, 60);
     }
 
     // 选择要调整的设置条目，右侧内容区显示对应功能面板
@@ -5907,6 +7004,7 @@
         loadPlaylists();      // 先加载播放列表（state.tracks 指向活动列表），再恢复设置
         loadSettings();
         loadBackgrounds();
+        loadCustomAlbums();   // 恢复自定义专辑与代码专辑的编辑覆盖
 
         container.innerHTML = buildPlayerHTML();
         cacheElements();
@@ -5935,6 +7033,10 @@
         applyLayout();
         applyComponentsVisibility();
         applySidebarCollapse();
+        // 侧边栏被收起时不应同时处于“完整展开”状态
+        if (state.sidebarCollapsed) state.sidebarExpanded = false;
+        applySidebarExpanded();   // 恢复侧边栏完整展开状态与网格列数
+        applyTrackGridCols();
         applyPlayStyle();   // 恢复持久化的播放样式（律动可视化）
 
         // 恢复上次播放的曲目（不自动播放，等待用户点击；导入曲目等待 IndexedDB 恢复音源）
@@ -5969,6 +7071,8 @@
         }
 
         initialized = true;
+        // 初次渲染后延迟测量一次，确保过长曲目名称自动滚动（此时元素已完成布局）
+        setTimeout(scheduleTitleMarquee, 120);
     }
 
     // 对外暴露

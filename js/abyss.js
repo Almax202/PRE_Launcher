@@ -443,15 +443,20 @@ function hardshipById(id) { return HARDSHIPS.find(h => h.id === id) || null; }
 function hardshipMods() {
   const m = { enemyHp: 0, enemyAtk: 0, enemyDef: 0 };
   if (!R || !Array.isArray(R.hardships)) return m;
+  // 挑战「苦难倍增」：所有敌方苦难翻倍（含事件中给予的负面效果），并移除上限
+  const double = currentChallenge() && currentChallenge().id === 'suffering_doubled';
+  const mul = double ? 2 : 1;
   R.hardships.forEach(id => {
     const h = hardshipById(id);
     if (!h || !h.mods) return;
-    for (const k in h.mods) m[k] = (m[k] || 0) + h.mods[k];
+    for (const k in h.mods) m[k] = (m[k] || 0) + h.mods[k] * mul;
   });
-  // 苦难可跨层累积，但总增益设上限，避免长局敌人被无限放大
-  m.enemyHp = Math.min(0.8, m.enemyHp);
-  m.enemyAtk = Math.min(0.8, m.enemyAtk);
-  m.enemyDef = Math.min(0.8, m.enemyDef);
+  // 常规模式：苦难可跨层累积，但总增益设上限，避免长局敌人被无限放大
+  if (!double) {
+    m.enemyHp = Math.min(0.8, m.enemyHp);
+    m.enemyAtk = Math.min(0.8, m.enemyAtk);
+    m.enemyDef = Math.min(0.8, m.enemyDef);
+  }
   return m;
 }
 function addHardship(id) {
@@ -499,12 +504,18 @@ function pctSigned(v) {
 }
 function enemyModTagsHtml() {
   const hm = hardshipMods(), tm = treatyMods();
+  const ch = currentChallenge();
+  const cem = challengeEnemyMods();
   const tags = [];
   if (hm.enemyHp || hm.enemyAtk || hm.enemyDef) {
-    tags.push(`<span class="mod-tag hard">☠ 苦难 · 生命 ${pctSigned(hm.enemyHp)} · 攻击 ${pctSigned(hm.enemyAtk)} · 防御 ${pctSigned(hm.enemyDef)}</span>`);
+    const doubled = ch && ch.id === 'suffering_doubled';
+    tags.push(`<span class="mod-tag hard">☠ 苦难 · 生命 ${pctSigned(hm.enemyHp)} · 攻击 ${pctSigned(hm.enemyAtk)} · 防御 ${pctSigned(hm.enemyDef)}${doubled ? '（翻倍·无上限）' : ''}</span>`);
   }
   if (tm.enemyHp || tm.enemyAtk || tm.enemyDef) {
     tags.push(`<span class="mod-tag treaty">📜 条约 · 生命 ${pctSigned(tm.enemyHp)} · 攻击 ${pctSigned(tm.enemyAtk)} · 防御 ${pctSigned(tm.enemyDef)}</span>`);
+  }
+  if (cem.enemyHp || cem.enemyAtk || cem.enemyDef) {
+    tags.push(`<span class="mod-tag ch">🌊 异变 · 敌方 生命 ${pctSigned(cem.enemyHp)} · 攻击 ${pctSigned(cem.enemyAtk)} · 防御 ${pctSigned(cem.enemyDef)}</span>`);
   }
   if (R && R.unease) {
     const active = B && B.kind === R.unease.kind;
@@ -514,14 +525,23 @@ function enemyModTagsHtml() {
 }
 function playerModTagsHtml() {
   const tm = treatyMods();
+  const cm = challengePlayerMods();
   const parts = [];
   if (tm.playerAtk) parts.push(`攻击 ${pctSigned(tm.playerAtk)}`);
   if (tm.playerHp) parts.push(`生命 ${pctSigned(tm.playerHp)}`);
   if (tm.playerDef) parts.push(`防御 ${pctSigned(tm.playerDef)}`);
   if (tm.playerCrit) parts.push(`暴击 ${(tm.playerCrit > 0 ? '+' : '') + Math.round(tm.playerCrit)}%`);
   if (tm.playerCritDmg) parts.push(`暴伤 ${pctSigned(tm.playerCritDmg)}`);
-  if (!parts.length) return '';
-  return `<span class="mod-tag treaty">📜 条约 · 我方 ${parts.join(' · ')}</span>`;
+  const chParts = [];
+  if (cm.playerAtk) chParts.push(`攻击 ${pctSigned(cm.playerAtk)}`);
+  if (cm.playerHp) chParts.push(`生命 ${pctSigned(cm.playerHp)}`);
+  if (cm.playerDef) chParts.push(`防御 ${pctSigned(cm.playerDef)}`);
+  if (cm.playerCrit) chParts.push(`暴击 ${Math.round(cm.playerCrit)}%`);
+  if (cm.playerCritDmg) chParts.push(`暴伤 ${pctSigned(cm.playerCritDmg)}`);
+  let html = '';
+  if (parts.length) html += `<span class="mod-tag treaty">📜 条约 · 我方 ${parts.join(' · ')}</span>`;
+  if (chParts.length) html += `<span class="mod-tag ch">🌊 异变 · 我方 ${chParts.join(' · ')}</span>`;
+  return html;
 }
 
 /* ---------------- 事件 ---------------- */
@@ -1335,37 +1355,77 @@ function tierUnlocked(tier) {
 }
 
 /* ---------------- 周期挑战 ---------------- */
-// 轮换时更新周期 id 与挑战列表；新周期会自动获得一套全新的奖励领取记录。
+// 多周期并存：最新一期为「本期」，发放通行证经验；往期仍可正常进入与通关，但结算不再发放通行证经验。
+// 玩家可在周期挑战框内通过「切换周期」菜单选择查看/挑战任意一期。
 const CHALLENGE_NG = STACK_UNLOCK_NG;
 const CHALLENGE_PASS_XP = 10;
-const CHALLENGE_CYCLE = {
-  id: 'cycle_1', name: '第一期', rotation: '不定期轮换',
-  startsAt: null, endsAt: null,
-};
-const CHALLENGES = [
+const CHALLENGE_CYCLES = [
   {
-    id: 'vital_lock', n: '命铠试炼', i: '🛡️', reward: CHALLENGE_PASS_XP,
-    short: '生命上限固定 200 · 防御固定 50',
-    desc: '以轮回难度 X 为基础，在生命值上限固定为 200、防御力固定为 50 的情况下通过第十层。攻击力、暴击率和暴伤等无限制。',
-    note: '生命值与防御力不可通过购买物品或其他手段提升；「深渊统治者」与魂尘强化中仅对应的生命、防御增益失效，其他增益不受影响。',
-    fixed: { maxHp: 200, def: 50 }, restrictedBoons: ['hp', 'def'],
+    id: 'cycle_1', name: '第一期', rotation: '不定期轮换',
+    desc: '初临轮换：固定属性的十层试炼。',
+    challenges: [
+      {
+        id: 'vital_lock', n: '命铠试炼', i: '🛡️', reward: CHALLENGE_PASS_XP,
+        short: '生命上限固定 200 · 防御固定 50',
+        desc: '以轮回难度 X 为基础，在生命值上限固定为 200、防御力固定为 50 的情况下通过第十层。攻击力、暴击率和暴伤等无限制。',
+        note: '生命值与防御力不可通过购买物品或其他手段提升；「深渊统治者」与魂尘强化中仅对应的生命、防御增益失效，其他增益不受影响。',
+        fixed: { maxHp: 200, def: 50 }, restrictedBoons: ['hp', 'def'],
+      },
+      {
+        id: 'blade_lock', n: '锋刃封印', i: '⚔️', reward: CHALLENGE_PASS_XP,
+        short: '攻击固定 300 · 暴击率固定 50%',
+        desc: '以轮回难度 X 为基础，在攻击力固定为 300、暴击率固定为 50% 的情况下通过第十层。生命值、防御力和暴伤等无限制。',
+        note: '攻击力与暴击率不可通过购买物品或其他手段提升；「深渊统治者」与魂尘强化中仅对应的攻击、暴击增益失效，其他增益不受影响。',
+        fixed: { atk: 300, crit: 50 }, restrictedBoons: ['atk', 'crit'],
+      },
+      {
+        id: 'inflation', n: '通胀深渊', i: '💰', reward: CHALLENGE_PASS_XP,
+        short: '金币获取加成固定 20% · 物价逐层 ×1',
+        desc: '以轮回难度 X 为基础，常规金币获取加成固定至 20%，并且每一层深渊商店中所有物品的售价逐层加倍（第 1 层 ×1、第 2 层 ×2，以此类推），通过第十层。',
+        note: '金币获取加成不可通过购买物品或其他手段提升；魂尘强化的金币获取增益失效，其余「深渊统治者」与魂尘强化增益不受影响。',
+        fixed: { goldFind: 20 }, restrictedBoons: [],
+      },
+    ],
   },
   {
-    id: 'blade_lock', n: '锋刃封印', i: '⚔️', reward: CHALLENGE_PASS_XP,
-    short: '攻击固定 300 · 暴击率固定 50%',
-    desc: '以轮回难度 X 为基础，在攻击力固定为 300、暴击率固定为 50% 的情况下通过第十层。生命值、防御力和暴伤等无限制。',
-    note: '攻击力与暴击率不可通过购买物品或其他手段提升；「深渊统治者」与魂尘强化中仅对应的攻击、暴击增益失效，其他增益不受影响。',
-    fixed: { atk: 300, crit: 50 }, restrictedBoons: ['atk', 'crit'],
-  },
-  {
-    id: 'inflation', n: '通胀深渊', i: '💰', reward: CHALLENGE_PASS_XP,
-    short: '金币获取加成固定 20% · 物价逐层 ×1',
-    desc: '以轮回难度 X 为基础，常规金币获取加成固定至 20%，并且每一层深渊商店中所有物品的售价逐层加倍（第 1 层 ×1、第 2 层 ×2，以此类推），通过第十层。',
-    note: '金币获取加成不可通过购买物品或其他手段提升；魂尘强化的金币获取增益失效，其余「深渊统治者」与魂尘强化增益不受影响。',
-    fixed: { goldFind: 20 }, restrictedBoons: [],
+    id: 'cycle_2', name: '第二期', rotation: '不定期轮换',
+    desc: '叠潮轮换：效果可无限叠加的十层异变试炼。',
+    challenges: [
+      {
+        id: 'suffering_doubled', n: '苦难倍增', i: '☠️', reward: CHALLENGE_PASS_XP,
+        short: '敌方苦难效果翻倍 · 无上限',
+        desc: '以轮回难度 X 为基础并通过第 10 层。在本挑战中，所有的敌方苦难效果将会翻倍（包括部分事件中给予的负面效果），苦难效果不再受到最大上限限制。',
+        note: '每一条苦难对敌人生命/攻击/防御的增益均翻倍计算；原有的单项 +80% 上限被移除，叠得越高敌人越强，请谨慎选择馈赠。',
+        restrictedBoons: [],
+      },
+      {
+        id: 'cascade_misfortune', n: '灾厄叠潮', i: '🌊', reward: CHALLENGE_PASS_XP,
+        short: '节点叠加：敌我异变逐层累积',
+        desc: '以轮回难度 X 为基础并通过第 10 层。在本挑战中，每通过一次事件节点和精英战斗节点后都会随机获得一个我方负面效果和一个敌方增强效果，通过每层的 BOSS 节点后将会随机获得两个敌方增强效果。（所有的负面效果/增强效果可叠加，并且无上限限制）',
+        note: '叠加效果会随层数持续累积，虽无硬上限但后续收益会逐渐衰减，以避免后期完全无法对抗；请在商店与馈赠中尽量补强。',
+        restrictedBoons: [],
+      },
+      {
+        id: 'cooldown_shop', n: '迟滞盛市', i: '⏳', reward: CHALLENGE_PASS_XP,
+        short: '技能冷却 +2 · 商店高阶装备平价',
+        desc: '以轮回难度 X 为基础并通过第 10 层。在本挑战中，我方的所有技能冷却回合数全部 +2，在深渊商店中，史诗/传说等级的武器/装备出现概率将被极大提高，并且价格与精良武器/装备一致，但是每次通过每层 BOSS 节点后将会自动获得一个敌方大幅增强效果（该效果增强幅度随机，并且可叠加）。',
+        note: '高阶装备更易获取且价格亲民，但敌人会随首领陨落不断变强；叠加的敌方增强同样带有收益衰减，合理配装仍可通关。',
+        restrictedBoons: [],
+      },
+    ],
   },
 ];
-function challengeById(id) { return CHALLENGES.find(c => c.id === id) || null; }
+// 最新一期 = 本期（发放通行证经验）；往期不发放经验但仍可游玩。
+const CHALLENGE_CYCLE = CHALLENGE_CYCLES[CHALLENGE_CYCLES.length - 1];
+function allChallenges() { return CHALLENGE_CYCLES.reduce((a, c) => a.concat(c.challenges), []); }
+function cycleById(id) { return CHALLENGE_CYCLES.find(c => c.id === id) || null; }
+function cycleChallenges(id) { const c = cycleById(id); return c ? c.challenges : []; }
+function challengeCycleOf(id) {
+  for (const c of CHALLENGE_CYCLES) if (c.challenges.some(ch => ch.id === id)) return c.id;
+  return null;
+}
+function isActiveCycle(id) { return id === CHALLENGE_CYCLE.id; }
+function challengeById(id) { return allChallenges().find(c => c.id === id) || null; }
 function currentChallenge(r = R) { return r && r.challengeId ? challengeById(r.challengeId) : null; }
 function challengesUnlocked() { return (S.meta.ngPlus || 0) >= STACK_UNLOCK_NG; }
 function challengeStatLocked(key) {
@@ -1377,7 +1437,40 @@ function challengeShopPriceMul() {
   return ch && ch.id === 'inflation' ? Math.max(1, R.depth || 1) : 1;
 }
 
+/* 玩家当前选中查看的周期（独立于本期） */
+function selectedCycleId() {
+  const id = S && S.meta ? S.meta.challengeCycle : null;
+  return cycleById(id) ? id : CHALLENGE_CYCLE.id;
+}
+function selectedCycle() { return cycleById(selectedCycleId()) || CHALLENGE_CYCLE; }
+function setSelectedCycle(id) {
+  if (!cycleById(id)) return;
+  S.meta.challengeCycle = id;
+  saveGame();
+  sfx('click');
+  closeCycleMenu();
+  renderHub();
+}
+function toggleCycleMenu(e) {
+  if (e) e.stopPropagation();
+  const m = $('#cycle-menu');
+  if (m) m.classList.toggle('on');
+}
+function closeCycleMenu() {
+  const m = $('#cycle-menu');
+  if (m) m.classList.remove('on');
+}
+// 某挑战当前是否会发放通行证经验（本期 + 赛季中 + 未领取）
+function challengeGivesXp(ch) {
+  if (!ch) return false;
+  if (!isActiveCycle(challengeCycleOf(ch.id))) return false;
+  if (!passWeeklySeasonActive()) return false;
+  if (challengeRewardClaimed(ch.id)) return false;
+  return true;
+}
+
 // 奖励按启动器账号记录，避免切换游戏存档位后重复领取同一周期奖励。
+// 按周期分别记录：往期的领取状态永久保留，新周期自动获得全新的领取记录。
 function challengeClaimStorageKey() {
   let cur = {};
   try { cur = JSON.parse(localStorage.getItem('currentUser') || '{}'); } catch (e) {}
@@ -1386,16 +1479,32 @@ function challengeClaimStorageKey() {
 function challengeClaimData() {
   let data = null;
   try { data = JSON.parse(localStorage.getItem(challengeClaimStorageKey()) || 'null'); } catch (e) {}
-  if (!data || data.cycle !== CHALLENGE_CYCLE.id || !data.claimed || typeof data.claimed !== 'object') {
-    data = { cycle: CHALLENGE_CYCLE.id, claimed: {} };
+  if (!data || typeof data !== 'object') data = {};
+  // 兼容旧存档：旧格式为 { cycle, claimed: { id: ts } }，迁移到按周期分组
+  if (!data.claims || typeof data.claims !== 'object') {
+    const claims = {};
+    if (data.claimed && typeof data.claimed === 'object') {
+      const oldCycle = data.cycle && cycleById(data.cycle) ? data.cycle : CHALLENGE_CYCLE.id;
+      claims[oldCycle] = data.claimed;
+    }
+    data = { claims };
+    try { localStorage.setItem(challengeClaimStorageKey(), JSON.stringify(data)); } catch (e) {}
   }
   return data;
 }
-function challengeRewardClaimed(id) { return !!challengeClaimData().claimed[id]; }
-function markChallengeRewardClaimed(id) {
+function challengeRewardClaimed(id) {
+  const cid = challengeCycleOf(id);
+  if (!cid) return false;
   const data = challengeClaimData();
-  if (data.claimed[id]) return false;
-  data.claimed[id] = Date.now();
+  return !!(data.claims[cid] && data.claims[cid][id]);
+}
+function markChallengeRewardClaimed(id) {
+  const cid = challengeCycleOf(id);
+  if (!cid) return false;
+  const data = challengeClaimData();
+  if (!data.claims[cid]) data.claims[cid] = {};
+  if (data.claims[cid][id]) return false;
+  data.claims[cid][id] = Date.now();
   try { localStorage.setItem(challengeClaimStorageKey(), JSON.stringify(data)); return true; }
   catch (e) { return false; }
 }
@@ -1799,6 +1908,105 @@ function equipTotals() {
   return t;
 }
 
+/* ---------------- 周期挑战 · 叠加效果系统（第二期） ---------------- */
+// 每期挑战中随机/自动获得的敌我叠加效果，记录在 R.chEffects 中，跨节点累积。
+// 为避免叠加到后期无解，读取时对每一类属性做软上限衰减（无硬上限，但收益递减）。
+const CH_EFFECT_CAPS = {
+  enemy:  { enemyHp: 1.0, enemyAtk: 0.8, enemyDef: 1.0 },
+  player: { playerAtk: -0.45, playerDef: -0.4, playerHp: -0.35, playerCrit: -45, playerCritDmg: -0.45 },
+};
+// 随机池：灾厄叠潮（小幅度，事件/精英/首领）与迟滞盛市首领（大幅度）
+const CH_ENEMY_BUFF_SMALL = [
+  { stat: 'enemyHp',  name: '敌方生命', min: 0.04, max: 0.08 },
+  { stat: 'enemyAtk', name: '敌方攻击', min: 0.03, max: 0.07 },
+  { stat: 'enemyDef', name: '敌方防御', min: 0.04, max: 0.08 },
+];
+const CH_ENEMY_BUFF_LARGE = [
+  { stat: 'enemyHp',  name: '敌方生命', min: 0.08, max: 0.16 },
+  { stat: 'enemyAtk', name: '敌方攻击', min: 0.06, max: 0.12 },
+  { stat: 'enemyDef', name: '敌方防御', min: 0.08, max: 0.16 },
+];
+const CH_PLAYER_DEBUFF = [
+  { stat: 'playerAtk',     name: '我方攻击',   min: -0.06, max: -0.03 },
+  { stat: 'playerDef',     name: '我方防御',   min: -0.06, max: -0.03 },
+  { stat: 'playerHp',      name: '我方生命',   min: -0.06, max: -0.03 },
+  { stat: 'playerCrit',    name: '我方暴击率', min: -7, max: -3 },
+  { stat: 'playerCritDmg', name: '我方暴伤',   min: -0.06, max: -0.03 },
+];
+const CH_EFFECT_LABEL = {
+  enemyHp: '敌方生命', enemyAtk: '敌方攻击', enemyDef: '敌方防御',
+  playerAtk: '我方攻击', playerDef: '我方防御', playerHp: '我方生命',
+  playerCrit: '我方暴击率', playerCritDmg: '我方暴伤',
+};
+// 软上限衰减：raw 与 cap 同号，结果单调逼近 cap 但永不超过，避免后期无解
+function softCap(raw, cap) {
+  if (!cap) return 0;
+  return cap * (1 - Math.exp(-(raw / cap)));
+}
+function challengeEffects() { return (R && Array.isArray(R.chEffects)) ? R.chEffects : []; }
+function challengeRawMods(side) {
+  const m = {};
+  challengeEffects().forEach(e => {
+    if (e.side !== side) return;
+    m[e.stat] = (m[e.stat] || 0) + e.value;
+  });
+  return m;
+}
+function challengeEnemyMods() {
+  const raw = challengeRawMods('enemy');
+  const caps = CH_EFFECT_CAPS.enemy;
+  const out = { enemyHp: 0, enemyAtk: 0, enemyDef: 0 };
+  for (const k in caps) if (raw[k]) out[k] = softCap(raw[k], caps[k]);
+  return out;
+}
+function challengePlayerMods() {
+  const raw = challengeRawMods('player');
+  const caps = CH_EFFECT_CAPS.player;
+  const out = { playerAtk: 0, playerDef: 0, playerHp: 0, playerCrit: 0, playerCritDmg: 0 };
+  for (const k in caps) if (raw[k]) out[k] = softCap(raw[k], caps[k]);
+  return out;
+}
+function pushChallengeEffect(side, stat, value, name) {
+  if (!R) return;
+  if (!Array.isArray(R.chEffects)) R.chEffects = [];
+  R.chEffects.push({ side, stat, value, name: name || CH_EFFECT_LABEL[stat] || stat, at: R.depth || 1 });
+}
+function rollChallengeEnemyBuff(large) {
+  const p = pick(large ? CH_ENEMY_BUFF_LARGE : CH_ENEMY_BUFF_SMALL);
+  const v = Math.round(rnd(p.min, p.max) * 1000) / 1000;
+  pushChallengeEffect('enemy', p.stat, v, p.name);
+  return { stat: p.stat, value: v, name: p.name };
+}
+function rollChallengePlayerDebuff() {
+  const p = pick(CH_PLAYER_DEBUFF);
+  const v = p.stat === 'playerCrit' ? Math.round(rnd(p.min, p.max)) : Math.round(rnd(p.min, p.max) * 1000) / 1000;
+  pushChallengeEffect('player', p.stat, v, p.name);
+  return { stat: p.stat, value: v, name: p.name };
+}
+// 节点通过后的叠加效果派发（灾厄叠潮 / 迟滞盛市）
+function applyChallengeNodeEffects(nodeType) {
+  const ch = currentChallenge();
+  if (!ch) return [];
+  const gained = [];
+  if (ch.id === 'cascade_misfortune') {
+    if (nodeType === 'event' || nodeType === 'elite') {
+      gained.push(rollChallengePlayerDebuff());
+      gained.push(rollChallengeEnemyBuff(false));
+    } else if (nodeType === 'boss') {
+      gained.push(rollChallengeEnemyBuff(false));
+      gained.push(rollChallengeEnemyBuff(false));
+    }
+  } else if (ch.id === 'cooldown_shop') {
+    if (nodeType === 'boss') gained.push(rollChallengeEnemyBuff(true));
+  }
+  return gained;
+}
+function challengeEffectToast(gained) {
+  if (!gained || !gained.length) return;
+  const fmtV = e => (e.stat === 'playerCrit' ? (e.value > 0 ? '+' : '') + e.value + '%' : pctSigned(e.value));
+  toast('异变降临：' + gained.map(e => `${e.name} ${fmtV(e)}`).join(' · '), '🌊', 'warning');
+}
+
 function effStats() {
   const u = S.meta.upgrades, eq = equipTotals();
   const bonusHp = R ? R.bonusHp : 0, bonusAtk = R ? R.bonusAtk : 0;
@@ -1806,11 +2014,12 @@ function effStats() {
   const dv = (R && R.dev) ? R.dev : null;
   const rb = rulerBuff();
   const tm = treatyMods();
-  // 条约攻击减益最多叠加到 -65%，避免后期攻击力被压成 1 而完全无法战斗
-  const atkMul = (rb ? (1 + rb.atkPct) : 1) * Math.max(0.35, 1 + tm.playerAtk);
-  const defMul = (rb ? (1 + rb.defPct) : 1) * (1 + tm.playerDef);
-  const hpMul = 1 + tm.playerHp;
-  const critAdd = (rb ? rb.critAdd : 0) + tm.playerCrit;
+  const cm = challengePlayerMods();
+  // 条约/挑战减益设置下限，避免后期被压成 1 而完全无法战斗
+  const atkMul = (rb ? (1 + rb.atkPct) : 1) * Math.max(0.35, 1 + tm.playerAtk + cm.playerAtk);
+  const defMul = (rb ? (1 + rb.defPct) : 1) * Math.max(0.35, 1 + tm.playerDef + cm.playerDef);
+  const hpMul = Math.max(0.4, 1 + tm.playerHp + cm.playerHp);
+  const critAdd = (rb ? rb.critAdd : 0) + tm.playerCrit + cm.playerCrit;
   const hasHp = dv && dv.hp != null, hasAtk = dv && dv.atk != null;
   const hasDef = dv && dv.def != null, hasCrit = dv && dv.crit != null;
   const stats = {
@@ -1818,7 +2027,7 @@ function effStats() {
     atk: Math.max(1, (hasAtk ? dv.atk : (14 + u.atk * 1.5 + eq.atk + bonusAtk)) * atkMul),
     def: Math.max(0, (hasDef ? dv.def : (3 + u.def * 1 + eq.def + bonusDef)) * defMul),
     crit: clamp((hasCrit ? dv.crit : (5 + u.crit * 3 + eq.crit + bonusCrit)) + critAdd, 0, 100),
-    critDmg: Math.max(100, 150 + eq.critDmg + 150 * tm.playerCritDmg),
+    critDmg: Math.max(100, 150 + eq.critDmg + 150 * (tm.playerCritDmg + cm.playerCritDmg)),
     lifesteal: eq.lifesteal,
     goldFind: u.gold * 5 + eq.gold,
   };
@@ -2201,6 +2410,9 @@ function endRound() {
 }
 
 /* ---------------- 技能 ---------------- */
+// 挑战「迟滞盛市」：所有技能冷却回合数 +2（仅在该挑战进行中生效）
+function skillCdBonus() { return currentChallenge() && currentChallenge().id === 'cooldown_shop' ? 2 : 0; }
+function skillCdOf(id) { const sk = SKILLS[id]; return sk ? sk.cd + skillCdBonus() : 0; }
 function skillReady(id) { return !B.cds[id]; }
 
 function useSkill(id) {
@@ -2208,7 +2420,7 @@ function useSkill(id) {
   if (!skillReady(id)) return;
   const sk = SKILLS[id];
   S.stats.skillUses++;
-  B.cds[id] = sk.cd;
+  B.cds[id] = skillCdOf(id);
   sfx('click');
   logMsg(`你施放了【${sk.n}】。`, 'player');
   sk.cast();
@@ -2640,26 +2852,51 @@ function renderHub() {
   }
 
   if (hubTab === 'challenge') {
-    const claimedCount = CHALLENGES.filter(c => challengeRewardClaimed(c.id)).length;
+    const sel = selectedCycle();
+    const selId = selectedCycleId();
+    const selActive = isActiveCycle(selId);
+    const chals = cycleChallenges(selId);
+    const claimedCount = chals.filter(c => challengeRewardClaimed(c.id)).length;
     const boonReady = allUpgradesMaxed();
     const season = passWeeklySeasonState();
     const seasonActive = season.active;
-    const cards = CHALLENGES.map((c, idx) => {
+    // 多级菜单：周期 → 该周期下的挑战列表；点击周期即切换查看/挑战
+    const cycleMenu = CHALLENGE_CYCLES.slice().reverse().map(c => {
+      const active = isActiveCycle(c.id);
+      const isSel = selectedCycleId() === c.id;
+      const claimed = c.challenges.filter(x => challengeRewardClaimed(x.id)).length;
+      const chalChips = c.challenges.map(x =>
+        `<span class="cycle-chal ${challengeRewardClaimed(x.id) ? 'done' : ''}">${x.i} ${x.n}</span>`
+      ).join('');
+      return `<div class="cycle-item ${isSel ? 'sel' : ''}" onclick="setSelectedCycle('${c.id}')">
+        <div class="cycle-item-head">
+          <span>${active ? '⭐' : '📜'} ${c.name}</span>
+          <span class="pill ${active ? 'tag-gold' : 'tag-rose'}">${active ? '本期 · 发放经验' : '往期 · 不发放经验'}</span>
+        </div>
+        <div class="cycle-sub small dim">${c.desc || ''} · 奖励已领 ${claimed}/${c.challenges.length}</div>
+        <div class="cycle-chals">${chalChips}</div>
+      </div>`;
+    }).join('');
+    const cards = chals.map((c, idx) => {
       const claimed = challengeRewardClaimed(c.id);
       const active = !!(S.runSave && S.runSave.challengeId === c.id);
       const pending = !!(S.pendingSettlement && S.pendingSettlement.challengeId === c.id);
       const action = pending ? 'showSettlementModal(S.pendingSettlement)' : active ? 'continueRun()' : `startChallenge('${c.id}')`;
       const actionText = pending ? '查看挑战结算' : active ? '继续挑战' : claimed ? '再次挑战' : '开始挑战';
       const rewardPill = claimed
-        ? '<span class="pill tag-jade">✓ 本期奖励已领取</span>'
-        : seasonActive
-          ? `<span class="pill tag-gold">🎫 +${c.reward} 经验</span>`
-          : '<span class="pill">📅 休赛期 · 暂不发放经验</span>';
+        ? '<span class="pill tag-jade">✓ 已领取</span>'
+        : !selActive
+          ? '<span class="pill tag-rose">📜 往期 · 不发放经验</span>'
+          : seasonActive
+            ? `<span class="pill tag-gold">🎫 +${c.reward} 经验</span>`
+            : '<span class="pill">📅 休赛期 · 暂不发放经验</span>';
       const footText = claimed
-        ? '可无限重复游玩，本期不再重复获得通行证经验'
-        : seasonActive
-          ? `首次通关并在结算时领取：通行证经验 +${c.reward}（${c.reward / 10} 级）`
-          : '休赛期仍可正常挑战，但不发放通行证经验；新赛季开启后自动恢复';
+        ? '可无限重复游玩，不再重复获得通行证经验'
+        : !selActive
+          ? '往期挑战：仍可正常进入与通关，但结算不再发放通行证经验'
+          : seasonActive
+            ? `首次通关并在结算时领取：通行证经验 +${c.reward}（${c.reward / 10} 级）`
+            : '休赛期仍可正常挑战，但不发放通行证经验；新赛季开启后自动恢复';
       return `<div class="card challenge-card ${claimed ? 'claimed' : ''}">
         <div class="challenge-card-head">
           <div class="challenge-icon">${c.i}</div>
@@ -2673,23 +2910,29 @@ function renderHub() {
         <div class="challenge-desc">${c.desc}</div>
         <div class="challenge-note">${c.note}</div>
         <div class="challenge-card-foot">
-          <div class="small ${claimed || !seasonActive ? 'dim' : ''}">${footText}</div>
+          <div class="small ${claimed || !selActive || !seasonActive ? 'dim' : ''}">${footText}</div>
           <button class="btn ${claimed ? 'btn-ghost' : 'btn-arcane'}" onclick="${action}">${actionText} →</button>
         </div>
       </div>`;
     }).join('');
     content = `<div class="card challenge-hero">
-      <div class="card-h"><span>🏆</span><div><div class="card-t">周期挑战</div><div class="card-sub">PERIODIC CHALLENGES · ${CHALLENGE_CYCLE.name}</div></div>
-        <div style="margin-left:auto" class="pill tag-rose">${claimedCount} / ${CHALLENGES.length} 奖励已领取</div>
+      <div class="card-h"><span>🏆</span><div><div class="card-t">周期挑战</div><div class="card-sub">PERIODIC CHALLENGES · ${sel.name}${selActive ? '' : ' · 往期'}</div></div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+          <span class="pill tag-rose">${claimedCount} / ${chals.length} 奖励已领取</span>
+          <div class="cycle-set-wrap" style="position:relative">
+            <button class="btn btn-ghost" onclick="toggleCycleMenu(event)">🔁 切换周期 ▾</button>
+            <div id="cycle-menu" class="cycle-menu">${cycleMenu}</div>
+          </div>
+        </div>
       </div>
       <div class="challenge-cycle-row">
         <span class="pill tag-gold">🔄 ${ngInfo(CHALLENGE_NG).name} 基础</span>
         <span class="pill">⛏️ 固定 10 层</span>
-        <span class="pill">📅 ${CHALLENGE_CYCLE.rotation}</span>
-        <span class="pill ${seasonActive ? 'tag-jade' : 'tag-rose'}">${seasonActive ? '🎫 通行证经验发放中' : '📅 休赛期 · 不发放经验'}</span>
+        <span class="pill">📅 ${sel.rotation}</span>
+        <span class="pill ${selActive ? (seasonActive ? 'tag-jade' : 'tag-rose') : 'tag-rose'}">${selActive ? (seasonActive ? '🎫 通行证经验发放中' : '📅 休赛期 · 不发放经验') : '📜 往期 · 不发放经验'}</span>
       </div>
       <div class="small dim" style="line-height:1.9;margin-top:12px">
-        每项挑战首次通过并领取结算奖励时获得 <b style="color:#8fc4ff">10 点通行证经验（1 级）</b>，每项每周期仅可领取一次；领取后仍可无限重复游玩。后续周期轮换时，挑战内容与领取状态将一并更新。
+        本期（最新周期）每项挑战首次通过并领取结算奖励时获得 <b style="color:#8fc4ff">10 点通行证经验（1 级）</b>，每项每周期仅可领取一次；领取后仍可无限重复游玩。<b>每当新一期周期挑战更新后，上一周期的所有挑战将不再给予通行证经验值，但仍可正常进入挑战并通关</b>，只是结算后不提供通行证经验值。可点击右上角「切换周期」在各期之间切换查看与挑战。
         ${seasonActive ? '' : '<br><b style="color:#ff9aa8">通行证当前处于休赛期：挑战仍可正常游玩，但不会发放任何通行证经验；待新赛季开启后该限制自动解除并恢复发放。</b>'}
       </div>
       <div class="challenge-boon-tip ${boonReady ? 'ready' : ''}">
@@ -2847,7 +3090,7 @@ function renderHub() {
               <div class="cx-emoji" style="border-color:${RARITY[rar].color}">${sk.i}</div>
               <div>
                 <div class="cx-n">${sk.n}</div>
-                <div class="small dim">冷却 ${sk.cd} 回合</div>
+                <div class="small dim">冷却 ${sk.cd + skillCdBonus()} 回合</div>
               </div>
             </div>
             <div class="cx-l">${sk.d}</div>
@@ -3479,7 +3722,7 @@ function openSkillEntry(key) {
               <div style="font-family:var(--serif);font-size:17px;letter-spacing:2px;color:#ffe3bb">${sk.n}</div>
               <div class="small dim" style="margin-top:5px">
                 <span class="pill" style="border-color:${rar.color};color:${rar.color}">${rar.n}</span>
-                　冷却 ${sk.cd} 回合
+                　冷却 ${sk.cd + skillCdBonus()} 回合
               </div>
             </div>
           </div>
@@ -3490,7 +3733,7 @@ function openSkillEntry(key) {
           <div class="cx-sec" style="margin-top:0">技能信息</div>
           <div class="grid2" style="gap:6px 14px">
             <div class="stat"><span class="stat-k">稀有度</span><span class="stat-v" style="color:${rar.color}">${rar.n}</span></div>
-            <div class="stat"><span class="stat-k">冷却回合</span><span class="stat-v">${sk.cd}</span></div>
+            <div class="stat"><span class="stat-k">冷却回合</span><span class="stat-v">${sk.cd + skillCdBonus()}</span></div>
           </div>
           <div class="small dim" style="margin-top:12px;line-height:1.8">
             技能可在冒险中通过事件、商店或奖励获取。每局最多携带 4 个技能，初始拥有 3 个基础技能。
@@ -3729,7 +3972,7 @@ function preRunBodyHtml(sel) {
     return `<div class="boon-item ${on ? 'sel' : ''}" onclick="toggleBoonSkill('${id}')">
       <div class="boon-head"><span>${sk.i} ${sk.n}</span><span class="cost">✨ ${fmt(price)}</span></div>
       <div class="small dim" style="line-height:1.6">${sk.d}</div>
-      <div class="boon-rar">${BOON_RAR_TEXT[sk.rar] || '普通'} · CD ${sk.cd}</div>
+      <div class="boon-rar">${BOON_RAR_TEXT[sk.rar] || '普通'} · CD ${sk.cd + skillCdBonus()}</div>
     </div>`;
   }).join('');
 
@@ -3944,7 +4187,7 @@ function beginRunNow(difficulty, boon, challengeId) {
     revived: false, usedPotion: false, bossKills: 0, ng: ng, ngAtStart: ng,
     challengeId: ch ? ch.id : null,
     map: null, mapFor: -1, node: null, active: null, done: [],
-    shop: null, shopFor: -1, shopReroll: 0, hardships: [], gift: null, giftNext: null,
+    shop: null, shopFor: -1, shopReroll: 0, hardships: [], gift: null, giftNext: null, chEffects: [],
     skipFloor: false, cursed: false, stackMode: 0,
     stackEnabled: ch ? false : S.meta.stackEnabled !== false,
     treatyIds: [], treatySeen: [], treatyOptions: [], treatySel: [],
@@ -4011,6 +4254,7 @@ function continueRunNow() {
   if (!Array.isArray(R.treatyOptions)) R.treatyOptions = [];
   if (!Array.isArray(R.treatySel)) R.treatySel = [];
   if (!Array.isArray(R.hardships)) R.hardships = [];
+  if (!Array.isArray(R.chEffects)) R.chEffects = [];
   if (R.shopReroll === undefined) R.shopReroll = 0;
   if (R.giftNext === undefined) R.giftNext = null;
   if (R.ng === undefined) R.ng = R.ngAtStart !== undefined ? R.ngAtStart : currentNgSelect();
@@ -4204,6 +4448,13 @@ function playerPanelHtml() {
     ? `<span class="pill tag-rose" title="点击查看已背负的苦难" style="cursor:pointer" onclick="showHardshipTags()">☠ 苦难 ${R.hardships.length}</span>` : '';
   const uneasePill = R.unease
     ? `<span class="pill" title="${R.unease.n}" style="border-color:rgba(170,110,255,.45);color:#d6a7ff">😖 心神不宁</span>` : '';
+  // 第二期挑战：规则指示与叠加效果入口
+  const _ch = currentChallenge();
+  const _chRule = _ch && ['suffering_doubled', 'cascade_misfortune', 'cooldown_shop'].includes(_ch.id);
+  const _chEffCount = challengeEffects().length;
+  const chEffectPill = _chRule
+    ? `<span class="pill" title="点击查看挑战规则与叠加效果" style="cursor:pointer;border-color:rgba(120,200,255,.45);color:#9fd4ff" onclick="showChallengeTags()">🌊 ${_ch.n}${_chEffCount ? ` · ${_chEffCount} 项异变` : ''}</span>`
+    : '';
   return `<div class="card hero-strip">
     <div class="hs-col hs-id">
       <div class="row between" style="margin-bottom:9px">
@@ -4215,7 +4466,7 @@ function playerPanelHtml() {
         <span class="muted">❤ ${Math.round(R.hp)} / ${s.maxHp}</span>
         <span class="muted">🧪 ${R.potions} / ${R.potionCap}</span>
       </div>
-      ${(treatyPill || hardshipPill || uneasePill) ? `<div class="row" style="margin-top:9px;flex-wrap:wrap;gap:6px">${treatyPill}${hardshipPill}${uneasePill}</div>` : ''}
+      ${(treatyPill || hardshipPill || uneasePill || chEffectPill) ? `<div class="row" style="margin-top:9px;flex-wrap:wrap;gap:6px">${treatyPill}${hardshipPill}${uneasePill}${chEffectPill}</div>` : ''}
     </div>
     <div class="hs-col hs-stat">
       <div class="pstat-grid" style="margin-top:0">
@@ -4515,7 +4766,7 @@ function makeGiftReward(kind) {
   const avail = SKILL_POOL.filter(s => !R.skills.includes(s));
   if (avail.length) {
     const sid = pick(avail);
-    return { kind: 'skill', i: SKILLS[sid].i, n: SKILLS[sid].n, d: SKILLS[sid].d + `（冷却 ${SKILLS[sid].cd} 回合）`, sid };
+    return { kind: 'skill', i: SKILLS[sid].i, n: SKILLS[sid].n, d: SKILLS[sid].d + `（冷却 ${SKILLS[sid].cd + skillCdBonus()} 回合）`, sid };
   }
   return makeGiftReward('gold');
 }
@@ -4555,7 +4806,7 @@ function giftHtml() {
       <div><div class="card-t">深渊的馈赠与代偿</div><div class="card-sub">第 ${g.from || (R.depth - 1)} 层已结束 · 免费带走至多 2 件馈赠，但每件馈赠都附带着苦难</div></div>
       <div style="margin-left:auto"><span class="pill tag-rose">已选择 ${sel.length} / 2</span></div>
     </div>
-    <div class="small dim" style="line-height:1.8;margin-bottom:12px">馈赠无需金币，但深渊从不做亏本买卖——选择上方的馈赠，就必须接受其下方的苦难。苦难会永久强化本局后续层数的敌人。</div>
+    <div class="small dim" style="line-height:1.8;margin-bottom:12px">馈赠无需金币，但深渊从不做亏本买卖——选择上方的馈赠，就必须接受其下方的苦难。苦难会永久强化本局后续层数的敌人。${(currentChallenge() && currentChallenge().id === 'suffering_doubled') ? ' <b style="color:#ff8b9a">⚠ 本挑战中所有苦难效果翻倍，且不受上限限制！</b>' : ''}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">${cols}</div>
     <div class="row between" style="margin-top:16px;gap:10px;flex-wrap:wrap">
       <button class="btn btn-ghost" onclick="rejectGift()">拒绝馈赠</button>
@@ -4727,6 +4978,10 @@ function clearRoom() {
       if (R.done.indexOf(node.id) < 0) R.done.push(node.id);
       R.node = node.id;
     }
+    // 第二期挑战：事件节点 / 精英战斗节点通过后，叠加敌我异变效果
+    if (node && (node.type === 'event' || node.type === 'elite')) {
+      challengeEffectToast(applyChallengeNodeEffects(node.type));
+    }
     if (!node || node.type !== 'boss') {
       // 清理单个节点：少量成长与恢复，然后继续在本层地图前进
       const xm = extremeMul();
@@ -4745,6 +5000,8 @@ function clearRoom() {
     const xm = extremeMul();
     R.bonusHp += Math.round(11 * xm); R.bonusAtk += 2.2 * xm; R.bonusDef += 1.2 * xm;
     R.hp = Math.min(effStats().maxHp, R.hp + Math.round(effStats().maxHp * 0.1));
+    // 第二期挑战：首领节点通过后叠加敌方增强效果（灾厄叠潮 ×2 / 迟滞盛市 ×1 大幅）
+    challengeEffectToast(applyChallengeNodeEffects('boss'));
     let step = 1;
     if (R.skipFloor) { step = 2; R.skipFloor = false; }
     R.depth += step;
@@ -4970,12 +5227,52 @@ function showHardshipTags() {
     </div>`;
   }).join('') : '<div class="small dim">本局尚未背负苦难。</div>';
   const hm = hardshipMods();
+  const _double = currentChallenge() && currentChallenge().id === 'suffering_doubled';
   const total = `敌方生命 +${Math.round(hm.enemyHp * 100)}% · 攻击 +${Math.round(hm.enemyAtk * 100)}% · 防御 +${Math.round(hm.enemyDef * 100)}%`;
   modal({
     title: '☠ 已背负的苦难', sub: `HARDSHIPS · ${ids.length} 项`,
     size: 'wide',
     body: `<div class="col" style="gap:8px">${rows}</div>
-      <div class="small dim" style="margin-top:10px;line-height:1.8">当前苦难总增益：${total}（每项上限 +80%）。</div>`,
+      <div class="small dim" style="margin-top:10px;line-height:1.8">当前苦难总增益：${total}（${_double ? '挑战中已翻倍且无上限' : '每项上限 +80%'}）。</div>`,
+    buttons: [{ label: '关闭', cls: 'btn-primary' }],
+  });
+}
+
+function showChallengeTags() {
+  if (!R) return;
+  const ch = currentChallenge();
+  const eff = challengeEffects();
+  const cem = challengeEnemyMods();
+  const cm = challengePlayerMods();
+  const rows = eff.length ? eff.map(e => {
+    const isEnemy = e.side === 'enemy';
+    const v = e.stat === 'playerCrit' ? (e.value > 0 ? '+' : '') + e.value + '%' : pctSigned(e.value);
+    return `<div class="cx" style="padding:9px 12px">
+      <div class="row between">
+        <div style="font-weight:700;color:${isEnemy ? '#ffb4a8' : '#ffd9a8'}">${isEnemy ? '👹 敌方增强' : '🩸 我方负面'} · ${e.name}</div>
+        <span class="pill ${isEnemy ? 'tag-rose' : ''}" style="${isEnemy ? '' : 'border-color:rgba(255,200,120,.4);color:#ffc97a'}">${v}</span>
+      </div>
+      <div class="small dim" style="margin-top:4px">于第 ${e.at || 1} 层获得</div>
+    </div>`;
+  }).join('') : '<div class="small dim">本局暂无挑战叠加效果。</div>';
+  const summary = [];
+  if (cem.enemyHp || cem.enemyAtk || cem.enemyDef) {
+    summary.push(`<b style="color:#ffb4a8">敌方</b> 生命 ${pctSigned(cem.enemyHp)} · 攻击 ${pctSigned(cem.enemyAtk)} · 防御 ${pctSigned(cem.enemyDef)}`);
+  }
+  const p = [];
+  if (cm.playerAtk) p.push('攻击 ' + pctSigned(cm.playerAtk));
+  if (cm.playerDef) p.push('防御 ' + pctSigned(cm.playerDef));
+  if (cm.playerHp) p.push('生命 ' + pctSigned(cm.playerHp));
+  if (cm.playerCrit) p.push('暴击 ' + Math.round(cm.playerCrit) + '%');
+  if (cm.playerCritDmg) p.push('暴伤 ' + pctSigned(cm.playerCritDmg));
+  if (p.length) summary.push(`<b style="color:#ffd9a8">我方</b> ${p.join(' · ')}`);
+  const ruleNote = ch ? `<div class="small dim" style="line-height:1.8;margin-top:8px"><b style="color:#9fd4ff">${ch.i} ${ch.n}</b>：${ch.short}<br>${ch.note || ''}</div>` : '';
+  modal({
+    title: '🌊 挑战叠加效果', sub: ch ? `CHALLENGE · ${ch.n}` : 'CHALLENGE',
+    size: 'wide',
+    body: `<div class="col" style="gap:8px">${rows}</div>
+      ${summary.length ? `<div class="small" style="margin-top:10px;color:#9fd4ff;line-height:1.9">当前生效（叠加收益已做衰减，避免后期无解）：<br>${summary.join('<br>')}</div>` : ''}
+      ${ruleNote}`,
     buttons: [{ label: '关闭', cls: 'btn-primary' }],
   });
 }
@@ -5004,9 +5301,15 @@ function showTreatyTags() {
 function buildShop() {
   const offers = [];
   const mul = (1 + treatyMods().shopPrice) * challengeShopPriceMul();
+  // 挑战「迟滞盛市」：高阶装备掉率极大提升，且史诗/传说售价与精良一致
+  const richShop = currentChallenge() && currentChallenge().id === 'cooldown_shop';
   for (let i = 0; i < 3; i++) {
-    const it = genItem(R.depth, rollRarity(R.depth + 1));
-    offers.push({ kind: 'item', it, price: Math.max(1, Math.round(it.price * 1.15 * mul)), sold: false });
+    const it = genItem(R.depth, rollRarity(R.depth + 1, richShop ? 8 : 0));
+    let priceMul = 1;
+    if (richShop && (it.rarity === 'epic' || it.rarity === 'legend')) {
+      priceMul = RARITY.rare.mult / RARITY[it.rarity].mult;
+    }
+    offers.push({ kind: 'item', it, price: Math.max(1, Math.round(it.price * 1.15 * mul * priceMul)), sold: false });
   }
   offers.push({ kind: 'potion', price: Math.max(1, Math.round(34 * mul)), sold: false });
   const buffs = [
@@ -5065,7 +5368,7 @@ function shopBuyHtml() {
       ico = o.i; name = o.n; desc = o.d + '（本局永久）'; rc = '#ffcf6b';
     } else if (o.kind === 'skill') {
       const sk = SKILLS[o.sid];
-      ico = sk.i; name = sk.n; desc = sk.d + ` （冷却 ${sk.cd} 回合）`; rc = '#b9a8ff';
+      ico = sk.i; name = sk.n; desc = sk.d + ` （冷却 ${sk.cd + skillCdBonus()} 回合）`; rc = '#b9a8ff';
     }
     const can = !o.sold && R.gold >= o.price;
     return `<div class="shop-card ${o.sold ? 'sold' : ''}" style="--rc:${rc}">
@@ -5409,6 +5712,13 @@ function startBattle(kind) {
     atkMul *= (1 + um.atk);
     defMul *= (1 + um.def);
   }
+  // 周期挑战叠加效果：第二期挑战中累积的敌方增强（已做软上限衰减）
+  const cem = challengeEnemyMods();
+  if (cem.enemyHp || cem.enemyAtk || cem.enemyDef) {
+    hpMul *= (1 + cem.enemyHp);
+    atkMul *= (1 + cem.enemyAtk);
+    defMul *= (1 + cem.enemyDef);
+  }
   const hp = Math.round(base.hp * hpMul);
   const enemy = {
     key, ico: base.i,
@@ -5541,7 +5851,7 @@ function finishRun(win, abandoned) {
   const bossList = (R.bossLog || []).slice();
   const boonCost = (R.preBoon && R.preBoon.cost) ? R.preBoon.cost : 0;
   // 休赛期（含开发者调试强制休赛期）挑战仍可游玩，但不发放通行证经验
-  const challengeXp = ch && win && passWeeklySeasonActive() && !challengeRewardClaimed(ch.id) ? ch.reward : 0;
+  const challengeXp = ch && win && challengeGivesXp(ch) ? ch.reward : 0;
   const extremeClear = win && extreme && depthReached >= LIMIT_MAX_DEPTH;
   const treatyCount = (R.treatyIds || []).length;
   const treatyScoreRun = treatyScore();
@@ -5605,7 +5915,7 @@ function finishRun(win, abandoned) {
   const st = {
     dust: dust, passXp: passXp, bonusUses: bonusUses, bonusXp: bonusXp,
     canBonus: bonusUses > 0, extremeClear: extremeClear, boonCost: boonCost,
-    challengeId: ch ? ch.id : null, challengeCycle: ch ? CHALLENGE_CYCLE.id : null, challengeXp: challengeXp,
+    challengeId: ch ? ch.id : null, challengeCycle: ch ? challengeCycleOf(ch.id) : null, challengeXp: challengeXp,
     abandoned: !!abandoned,
   };
 
@@ -5643,7 +5953,7 @@ function finishRun(win, abandoned) {
     treatyCount: treatyCount, treatyScore: treatyScoreRun,
     items: items, bossList: bossList, boonCost: boonCost, abandoned: !!abandoned,
     dust: dust, passXp: passXp, bonusUses: bonusUses, bonusXp: bonusXp, canBonus: bonusUses > 0, ngUp: ngUp,
-    challengeId: ch ? ch.id : null, challengeCycle: ch ? CHALLENGE_CYCLE.id : null, challengeXp: challengeXp,
+    challengeId: ch ? ch.id : null, challengeCycle: ch ? challengeCycleOf(ch.id) : null, challengeXp: challengeXp,
     ngPlusAfter: S.meta.ngPlus,
   };
 
@@ -5684,7 +5994,11 @@ function showSettlementModal(d) {
   const bonusUses = d.bonusUses !== undefined ? d.bonusUses : (d.canBonus ? 1 : 0);
   const bonusXp = d.bonusXp !== undefined ? d.bonusXp : bonusUses * PASS_XP_BONUS;
   const passXpText = challenge
-    ? (!d.win ? '挑战未通过' : !passWeeklySeasonActive() ? '休赛期 · 不发放挑战经验' : challengeXp > 0 ? `挑战奖励 +${challengeXp} 经验（${challengeXp / 10} 级）` : '本期已领取 · 不重复发放')
+    ? (!d.win ? '挑战未通过'
+      : !isActiveCycle(challengeCycleOf(challenge.id)) ? '往期挑战 · 不发放通行证经验'
+      : !passWeeklySeasonActive() ? '休赛期 · 不发放挑战经验'
+      : challengeXp > 0 ? `挑战奖励 +${challengeXp} 经验（${challengeXp / 10} 级）`
+      : '本期已领取 · 不重复发放')
     : bonusUses > 0
       ? `每周加成 ×${bonusUses} · +${bonusXp} 经验（${bonusUses * PASS_XP_BONUS / 10} 级）`
       : (d.passXp > 0 ? `+${d.passXp} 经验（${d.passXp / 10} 级）` : '本局无');
@@ -6102,6 +6416,7 @@ function init() {
   });
   document.addEventListener('click', e => {
     if (!e.target.closest || !e.target.closest('.ng-set-wrap')) closeNgMenu();
+    if (!e.target.closest || !e.target.closest('.cycle-set-wrap')) closeCycleMenu();
   });
   renderTitle();
   showScreen('title');

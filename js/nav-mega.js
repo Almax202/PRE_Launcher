@@ -728,6 +728,10 @@
             if (e.target.closest('#uiMinUserMenuBtn')) return;
             if (e.target.closest('#uiMinUserDropdown')) return;
             var willShow = !dropdown.classList.contains('show');
+            // 打开前同步下拉卡片中的用户名/ID/等级，确保与下三角入口显示一致
+            if (willShow && typeof syncMinimalistUserInfo === 'function') {
+                try { syncMinimalistUserInfo(); } catch (err) {}
+            }
             dropdown.classList.toggle('show', willShow);
             syncChevron(willShow);
         });

@@ -1055,6 +1055,56 @@ function canPurchaseMonthlyCard() {
     return getMonthlyCardRemainingMs() + PRE_MONTHLY_CARD.days * _MONTHLY_CARD_MS_PER_DAY <= PRE_MONTHLY_CARD.maxDays * _MONTHLY_CARD_MS_PER_DAY;
 }
 
+// ==================== PRE 月卡 · 每日奖励领取（融合进每日签到）====================
+// 每日 04:00 为分界，state.lastClaimedDate 记录最近领取日，保证每日仅发放一次。
+function _monthlyCardClaimDateKey(ts) {
+    var start = _monthlyCardDay4AM(ts);
+    var d = new Date(start + _MONTHLY_CARD_TZ_MS);
+    var p2 = function(n) { return (n < 10 ? '0' : '') + n; };
+    return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+}
+
+// 今日月卡奖励是否已领取
+function isMonthlyCardClaimedToday() {
+    var state = getMonthlyCardState();
+    return state.lastClaimedDate === _monthlyCardClaimDateKey(Date.now());
+}
+
+// 今日可获取的月卡奖励（仅用于展示，不发放）
+function getMonthlyCardDailyRewardViews() {
+    var cfg = (typeof PRE_MONTHLY_CARD !== 'undefined') ? PRE_MONTHLY_CARD : null;
+    var rewards = cfg ? cfg.dailyRewards : [];
+    return rewards.map(function(r) {
+        if (r.type === 'precoin') {
+            return { type: 'precoin', name: r.name || 'PRE Coin', count: r.count || 0, icon: r.icon || 'fas fa-coins', color: r.color || '#f39c12' };
+        }
+        var wi = (typeof WAREHOUSE_ITEMS !== 'undefined' && WAREHOUSE_ITEMS[r.itemId]) ? WAREHOUSE_ITEMS[r.itemId] : null;
+        return { type: 'warehouse', itemId: r.itemId, name: wi ? wi.name : r.itemId, count: r.count || 1, icon: wi ? (wi.icon || 'fas fa-box') : 'fas fa-box', color: wi ? (wi.color || '#27ae60') : '#27ae60' };
+    });
+}
+
+// 领取今日月卡奖励（静默发放，避免与签到结果弹窗重复提示）
+// 返回 { ok, reason, rewards }
+function claimMonthlyCardDailyReward(source) {
+    if (!isMonthlyCardActive()) return { ok: false, reason: 'inactive', rewards: [] };
+    var state = getMonthlyCardState();
+    var key = _monthlyCardClaimDateKey(Date.now());
+    if (state.lastClaimedDate === key) return { ok: false, reason: 'claimed', rewards: [] };
+
+    var views = getMonthlyCardDailyRewardViews();
+    views.forEach(function(v) {
+        if (v.type === 'precoin') {
+            if (typeof addPreCoin === 'function') addPreCoin(v.count, source || 'PRE 月卡每日奖励', true);
+        } else if (v.type === 'warehouse' && v.itemId) {
+            if (typeof warehouseAddItem === 'function') warehouseAddItem(v.itemId, v.count, source || 'PRE 月卡每日奖励', true);
+        }
+    });
+
+    state.lastClaimedDate = key;
+    saveMonthlyCardState(state);
+    return { ok: true, reason: '', rewards: views };
+}
+
 // ==================== 价格计算辅助（★ 单一改价入口 ★）====================
 // 获取商品实际最终价格（已应用自身折扣 + 全局促销折扣）
 function getShopItemFinalPrice(itemId) {
@@ -1783,9 +1833,13 @@ function _shopExecutePurchaseMonthlyCard() {
 
     _shopRecordPurchase('monthly_card', cfg.price, 1);
 
-    // 购买后立即发放当天的月卡邮件（防止首日奖励漏发）
-    if (typeof checkMonthlyCardDailyMail === 'function') {
-        try { checkMonthlyCardDailyMail(); } catch (e) {}
+    // 购买后若今日尚未领取，立即补发今日月卡奖励（不再通过邮件，奖励融合进每日签到体系）
+    if (typeof claimMonthlyCardDailyReward === 'function') {
+        try { claimMonthlyCardDailyReward('购买 PRE 月卡 · 今日奖励'); } catch (e) {}
+    }
+    // 同步每日签到界面的月卡剩余天数与月卡奖励入口
+    if (typeof updateMonthlyCardCheckinUI === 'function') {
+        try { updateMonthlyCardCheckinUI(); } catch (e) {}
     }
 
     var modal = document.getElementById('shopModal');
@@ -2468,18 +2522,18 @@ function _shopRenderMonthlyCardView(content) {
                     '<button class="shop-mc-buy" id="shopMonthlyCardBuyBtn" type="button" ' + (canBuy ? '' : 'disabled') + '>' +
                         '<i class="fas ' + (canBuy ? 'fa-crown' : 'fa-ban') + '"></i> ' + (canBuy ? '购买月卡' : '已达购买上限') +
                     '</button>' +
-                    '<div class="shop-mc-buy-tip"><i class="fas fa-envelope"></i> 购买后立即发放今日月卡邮件，当日奖励请前往邮件领取</div>' +
+                    '<div class="shop-mc-buy-tip"><i class="fas fa-calendar-check"></i> 月卡奖励已融合进每日签到，签到即可一并领取（不再通过邮件发放）</div>' +
                 '</div>' +
             '</div>' +
             '<div class="shop-mc-panel">' +
-                '<div class="shop-mc-panel-title"><i class="fas fa-gift"></i> 每日奖励（每日凌晨 04:00 通过邮件发放）</div>' +
+                '<div class="shop-mc-panel-title"><i class="fas fa-gift"></i> 每日奖励（每日签到一并领取 · 每日凌晨 04:00 刷新）</div>' +
                 '<div class="shop-mc-rewards">' + rewardRows + '</div>' +
             '</div>' +
             '<div class="shop-mc-rules">' +
                 '<div class="shop-mc-rule"><i class="fas fa-check"></i> 每张月卡有效期 30 天，可叠加购买，最多同时持有 90 天（3 张）。</div>' +
                 '<div class="shop-mc-rule"><i class="fas fa-check"></i> 达到 90 天上限后无法购买，需等待首张月卡消耗完 30 天后才能继续购买。</div>' +
-                '<div class="shop-mc-rule"><i class="fas fa-check"></i> 每日奖励于每日凌晨 04:00 通过邮件发放，邮件有效期 7 天（截至一周后凌晨 04:00）。</div>' +
-                '<div class="shop-mc-rule"><i class="fas fa-check"></i> 当日未登录启动器则不发放当日奖励，且不可补领。</div>' +
+                '<div class="shop-mc-rule"><i class="fas fa-check"></i> 每日奖励在每日签到（凌晨 04:00 刷新）时一并领取，无需前往邮件。</div>' +
+                '<div class="shop-mc-rule"><i class="fas fa-check"></i> 当日未签到则不发放当日月卡奖励，且不可补领。</div>' +
             '</div>' +
         '</div>';
 
@@ -3601,7 +3655,7 @@ function shopOpenPurchaseSuccess(opts) {
         icon = cfg.icon;
         color = cfg.color;
         desc = '30 天订阅 · 每日邮件奖励（剩余 ' + getMonthlyCardRemainingDays() + ' 天）';
-        labelLine = '月卡已激活 · 今日奖励已发送至邮件';
+        labelLine = '月卡已激活 · 今日奖励随签到领取';
         itemsMiniHtml = _shopMonthlyRewardChipsHtml('shop-ps-chip');
     }
 
