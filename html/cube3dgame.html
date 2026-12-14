@@ -451,6 +451,7 @@
         }
     </style>
 <script src="../js/game-stats.js"></script>
+<script src="../js/pass-task-bridge.js"></script>
 </head>
 <body data-game-id="game_cube3d">
     <!-- 浮动光斑装饰 -->
@@ -829,8 +830,9 @@
                 }
             }
             updateAchvBadge();
+            // 通行证 · 限时任务：完成任意一个游戏的全部成就
+            try { if (window.PassTaskBridge) window.PassTaskBridge.checkAllAchievements(unlocked.length, cube3dAchievementDefs.length); } catch (e) { }
         }
-
         function showAchievementToast(a) {
             const box = document.getElementById('toastBox');
             const el = document.createElement('div');
@@ -1339,6 +1341,9 @@
                     window.gameTimer.stop();
                 }
             }
+
+            // 通行证 · 限时任务：单局得分
+            try { if (window.PassTaskBridge) window.PassTaskBridge.set('lt_cube_1000', Math.floor(score)); } catch (e) { }
 
             document.getElementById('finalScore').textContent = Math.floor(score);
             document.getElementById('finalOrbs').textContent = orbs;

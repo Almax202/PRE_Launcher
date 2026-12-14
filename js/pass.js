@@ -328,6 +328,91 @@ function buildSeasonTasks() {
     ];
 }
 
+// ==================== 赛季任务 · 限时任务 ====================
+// 限时任务共 22 个，分四阶段开放（解锁时刻均为 UTC+8 凌晨 4 点）：
+//   第一阶段 2026-12-18 04:00 / 第二阶段 2026-12-25 04:00 / 第三阶段 2027-01-08 04:00 / 第四阶段 2027-01-22 04:00
+// 任务进度由各游戏页面通过 js/pass-task-bridge.js 写入独立进度存档，通行证打开后自动合并（取较大值）
+var PASS_LIMITED_PHASES = [
+    { id: 1, name: '第一阶段', unlock: '2026-12-17T20:00:00Z' },  // 2026-12-18 04:00（UTC+8）
+    { id: 2, name: '第二阶段', unlock: '2026-12-24T20:00:00Z' },  // 2026-12-25 04:00（UTC+8）
+    { id: 3, name: '第三阶段', unlock: '2027-01-07T20:00:00Z' },  // 2027-01-08 04:00（UTC+8）
+    { id: 4, name: '第四阶段', unlock: '2027-01-21T20:00:00Z' }   // 2027-01-22 04:00（UTC+8）
+];
+var PASS_LIMITED_TASKS = [
+    // ===== 第一阶段 =====
+    { id: 'lt_abyss_ch1',     title: '深渊·初试锋芒',   desc: '在「深渊回响」游戏中，通过任意 1 个挑战',                                                             target: 1,    exp: 3,  phase: 1 },
+    { id: 'lt_abyss_ch3',     title: '深渊·三度凯旋',   desc: '在「深渊回响」游戏中，通过任意 3 个挑战',                                                             target: 3,    exp: 5,  phase: 1 },
+    { id: 'lt_abyss_f5',      title: '深渊·五层试炼',   desc: '在「深渊回响」游戏中，在轮回难度 I 或更高难度下通过并结算第 5 层',                                    target: 1,    exp: 5,  phase: 1 },
+    { id: 'lt_abyss_f10',     title: '深渊·十层征途',   desc: '在「深渊回响」游戏中，在轮回难度 X 或更高难度下通过并结算第 10 层',                                   target: 1,    exp: 10, phase: 1 },
+    { id: 'lt_abyss_f15',     title: '深渊·十五层终局', desc: '在「深渊回响」游戏中，在轮回难度 XV 或更高难度下通过并结算第 15 层',                                  target: 1,    exp: 10, phase: 1 },
+    { id: 'lt_abyss_treaty',  title: '深渊·条约之路',   desc: '在「深渊回响」游戏中，在轮回难度 XV 下进入第 15 层后并选择至少 60 分的「深渊条约」后通过并结算第 15 层', target: 1,    exp: 10, phase: 1 },
+    // ===== 第二阶段 =====
+    { id: 'lt_starlit_end',   title: '星灯·初遇结局',   desc: '在「星灯小镇」游戏中，通过任意一个结局',                                                               target: 1,    exp: 10, phase: 2 },
+    { id: 'lt_starlit_main',  title: '星灯·主线全通',   desc: '在「星灯小镇」游戏中，完成所有的主线剧情',                                                             target: 1,    exp: 10, phase: 2 },
+    { id: 'lt_starlit_side',  title: '星灯·支线全清',   desc: '在「星灯小镇」游戏中，完成所有的支线委托',                                                             target: 1,    exp: 10, phase: 2 },
+    { id: 'lt_starlit_daily', title: '星灯·日常二十',   desc: '在「星灯小镇」游戏中，累计完成 20 次每日日常',                                                         target: 20,   exp: 5,  phase: 2 },
+    { id: 'lt_wzq_3',         title: '五子连珠·三局对弈', desc: '在「五子连珠」游戏中，完成任意三次对局',                                                              target: 3,    exp: 5,  phase: 2 },
+    { id: 'lt_cube_1000',     title: '光影冲刺·千分冲刺', desc: '在「光影冲刺」游戏中，单局游戏得分达到 1000',                                                          target: 1000, exp: 8,  phase: 2 },
+    // ===== 第三阶段 =====
+    { id: 'lt_dino_100',      title: '光影恐龙·百分跳跃', desc: '在「光影恐龙」游戏中，单局游戏得分达到 100',                                                          target: 100,  exp: 6,  phase: 3 },
+    { id: 'lt_snake_100',     title: '光影贪吃蛇·百分猎手', desc: '在「光影贪吃蛇」游戏中，单局游戏得分达到 100',                                                       target: 100,  exp: 6,  phase: 3 },
+    { id: 'lt_abyss_cycle1',  title: '深渊·第一期全通', desc: '在「深渊回响」游戏中，完成第一期挑战中的所有挑战',                                                     target: 1,    exp: 6,  phase: 3 },
+    { id: 'lt_abyss_cycle2',  title: '深渊·第二期全通', desc: '在「深渊回响」游戏中，完成第二期挑战中的所有挑战',                                                     target: 1,    exp: 6,  phase: 3 },
+    { id: 'lt_starlit_lv15',  title: '星灯·十五级旅人', desc: '在「星灯小镇」游戏中，玩家等级达到 15 级',                                                             target: 15,   exp: 6,  phase: 3 },
+    // ===== 第四阶段 =====
+    { id: 'lt_abyss_dmg100k', title: '深渊·十万重击',   desc: '在「深渊回响」游戏中，单局游戏的最高单次伤害达 100000',                                                target: 100000, exp: 5, phase: 4 },
+    { id: 'lt_abyss_dmg200k', title: '深渊·二十万重击', desc: '在「深渊回响」游戏中，单局游戏的最高单次伤害达 200000',                                                target: 200000, exp: 5, phase: 4 },
+    { id: 'lt_abyss_bonus',   title: '深渊·每周加成',   desc: '在「深渊回响」游戏中，领取一次每周加成',                                                               target: 1,    exp: 5,  phase: 4 },
+    { id: 'lt_click_100',     title: '点击方块·百分挑战', desc: '在「点击方块」游戏中，单局游戏得分达到 100',                                                          target: 100,  exp: 5,  phase: 4 },
+    { id: 'lt_all_achv',      title: '全成就·任意游戏', desc: '完成任意一个游戏的所有成就',                                                                           target: 1,    exp: 20, phase: 4 }
+];
+
+function buildLimitedTasks() { return PASS_LIMITED_TASKS; }
+
+// 指定阶段是否已开放（Dev「启用全部限时任务」开启时全部视为开放）
+function _isPassLimitedPhaseOpen(phaseId) {
+    if (_passDevLimitedUnlockAll) return true;
+    for (var i = 0; i < PASS_LIMITED_PHASES.length; i++) {
+        if (PASS_LIMITED_PHASES[i].id === phaseId) {
+            return Date.now() >= new Date(PASS_LIMITED_PHASES[i].unlock).getTime();
+        }
+    }
+    return false;
+}
+
+// 当前已开放的限时任务（未开放阶段的任务内容不可见）
+function getPassLimitedVisibleTasks() {
+    return PASS_LIMITED_TASKS.filter(function(t) { return _isPassLimitedPhaseOpen(t.phase); });
+}
+
+// 下一个尚未开放的阶段（全部开放时返回 null）
+function _getPassLimitedNextPhase() {
+    for (var i = 0; i < PASS_LIMITED_PHASES.length; i++) {
+        if (!_isPassLimitedPhaseOpen(PASS_LIMITED_PHASES[i].id)) return PASS_LIMITED_PHASES[i];
+    }
+    return null;
+}
+
+function _arePassLimitedAllPhasesOpen() { return !_getPassLimitedNextPhase(); }
+
+// 游戏页写入的限时任务进度存档 key（与 pass_<username> 同口径）
+function _passLimitedExternalKey() {
+    var username = 'anonymous';
+    try {
+        var cur = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        if (cur && cur.username) username = cur.username;
+    } catch (e) {}
+    return 'pre_pass_limited_progress_v1_' + username;
+}
+
+function _readPassLimitedExternal() {
+    try {
+        var raw = localStorage.getItem(_passLimitedExternalKey());
+        var obj = raw ? JSON.parse(raw) : null;
+        return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) { return {}; }
+}
+
 // ==================== 阶段奖励（第二赛季起：免费 / 付费双档位） ====================
 // 上下两行共用一条进度线：免费档位在线上方，付费档位在线下方；
 // 免费档位无需购买通行证即可领取，付费档位需购买通行证本体或组合包后解锁
@@ -535,6 +620,7 @@ function _passCountTaskClaims(data) {
     countList(data.dailyTasks);
     countList(data.weeklyTasks);
     countList(data.seasonTasks);
+    countList(data.limitedTasks);
     countList(data.boostTasks);
     if (data.weekly12Tasks) {
         Object.keys(data.weekly12Tasks).forEach(function(k) { countList(data.weekly12Tasks[k]); });
@@ -659,6 +745,7 @@ function createDefaultPassData() {
         dailyTasks: [],                   // [{ id, progress, claimed }]
         weeklyTasks: [],                  // [{ id, progress, claimed }]
         seasonTasks: [],                  // [{ id, progress, claimed }]
+        limitedTasks: [],                 // [{ id, progress, claimed }] 赛季任务 · 限时任务（12 个，分阶段开放）
         weekly12Tasks: {},                // { weekIndex: [{ id, progress, claimed }] } 周次索引从 1 开始
         boostTasks: [],                   // [{ id, progress, claimed }] 等级提速 15 任务
         phaseRewardsClaimed: {},          // { 'free_5':true, 'premium_25':true, ... } 阶段奖励已领取节点
@@ -748,6 +835,43 @@ function ensureSeasonTasks(data) {
         var exists = data.seasonTasks.some(function(st) { return st.id === t.id; });
         if (!exists) {
             data.seasonTasks.push({ id: t.id, progress: 0, claimed: false });
+            changed = true;
+        }
+    });
+    if (changed) savePassData(data);
+    return data;
+}
+
+// 确保限时任务条目存在，并合并游戏页通过桥接写入的进度（取较大值，且不超过目标值）
+function ensureLimitedTasks(data) {
+    var defs = buildLimitedTasks();
+    var changed = false;
+    if (!data.limitedTasks || data.limitedTasks.length === 0) {
+        data.limitedTasks = defs.map(function(t) {
+            return { id: t.id, progress: 0, claimed: false };
+        });
+        changed = true;
+    } else {
+        defs.forEach(function(t) {
+            var exists = data.limitedTasks.some(function(e) { return e.id === t.id; });
+            if (!exists) {
+                data.limitedTasks.push({ id: t.id, progress: 0, claimed: false });
+                changed = true;
+            }
+        });
+    }
+    var ext = _readPassLimitedExternal();
+    defs.forEach(function(t) {
+        var v = parseInt(ext[t.id], 10);
+        if (!isFinite(v) || v <= 0) return;
+        var entry = null;
+        for (var i = 0; i < data.limitedTasks.length; i++) {
+            if (data.limitedTasks[i].id === t.id) { entry = data.limitedTasks[i]; break; }
+        }
+        if (!entry) return;
+        var next = Math.min(t.target, Math.max(entry.progress || 0, v));
+        if (next > (entry.progress || 0)) {
+            entry.progress = next;
             changed = true;
         }
     });
@@ -1171,6 +1295,10 @@ var _passDevOffSeason = false;
 // session 级（与 _passDevUnlockAll 一致，不写入存档，刷新/重登后还原真实时间推进）
 var _passDevWeekly12UnlockAll = false;
 
+// Dev 限时任务「启用全部限时任务」开关：开启后无视各阶段解锁时间，所有阶段任务可见
+// session 级，不写入存档，刷新/重登后还原真实时间推进
+var _passDevLimitedUnlockAll = false;
+
 // 每周事项是否处于 Dev 解锁态（「全部解禁」或单独「一键启用所有周任务」开启时均为 true）
 function _isWeekly12DevUnlocked() {
     return _passDevUnlockAll || _passDevWeekly12UnlockAll;
@@ -1536,8 +1664,59 @@ function passDevWeekly12ResetAll() {
     return true;
 }
 
-// ==================== 等级提速核心逻辑 ====================
+// Dev：启用 / 关闭全部限时任务阶段（无视解锁时间）
+function passDevLimitedEnableAll() {
+    _passDevLimitedUnlockAll = !_passDevLimitedUnlockAll;
+    var data = getPassData();
+    ensureLimitedTasks(data);
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '通行证 Dev', message: _passDevLimitedUnlockAll ? '已启用全部限时任务（四个阶段均已开放）' : '已关闭全部限时任务解锁（恢复按真实时间开放）' });
+    }
+    return true;
+}
 
+// Dev：完成全部限时任务（进度拉满，不自动领取经验）
+function passDevLimitedCompleteAll() {
+    var data = getPassData();
+    data = ensureLimitedTasks(data);
+    var completed = 0;
+    buildLimitedTasks().forEach(function(def) {
+        var entry = null;
+        for (var i = 0; i < data.limitedTasks.length; i++) {
+            if (data.limitedTasks[i].id === def.id) { entry = data.limitedTasks[i]; break; }
+        }
+        if (!entry) {
+            entry = { id: def.id, progress: 0, claimed: false };
+            data.limitedTasks.push(entry);
+        }
+        if ((entry.progress || 0) < def.target) completed++;
+        entry.progress = def.target;
+    });
+    savePassData(data);
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '通行证 Dev', message: '已将所有限时任务进度拉满（' + completed + ' 个任务本次完成），经验需手动领取' });
+    }
+    return true;
+}
+
+// Dev：重置所有限时任务完成状态（进度与领取状态清空，同时清除游戏页写入的桥接进度）
+function passDevLimitedResetAll() {
+    var data = getPassData();
+    data = ensureLimitedTasks(data);
+    (data.limitedTasks || []).forEach(function(entry) {
+        if (!entry) return;
+        entry.progress = 0;
+        entry.claimed = false;
+    });
+    try { localStorage.removeItem(_passLimitedExternalKey()); } catch (e) {}
+    savePassData(data);
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '通行证 Dev', message: '已重置所有限时任务的完成状态（进度与领取状态已清空，已获得的经验值保留）' });
+    }
+    return true;
+}
+
+// ==================== 等级提速核心逻辑 ====================
 // 确保等级提速任务数据已初始化（15 个任务）
 function ensureBoostTasks(data) {
     if (!data.boostTasks || data.boostTasks.length === 0) {
@@ -1954,6 +2133,21 @@ function passDevCompleteAllTasks() {
         });
     }
 
+    // 限时任务：进度同步拉满（含尚未开放阶段，开放后可直接领取）
+    data = ensureLimitedTasks(data);
+    buildLimitedTasks().forEach(function(def) {
+        var entry = null;
+        for (var i = 0; i < data.limitedTasks.length; i++) {
+            if (data.limitedTasks[i].id === def.id) { entry = data.limitedTasks[i]; break; }
+        }
+        if (!entry) {
+            entry = { id: def.id, progress: 0, claimed: false };
+            data.limitedTasks.push(entry);
+        }
+        if ((entry.progress || 0) < def.target) completed++;
+        entry.progress = def.target;
+    });
+
     savePassData(data);
     if (typeof showToast === 'function') {
         showToast({ type: 'success', title: '通行证 Dev', message: '已将全部日常/周常/赛季/每周事项任务进度拉满（' + completed + ' 个任务本次完成），经验需手动领取' });
@@ -2002,6 +2196,15 @@ function passDevResetAllTasks() {
             entry.claimed = false;
         });
     }
+
+    // 限时任务：重置全部进度与领取状态（同时清除游戏页写入的桥接进度，避免重置后立即回流）
+    data = ensureLimitedTasks(data);
+    (data.limitedTasks || []).forEach(function(entry) {
+        if (!entry) return;
+        entry.progress = 0;
+        entry.claimed = false;
+    });
+    try { localStorage.removeItem(_passLimitedExternalKey()); } catch (e) {}
 
     savePassData(data);
     if (typeof showToast === 'function') {
@@ -2145,6 +2348,37 @@ function passClaimTask(taskType, taskId) {
     return true;
 }
 
+// 领取限时任务经验奖励（仅当前已开放阶段的任务可领取）
+function passClaimLimitedTask(taskId) {
+    if (_isPassSeasonLocked()) {
+        var state = _getPassSeasonState();
+        if (typeof showToast === 'function') showToast({ type: 'error', title: '任务', message: state === 'ended' ? '赛季已结束，任务暂未开放' : '赛季尚未开始，任务暂未开放' });
+        return false;
+    }
+    var data = getPassData();
+    data = ensureLimitedTasks(data);
+
+    var def = null;
+    var visible = getPassLimitedVisibleTasks();
+    for (var i = 0; i < visible.length; i++) {
+        if (visible[i].id === taskId) { def = visible[i]; break; }
+    }
+    if (!def) return false;
+    var entry = null;
+    for (var j = 0; j < data.limitedTasks.length; j++) {
+        if (data.limitedTasks[j].id === taskId) { entry = data.limitedTasks[j]; break; }
+    }
+    if (!entry || entry.claimed) return false;
+    if ((entry.progress || 0) < def.target) {
+        if (typeof showToast === 'function') showToast({ type: 'error', title: '任务', message: '进度未完成' });
+        return false;
+    }
+    entry.claimed = true;
+    savePassData(data);
+    passAddExp(def.exp, '完成限时任务：' + def.title);
+    return true;
+}
+
 // ==================== 便捷：计算满级进度 ====================
 function passGetProgress() {
     var data = getPassData();
@@ -2198,6 +2432,11 @@ window.pass = {
     claimExReward: passClaimExReward,
     updateTask: passUpdateTaskProgress,
     claimTask: passClaimTask,
+    // 赛季任务 · 限时任务
+    claimLimitedTask: passClaimLimitedTask,
+    getLimitedVisibleTasks: getPassLimitedVisibleTasks,
+    isLimitedPhaseOpen: _isPassLimitedPhaseOpen,
+    areLimitedPhasesOpen: _arePassLimitedAllPhasesOpen,
     // 每周事项（8 周）
     updateWeekly12Task: passUpdateWeekly12Progress,
     claimWeekly12Task: passClaimWeekly12Task,
@@ -2247,8 +2486,9 @@ var _passUI = {
     threeRenderer: null,
     threeParticles: null,
     animFrame: null,
-    activeTab: 'rewards',   // rewards | tasks | weekly12
-    activeSubTab: 'daily',  // daily | weekly | season
+    activeTab: 'rewards',   // rewards | tasks | seasonTasks | weekly12
+    activeSubTab: 'daily',  // daily | weekly
+    activeSeasonSub: 'resident', // resident | limited（赛季任务：常驻 / 限时）
     activeWeek12: 1,        // 当前选中的每周事项周次（1~12）
     week12Page: 0,          // 周次子标签当前页（0 起，每页 PASS_WEEKLY12_PAGE_SIZE 个按钮）
     isAnimating: false
@@ -2403,6 +2643,20 @@ function _buildPassHTML() {
                             <span class="pass-dev-item-label">进入休赛期 / 关闭休赛期</span>
                             <i class="fas fa-circle-check pass-dev-item-state"></i>
                         </button>
+                        <div class="pass-dev-dropdown-divider"></div>
+                        <button class="pass-dev-item pass-dev-item-toggle" type="button" data-dev-action="enableLimitedAll">
+                            <i class="fas fa-hourglass-half pass-dev-item-icon"></i>
+                            <span class="pass-dev-item-label">启用全部限时任务（无视阶段解锁时间）</span>
+                            <i class="fas fa-circle-check pass-dev-item-state"></i>
+                        </button>
+                        <button class="pass-dev-item" type="button" data-dev-action="completeLimitedAll">
+                            <i class="fas fa-circle-check pass-dev-item-icon"></i>
+                            <span class="pass-dev-item-label">完成全部限时任务</span>
+                        </button>
+                        <button class="pass-dev-item" type="button" data-dev-action="resetLimitedAll">
+                            <i class="fas fa-eraser pass-dev-item-icon"></i>
+                            <span class="pass-dev-item-label">重置所有限时任务完成状态</span>
+                        </button>
                     </div>
                 </div>
                 <button class="pass-close-btn" id="passCloseBtn" title="关闭">
@@ -2464,6 +2718,25 @@ function _buildPassHTML() {
             </div>
         </div>
 
+        <!-- ===== 子条目悬浮气泡：位于经验值进度条下方、对应条目上方 ===== -->
+        <div class="pass-subtab-bubble" id="passSubtabBubble" aria-hidden="true">
+            <div class="pass-subtab-bubble-inner">
+                <!-- 通行证任务子条目：日常 / 周常 -->
+                <div class="pass-subtabs-inline" id="passSubtabsInline">
+                    <div class="pass-subtab active" data-sub="daily"><i class="fas fa-sun"></i> 日常</div>
+                    <div class="pass-subtab" data-sub="weekly"><i class="fas fa-calendar-week"></i> 周常</div>
+                </div>
+                <!-- 赛季任务子条目：常驻任务 / 限时任务 -->
+                <div class="pass-subtabs-inline" id="passSeasonSubtabsInline">
+                    <div class="pass-subtab active" data-season-sub="resident"><i class="fas fa-mountain"></i> 常驻任务</div>
+                    <div class="pass-subtab" data-season-sub="limited"><i class="fas fa-hourglass-half"></i> 限时任务</div>
+                </div>
+                <!-- 每周事项子条目：周次选择 -->
+                <div class="pass-subtabs-inline pass-weekly12-subtabs-inline" id="passWeekly12SubtabsInline"></div>
+            </div>
+            <i class="pass-subtab-bubble-arrow"></i>
+        </div>
+
         <!-- ===== Tabs ===== -->
         <div class="pass-tabs">
             <div class="pass-tab active" data-tab="rewards" id="passTabRewards">
@@ -2472,6 +2745,9 @@ function _buildPassHTML() {
             <div class="pass-tab" data-tab="tasks" id="passTabTasks">
                 <i class="fas fa-list-check"></i> 通行证任务
                 <span class="pass-tab-dot" id="passTaskDot" style="display:none;"></span>
+            </div>
+            <div class="pass-tab" data-tab="seasonTasks" id="passTabSeasonTasks">
+                <i class="fas fa-mountain"></i> 赛季任务
             </div>
             <div class="pass-tab" data-tab="weekly12" id="passTabWeekly12">
                 <i class="fas fa-calendar-check"></i> 每周事项
@@ -2487,14 +2763,6 @@ function _buildPassHTML() {
                 <i class="fas fa-gauge-high"></i> 等级提速
                 <span class="pass-tab-dot" id="passBoostDot" style="display:none;"></span>
             </div>
-            <!-- 子标签：点击「通行证任务」后从其右侧滑出（不占用单独一行） -->
-            <div class="pass-subtabs-inline" id="passSubtabsInline">
-                <div class="pass-subtab active" data-sub="daily"><i class="fas fa-sun"></i> 日常</div>
-                <div class="pass-subtab" data-sub="weekly"><i class="fas fa-calendar-week"></i> 周常</div>
-                <div class="pass-subtab" data-sub="season"><i class="fas fa-mountain"></i> 赛季</div>
-            </div>
-            <!-- 每周事项周次选择：点击「每周事项」后从其右侧滑出（不占用单独一行） -->
-            <div class="pass-subtabs-inline pass-weekly12-subtabs-inline" id="passWeekly12SubtabsInline"></div>
             <!-- 每周事项更新倒计时：随「每周事项」标签一同滑出，显示在 Tab 栏内 -->
             <div class="pass-weekly12-countdown-intab" id="passWeekly12CountdownTab" style="display:none;"></div>
             <!-- 右侧工具组：滚动提示 + 刷新倒计时（任务页）+ 全部领取（不占用内容区高度） -->
@@ -2519,11 +2787,36 @@ function _buildPassHTML() {
         <div class="pass-content-scroll" id="passContentScroll">
             <!-- 奖励视图 -->
             <div class="pass-view" id="passViewRewards">
-                <div class="pass-rewards-grid" id="passRewardsGrid"></div>
+                <div class="pass-rewards-layout">
+                    <div class="pass-rewards-grid" id="passRewardsGrid"></div>
+                    <!-- 本赛季通行证物品 3D 展示（右侧，无外边框，悬浮效果，自动轮换 + 左右三角手动切换） -->
+                    <div class="pass-showcase" id="passShowcase">
+                        <div class="pass-showcase-stage" id="passShowcaseStage" style="--ps-accent:#6fe3ff;--ps-accent-rgb:111,227,255;">
+                            <div class="pass-showcase-index" id="passShowcaseIndex">01 / 01</div>
+                            <div class="pass-showcase-tilt">
+                                <div class="pass-showcase-ensemble" id="passShowcaseCard"></div>
+                            </div>
+                            <button class="pass-showcase-arrow prev" id="passShowcasePrev" type="button" title="上一件物品">
+                                <i class="fas fa-caret-left"></i>
+                            </button>
+                            <button class="pass-showcase-arrow next" id="passShowcaseNext" type="button" title="下一件物品">
+                                <i class="fas fa-caret-right"></i>
+                            </button>
+                        </div>
+                        <div class="pass-showcase-caption">
+                            <div class="pass-showcase-name" id="passShowcaseName">本赛季通行证物品</div>
+                            <div class="pass-showcase-meta" id="passShowcaseMeta">全赛季合计</div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <!-- 任务视图 -->
             <div class="pass-view pass-view-hidden" id="passViewTasks">
                 <div class="pass-tasks-list" id="passTasksList"></div>
+            </div>
+            <!-- 赛季任务视图（常驻任务 / 限时任务） -->
+            <div class="pass-view pass-view-hidden" id="passViewSeason">
+                <div class="pass-tasks-list" id="passSeasonTasksList"></div>
             </div>
             <!-- 每周事项视图 -->
             <div class="pass-view pass-view-hidden" id="passViewWeekly12">
@@ -2560,30 +2853,50 @@ function _buildPassHTML() {
 
     <!-- ===== 购买等级弹窗 ===== -->
     <div class="pass-modal-overlay" id="passBuyLevelModal" style="display:none;">
-        <div class="pass-modal-box">
+        <div class="pass-modal-box pass-buylevel-modal">
             <div class="pass-modal-title">购买通行证等级</div>
-            <div class="pass-modal-subtitle">输入想要提升的等级数（不可超过当前剩余等级）</div>
-            <div class="pass-modal-body">
-                <div class="pass-buylevel-control">
-                    <button class="pass-btn pass-btn-mini pass-step-btn" id="passStepMinus"><i class="fas fa-minus"></i></button>
-                    <input type="number" id="passBuyLevelInput" class="pass-buylevel-input" min="1" value="1">
-                    <button class="pass-btn pass-btn-mini pass-step-btn" id="passStepPlus"><i class="fas fa-plus"></i></button>
+            <div class="pass-modal-subtitle">输入想要提升的等级数（不可超过当前剩余等级），或在右侧滚轮中滑动快速选择</div>
+            <div class="pass-modal-body pass-buylevel-body">
+                <!-- 左侧：常规购买内容 -->
+                <div class="pass-buylevel-left">
+                    <div class="pass-buylevel-control">
+                        <button class="pass-step-btn pass-jump-btn" id="passStepLowest" type="button" title="跳回 1 级">最低</button>
+                        <button class="pass-btn pass-btn-mini pass-step-btn" id="passStepMinus"><i class="fas fa-minus"></i></button>
+                        <input type="number" id="passBuyLevelInput" class="pass-buylevel-input" min="1" value="1">
+                        <button class="pass-btn pass-btn-mini pass-step-btn" id="passStepPlus"><i class="fas fa-plus"></i></button>
+                        <button class="pass-step-btn pass-jump-btn" id="passStepHighest" type="button" title="跳到最高可购买等级">最高</button>
+                    </div>
+                    <div class="pass-buylevel-info">
+                        <div class="pass-buylevel-row">
+                            <span>当前等级</span>
+                            <span id="passBuyCurLevel">0</span>
+                        </div>
+                        <div class="pass-buylevel-row">
+                            <span>剩余可购买</span>
+                            <span id="passBuyMaxLevel">120</span>
+                        </div>
+                        <div class="pass-buylevel-row">
+                            <span>当前 PRE Coin</span>
+                            <span><span id="passBuyBalanceNum">0</span> <i class="fas fa-coins" style="color:#ffd93d;"></i></span>
+                        </div>
+                        <div class="pass-buylevel-row pass-buylevel-cost">
+                            <span>所需 PRE Coin</span>
+                            <span><span id="passBuyCostNum">300</span> <i class="fas fa-coins" style="color:#ffd93d;"></i></span>
+                        </div>
+                    </div>
+                    <div class="pass-buylevel-warn" id="passBuyLevelWarn" style="display:none;"></div>
                 </div>
-                <div class="pass-buylevel-info">
-                    <div class="pass-buylevel-row">
-                        <span>当前等级</span>
-                        <span id="passBuyCurLevel">0</span>
+                <!-- 右侧：数字滚轮（上下滑动快速选择等级） -->
+                <div class="pass-buylevel-right">
+                    <div class="pass-wheel">
+                        <div class="pass-wheel-viewport" id="passBuyWheelViewport">
+                            <div class="pass-wheel-track" id="passBuyWheelTrack"></div>
+                        </div>
+                        <!-- 中间选中数字的圆形外框 -->
+                        <div class="pass-wheel-ring"></div>
                     </div>
-                    <div class="pass-buylevel-row">
-                        <span>剩余可购买</span>
-                        <span id="passBuyMaxLevel">120</span>
-                    </div>
-                    <div class="pass-buylevel-row pass-buylevel-cost">
-                        <span>所需 PRE Coin</span>
-                        <span><span id="passBuyCostNum">300</span> <i class="fas fa-coins" style="color:#ffd93d;"></i></span>
-                    </div>
+                    <div class="pass-wheel-hint"><i class="fas fa-arrows-up-down"></i> 上下滑动选择等级</div>
                 </div>
-                <div class="pass-buylevel-warn" id="passBuyLevelWarn" style="display:none;"></div>
             </div>
             <div class="pass-modal-footer">
                 <button class="pass-btn pass-btn-disabled" id="passBuyLevelCancel">取消</button>
@@ -2796,6 +3109,8 @@ function openPassUI() {
         renderPassUI();
         // 进入通行证：等级卡片自动定位到当前等级
         _scrollPassRewardsToCurrentLevel(false);
+        // 恢复 3D 物品展示自动轮换
+        if (_passUI.activeTab === 'rewards') _passShowcaseStart();
         _animatePassEnter();
         return;
     }
@@ -2815,6 +3130,8 @@ function openPassUI() {
     renderPassUI();
     // 进入通行证：等级卡片自动定位到当前等级
     _scrollPassRewardsToCurrentLevel(false);
+    // 启动 3D 物品展示自动轮换（仅「赛季通行证」条目内生效）
+    if (_passUI.activeTab === 'rewards') _passShowcaseStart();
     _animatePassEnter();
 }
 
@@ -2822,6 +3139,8 @@ function closePassUI() {
     if (!_passUI.overlay) return;
     // 暂停粒子动画，释放 GPU
     _passUI._particleRunning = false;
+    // 停止 3D 物品展示自动轮换
+    _passShowcaseStop();
     _animatePassExit(function() {
         _passUI.overlay.style.display = 'none';
     });
@@ -2968,16 +3287,25 @@ function _bindPassEvents() {
     // Tab 切换（切换时收起开发者调试菜单）
     document.getElementById('passTabRewards').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('rewards'); });
     document.getElementById('passTabTasks').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('tasks'); });
+    document.getElementById('passTabSeasonTasks').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('seasonTasks'); });
     document.getElementById('passTabWeekly12').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('weekly12'); });
     document.getElementById('passTabPhase').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('phase'); });
     document.getElementById('passTabProgress').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('progress'); });
     document.getElementById('passTabBoost').addEventListener('click', function() { if (_passUI._closeDevMenu) _passUI._closeDevMenu(); _switchPassTab('boost'); });
 
-    // 子 tab（日常/周常/赛季）
+    // 子 tab（日常/周常）
     _passUI.overlay.querySelectorAll('#passSubtabsInline .pass-subtab').forEach(function(st) {
         st.addEventListener('click', function() {
             if (_passUI._closeDevMenu) _passUI._closeDevMenu();
             _switchPassSubTab(this.getAttribute('data-sub'));
+        });
+    });
+
+    // 赛季任务子 tab（常驻任务 / 限时任务）
+    _passUI.overlay.querySelectorAll('#passSeasonSubtabsInline .pass-subtab').forEach(function(st) {
+        st.addEventListener('click', function() {
+            if (_passUI._closeDevMenu) _passUI._closeDevMenu();
+            _switchPassSeasonSub(this.getAttribute('data-season-sub'));
         });
     });
 
@@ -2999,6 +3327,47 @@ function _bindPassEvents() {
         });
     }
 
+    // ===== 右侧 3D 物品展示交互 =====
+    var showcaseStage = document.getElementById('passShowcaseStage');
+    if (showcaseStage) {
+        var prevBtn = document.getElementById('passShowcasePrev');
+        var nextBtn = document.getElementById('passShowcaseNext');
+        if (prevBtn) prevBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            _passShowcaseGoTo(_passShowcase.index - 1);
+        });
+        if (nextBtn) nextBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            _passShowcaseGoTo(_passShowcase.index + 1);
+        });
+        // 鼠标移动 → 卡片跟随倾斜 + 光晕跟随（悬浮效果）
+        showcaseStage.addEventListener('mousemove', function(e) {
+            var rect = showcaseStage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            var px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+            var py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+            showcaseStage.style.setProperty('--rx', ((0.5 - py) * 10).toFixed(2) + 'deg');
+            showcaseStage.style.setProperty('--ry', ((px - 0.5) * 14).toFixed(2) + 'deg');
+            showcaseStage.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+            showcaseStage.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+        });
+        showcaseStage.addEventListener('mouseleave', function() {
+            showcaseStage.style.setProperty('--rx', '0deg');
+            showcaseStage.style.setProperty('--ry', '0deg');
+            showcaseStage.style.setProperty('--gx', '50%');
+            showcaseStage.style.setProperty('--gy', '45%');
+        });
+        // 悬停暂停自动轮换，移出后继续
+        showcaseStage.addEventListener('mouseenter', function() {
+            _passShowcase.hover = true;
+            _passShowcaseStop();
+        });
+        showcaseStage.addEventListener('mouseleave', function() {
+            _passShowcase.hover = false;
+            _passShowcaseStart();
+        });
+    }
+
     // 购买等级（打开弹窗）
     document.getElementById('passBtnBuyLevel').addEventListener('click', function() {
         _openBuyLevelModal();
@@ -3007,6 +3376,61 @@ function _bindPassEvents() {
     // 购买等级弹窗：输入框实时计算
     var buyInput = document.getElementById('passBuyLevelInput');
     buyInput.addEventListener('input', _updateBuyLevelCost);
+
+    // 购买等级弹窗：右侧数字滚轮（上下滑动快速选择等级）
+    var wheelViewport = document.getElementById('passBuyWheelViewport');
+    if (wheelViewport) {
+        // 滚轮事件接管：一次滑动只走 1 级（原生滚动会按像素滚动，导致一次跳多级）
+        var _wheelAcc = 0;
+        var _wheelLastStepAt = 0;
+        wheelViewport.addEventListener('wheel', function(e) {
+            if (!_passBuyWheel.max) return;
+            e.preventDefault();
+            var delta = (e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaY || e.deltaX || 0));
+            _wheelAcc += delta;
+            if (Math.abs(_wheelAcc) < 30) return; // 累积到一次「滚动一格」再走一步
+            var dir = _wheelAcc > 0 ? 1 : -1;
+            _wheelAcc = 0;
+            var now = Date.now();
+            if (now - _wheelLastStepAt < 90) return; // 节流：高速滚轮不连跳
+            _wheelLastStepAt = now;
+            var cur = parseInt(buyInput.value, 10) || 1;
+            var val = Math.max(1, Math.min(_passBuyWheel.max, cur + dir));
+            if (val === cur) return;
+            buyInput.value = val;
+            _updateBuyLevelCost();
+        }, { passive: false });
+
+        wheelViewport.addEventListener('scroll', function() {
+            if (!_passBuyWheel.max) return;
+            if (_passBuyWheel.raf) cancelAnimationFrame(_passBuyWheel.raf);
+            _passBuyWheel.raf = requestAnimationFrame(function() {
+                _passBuyWheel.raf = 0;
+                var idx = Math.round(wheelViewport.scrollTop / _passBuyWheel.itemH);
+                var val = Math.max(1, Math.min(_passBuyWheel.max, idx + 1));
+                _highlightPassWheelItem(val);
+                if ((parseInt(buyInput.value, 10) || 1) !== val) {
+                    buyInput.value = val;
+                    _passBuyWheel.syncing = true;
+                    _updateBuyLevelCost();
+                    _passBuyWheel.syncing = false;
+                }
+            });
+        });
+        // 点击滚轮中的数字：直接选中该数值
+        wheelViewport.addEventListener('click', function(e) {
+            var item = e.target.closest('.pass-wheel-item');
+            if (!item) return;
+            var val = parseInt(item.getAttribute('data-val'), 10) || 1;
+            buyInput.value = val;
+            _updateBuyLevelCost();
+        });
+    }
+
+    // 最低 / 最高 快捷跳转
+    document.getElementById('passStepLowest').addEventListener('click', _passBuyJumpToLowest);
+    document.getElementById('passStepHighest').addEventListener('click', _passBuyJumpToHighest);
+
     // 购买等级 ± 步进：单击一次一步，长按可快速批量增减（bindHoldRepeat 由 warehouse.js 提供）
     function _passBuyStep(delta) {
         var n = parseInt(buyInput.value, 10) || 1;
@@ -3217,6 +3641,8 @@ function _bindPassEvents() {
         if (passDevMenu.classList.contains('pass-dev-menu-open')) {
             _updatePassDevDropdownHeight();
         }
+        // 子条目气泡需跟随条目重新定位
+        _positionPassSubtabBubble();
     });
 
     if (passDevMenuBtn) {
@@ -3242,6 +3668,9 @@ function _bindPassEvents() {
             else if (action === 'unlockSeason') _togglePassDevUnlock();
             else if (action === 'forceLock') passDevToggleForceLocked();
             else if (action === 'offSeason') passDevToggleOffSeason();
+            else if (action === 'enableLimitedAll') passDevLimitedEnableAll();
+            else if (action === 'completeLimitedAll') passDevLimitedCompleteAll();
+            else if (action === 'resetLimitedAll') passDevLimitedResetAll();
             else if (action === 'enableWeekly12All') passDevWeekly12EnableAll();
             else if (action === 'completeWeekly12All') passDevWeekly12CompleteAll();
             else if (action === 'disableWeekly12All') passDevWeekly12DisableAll();
@@ -3307,8 +3736,11 @@ function _openBuyLevelModal() {
     var input = document.getElementById('passBuyLevelInput');
     input.value = 1;
     input.max = max;
-    _updateBuyLevelCost();
+    // 先显示弹窗，保证滚轮可视区域有真实高度后再构建数字轨道
+    _passBuyHighestStep = 0;
     document.getElementById('passBuyLevelModal').style.display = 'flex';
+    _updateBuyLevelCost();
+    _buildPassBuyWheel(max);
 }
 
 function _closeBuyLevelModal() {
@@ -3905,11 +4337,93 @@ function _updateBuyLevelCost() {
 
     var warn = document.getElementById('passBuyLevelWarn');
     var balance = getPreCoinBalance();
+    var balanceEl = document.getElementById('passBuyBalanceNum');
+    if (balanceEl) balanceEl.textContent = balance.toLocaleString();
     if (cost > balance) {
         warn.textContent = 'PRE Coin 不足，当前余额：' + balance + ' 枚';
         warn.style.display = 'block';
     } else {
         warn.style.display = 'none';
+    }
+
+    // 输入框 / ± 步进 / 滚轮互相同步：数值变化后让右侧滚轮滚到对应数字
+    // 滚轮自身滚动引发时不再回写 scrollTop，避免打断用户的滑动
+    if (!_passBuyWheel.syncing) _setPassWheelValue(n);
+}
+
+// ==================== 购买等级：数字滚轮 ====================
+// 右侧数字滚轮：可上下滚动快速选择等级；中间被选中的数字放大并由圆形外框高亮，
+// 滚动 / 点击数字 / 输入框输入 / ± 步进 均会互相同步。
+var _passBuyWheel = { max: 0, itemH: 46, active: 0, raf: 0, syncing: false };
+
+// 构建 1~max 的数字轨道（打开弹窗时调用）
+function _buildPassBuyWheel(max) {
+    var track = document.getElementById('passBuyWheelTrack');
+    var viewport = document.getElementById('passBuyWheelViewport');
+    if (!track || !viewport) return;
+    max = Math.max(1, parseInt(max, 10) || 1);
+    var html = '';
+    for (var i = 1; i <= max; i++) {
+        html += '<div class="pass-wheel-item" data-val="' + i + '">' + i + '</div>';
+    }
+    track.innerHTML = html;
+    _passBuyWheel.max = max;
+    // 测量单项高度，并按可视高度补齐上下留白，保证首个 / 最后一个数字也能滚到圆心
+    var item = track.querySelector('.pass-wheel-item');
+    _passBuyWheel.itemH = (item && item.offsetHeight) || 46;
+    var pad = Math.max(0, Math.round((viewport.clientHeight - _passBuyWheel.itemH) / 2));
+    track.style.padding = pad + 'px 0';
+    _passBuyWheel.active = 0;
+    _setPassWheelValue(parseInt(document.getElementById('passBuyLevelInput').value, 10) || 1);
+}
+
+// 让滚轮定位到指定等级（不触发反向同步）
+function _setPassWheelValue(val) {
+    var viewport = document.getElementById('passBuyWheelViewport');
+    if (!viewport || !_passBuyWheel.max) return;
+    var n = Math.max(1, Math.min(_passBuyWheel.max, parseInt(val, 10) || 1));
+    viewport.scrollTop = (n - 1) * _passBuyWheel.itemH;
+    _highlightPassWheelItem(n);
+}
+
+// 高亮中间被选中的数字
+function _highlightPassWheelItem(n) {
+    if (_passBuyWheel.active === n) return;
+    _passBuyWheel.active = n;
+    var track = document.getElementById('passBuyWheelTrack');
+    if (!track) return;
+    track.querySelectorAll('.pass-wheel-item').forEach(function(el) {
+        el.classList.toggle('active', parseInt(el.getAttribute('data-val'), 10) === n);
+    });
+}
+
+// ==================== 购买等级：最低 / 最高 快捷跳转 ====================
+// 第一次点「最高」→ 跳到当前 PRE Coin 能负担的最大等级；
+// 已点过一次后再点「最高」→ 直接跳到可购买等级上限（即便余额不足）。
+var _passBuyHighestStep = 0;
+
+function _passBuySetValue(n) {
+    var input = document.getElementById('passBuyLevelInput');
+    if (!input) return;
+    input.value = n;
+    _updateBuyLevelCost();
+}
+
+function _passBuyJumpToLowest() {
+    _passBuySetValue(1);
+}
+
+function _passBuyJumpToHighest() {
+    var max = Math.max(1, PASS_CONFIG.levelCap - getPassData().level);
+    if (_passBuyHighestStep === 0) {
+        // 首次：按当前余额可负担的等级数取上限（至少 1 级）
+        var affordable = Math.floor(getPreCoinBalance() / PASS_CONFIG.precoinPerLevel);
+        affordable = Math.max(1, Math.min(max, affordable));
+        _passBuyHighestStep = 1;
+        _passBuySetValue(affordable);
+    } else {
+        // 再次点击：直接到当前可购买等级上限
+        _passBuySetValue(max);
     }
 }
 
@@ -4067,7 +4581,7 @@ function _closeBuyBundleModal() {
 function _passQuickClaimScan(apply) {
     var result = { count: 0, exp: 0 };
     var tab = _passUI.activeTab;
-    if (tab !== 'tasks' && tab !== 'weekly12' && tab !== 'boost') return result;
+    if (tab !== 'tasks' && tab !== 'seasonTasks' && tab !== 'weekly12' && tab !== 'boost') return result;
     if (_isPassSeasonLocked()) return result;
 
     var data = getPassData();
@@ -4078,10 +4592,29 @@ function _passQuickClaimScan(apply) {
         data = ensureSeasonTasks(data);
         var groups = [
             { pool: PASS_DAILY_TASK_POOL, arr: data.dailyTasks || [] },
-            { pool: PASS_WEEKLY_TASK_POOL, arr: data.weeklyTasks || [] },
-            { pool: buildSeasonTasks(), arr: data.seasonTasks || [] }
+            { pool: PASS_WEEKLY_TASK_POOL, arr: data.weeklyTasks || [] }
         ];
         groups.forEach(function(g) {
+            g.arr.forEach(function(entry) {
+                var def = null;
+                for (var i = 0; i < g.pool.length; i++) {
+                    if (g.pool[i].id === entry.id) { def = g.pool[i]; break; }
+                }
+                if (!def || entry.claimed) return;
+                if ((entry.progress || 0) < def.target) return;
+                result.count++;
+                result.exp += def.exp;
+                if (apply) entry.claimed = true;
+            });
+        });
+    } else if (tab === 'seasonTasks') {
+        data = ensureSeasonTasks(data);
+        data = ensureLimitedTasks(data);
+        var seasonGroups = [
+            { pool: buildSeasonTasks(), arr: data.seasonTasks || [] },
+            { pool: getPassLimitedVisibleTasks(), arr: data.limitedTasks || [] }
+        ];
+        seasonGroups.forEach(function(g) {
             g.arr.forEach(function(entry) {
                 var def = null;
                 for (var i = 0; i < g.pool.length; i++) {
@@ -4134,7 +4667,7 @@ function _updatePassQuickClaimBar() {
     var info = document.getElementById('passQuickClaimInfo');
     if (!bar || !btn) return;
     var tab = _passUI.activeTab;
-    var visible = (tab === 'tasks' || tab === 'weekly12' || tab === 'boost') && _getPassSeasonState() === 'active';
+    var visible = (tab === 'tasks' || tab === 'seasonTasks' || tab === 'weekly12' || tab === 'boost') && _getPassSeasonState() === 'active';
     bar.style.display = visible ? '' : 'none';
     if (!visible) return;
     var scan = _passQuickClaimScan(false);
@@ -4175,38 +4708,94 @@ function passClaimAllCompletedTasks() {
     return true;
 }
 
+// ==================== 子条目悬浮气泡 ====================
+// 含子条目的条目（通行证任务 / 每周事项）不再把子按钮排在条目最右侧，
+// 改为在经验值进度条下方、对应条目上方显示一个悬浮气泡承载该条目的全部子条目。
+// 选中子条目后气泡常驻显示；只有切换到无子条目的条目时才淡出隐藏。
+function _updatePassSubtabBubble(tab) {
+    var bubble = document.getElementById('passSubtabBubble');
+    if (!bubble) return;
+    if (typeof tab !== 'string') tab = _passUI.activeTab;
+    var groupTasks = document.getElementById('passSubtabsInline');
+    var groupSeason = document.getElementById('passSeasonSubtabsInline');
+    var groupWeekly12 = document.getElementById('passWeekly12SubtabsInline');
+    var isTasks = tab === 'tasks';
+    var isSeasonTasks = tab === 'seasonTasks';
+    var isWeekly12 = tab === 'weekly12';
+    if (groupTasks) groupTasks.classList.toggle('pass-subtabs-inline-active', isTasks);
+    if (groupSeason) groupSeason.classList.toggle('pass-subtabs-inline-active', isSeasonTasks);
+    if (groupWeekly12) groupWeekly12.classList.toggle('pass-subtabs-inline-active', isWeekly12);
+    var visible = isTasks || isSeasonTasks || isWeekly12;
+    bubble.classList.toggle('pass-subtab-bubble-show', visible);
+    bubble.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (visible) _positionPassSubtabBubble();
+}
+
+// 定位气泡：水平居中对齐当前条目（气泡内箭头指向条目），垂直贴住 Tab 栏顶部（即经验值进度条下方）
+function _positionPassSubtabBubble() {
+    var bubble = document.getElementById('passSubtabBubble');
+    if (!bubble || !bubble.classList.contains('pass-subtab-bubble-show')) return;
+    var overlay = _passUI.overlay;
+    if (!overlay || overlay.style.display === 'none') return;
+    var container = overlay.querySelector('.pass-container');
+    var anchorId = _passUI.activeTab === 'weekly12' ? 'passTabWeekly12'
+                 : (_passUI.activeTab === 'seasonTasks' ? 'passTabSeasonTasks' : 'passTabTasks');
+    var anchor = document.getElementById(anchorId);
+    if (!container || !anchor) return;
+    var tabs = container.querySelector('.pass-tabs');
+    var cRect = container.getBoundingClientRect();
+    if (!cRect.width) return;
+    var aRect = anchor.getBoundingClientRect();
+    var anchorCenter = aRect.left - cRect.left + aRect.width / 2;
+    var width = bubble.offsetWidth || 0;
+    // 夹紧气泡位置，避免超出通行证左右边界
+    var minLeft = width / 2 + 10;
+    var maxLeft = cRect.width - width / 2 - 10;
+    var left = (maxLeft > minLeft) ? Math.max(minLeft, Math.min(maxLeft, anchorCenter)) : anchorCenter;
+    var tabsTop = tabs ? (tabs.getBoundingClientRect().top - cRect.top) : 0;
+    bubble.style.left = left + 'px';
+    bubble.style.bottom = (cRect.height - tabsTop + 8) + 'px';
+    // 气泡被夹紧时，箭头单独偏移指向真实条目中心
+    var arrow = bubble.querySelector('.pass-subtab-bubble-arrow');
+    if (arrow) {
+        var arrowLeft = anchorCenter - (left - width / 2);
+        arrow.style.left = Math.max(14, Math.min(width - 14, arrowLeft)) + 'px';
+    }
+}
+
 function _switchPassTab(tab) {
     _passUI.activeTab = tab;
     document.getElementById('passTabRewards').classList.toggle('active', tab === 'rewards');
     document.getElementById('passTabTasks').classList.toggle('active', tab === 'tasks');
+    document.getElementById('passTabSeasonTasks').classList.toggle('active', tab === 'seasonTasks');
     document.getElementById('passTabWeekly12').classList.toggle('active', tab === 'weekly12');
     document.getElementById('passTabPhase').classList.toggle('active', tab === 'phase');
     document.getElementById('passTabProgress').classList.toggle('active', tab === 'progress');
     document.getElementById('passTabBoost').classList.toggle('active', tab === 'boost');
     document.getElementById('passViewRewards').classList.toggle('pass-view-hidden', tab !== 'rewards');
     document.getElementById('passViewTasks').classList.toggle('pass-view-hidden', tab !== 'tasks');
+    document.getElementById('passViewSeason').classList.toggle('pass-view-hidden', tab !== 'seasonTasks');
     document.getElementById('passViewWeekly12').classList.toggle('pass-view-hidden', tab !== 'weekly12');
     document.getElementById('passViewPhase').classList.toggle('pass-view-hidden', tab !== 'phase');
     document.getElementById('passViewProgress').classList.toggle('pass-view-hidden', tab !== 'progress');
     document.getElementById('passViewBoost').classList.toggle('pass-view-hidden', tab !== 'boost');
     // 滚动提示仅奖励页显示
     var scrollHint = document.getElementById('passScrollHint');
-    if (scrollHint) scrollHint.style.display = (tab === 'tasks' || tab === 'weekly12' || tab === 'boost' || tab === 'phase' || tab === 'progress') ? 'none' : '';
+    if (scrollHint) scrollHint.style.display = (tab === 'tasks' || tab === 'seasonTasks' || tab === 'weekly12' || tab === 'boost' || tab === 'phase' || tab === 'progress') ? 'none' : '';
     // 刷新倒计时标签仅任务页显示（每周事项使用独立倒计时标签）
     var refreshHint = document.getElementById('passRefreshHint');
     if (refreshHint) refreshHint.style.display = tab === 'tasks' ? '' : 'none';
-    // 子标签：点击「通行证任务」后从其右侧从左到右滑出；离开任务页即收起
-    var subtabsInline = document.getElementById('passSubtabsInline');
-    if (subtabsInline) subtabsInline.classList.toggle('pass-subtabs-inline-active', tab === 'tasks');
-    // 周次子标签：点击「每周事项」后从其右侧从左到右滑出；离开每周事项页即收起
-    var weekly12SubtabsInline = document.getElementById('passWeekly12SubtabsInline');
-    if (weekly12SubtabsInline) weekly12SubtabsInline.classList.toggle('pass-subtabs-inline-active', tab === 'weekly12');
+    // 子条目气泡：含子条目的条目在同名条目上方以悬浮气泡展示其全部子条目，
+    // 选中子条目后气泡常驻；切换到无子条目的条目时淡出消失
+    _updatePassSubtabBubble(tab);
     // Tab 栏内每周事项倒计时：离开每周事项页即收起（内容为空时同样保持隐藏）
     var weekly12Countdown = document.getElementById('passWeekly12CountdownTab');
     if (weekly12Countdown) weekly12Countdown.style.display =
         (tab === 'weekly12' && weekly12Countdown.innerHTML.trim()) ? 'inline-flex' : 'none';
     if (tab === 'tasks') {
         _switchPassSubTab(_passUI.activeSubTab);
+    } else if (tab === 'seasonTasks') {
+        _switchPassSeasonSub(_passUI.activeSeasonSub);
     } else if (tab === 'weekly12') {
         _renderPassWeekly12Subtabs();
         _switchPassWeekly12Week(_passUI.activeWeek12);
@@ -4219,17 +4808,33 @@ function _switchPassTab(tab) {
     }
     // 点击「赛季通行证」：等级卡片自动平滑滚动到当前等级
     if (tab === 'rewards') _scrollPassRewardsToCurrentLevel(true);
+    // 3D 物品展示：仅在「赛季通行证」条目内自动轮换
+    if (tab === 'rewards') _passShowcaseStart();
+    else _passShowcaseStop();
     // 「全部领取」仅在「赛季通行证」条目内显示，避免与其他条目的一键领取功能混淆
     var claimAllBtn = document.getElementById('passBtnClaimAll');
     if (claimAllBtn) claimAllBtn.style.display = (tab === 'rewards') ? '' : 'none';
     // 「一键领取已完成内容」bar：仅在任务 / 每周事项 / 等级提速条目内显示
     _updatePassQuickClaimBar();
+    // 子条目渲染后重新贴合条目定位（周次按钮数量变化会改变气泡宽度）
+    _positionPassSubtabBubble();
 }
 
 function _switchPassSubTab(sub) {
+    if (sub !== 'daily' && sub !== 'weekly') sub = 'daily';
     _passUI.activeSubTab = sub;
     _passUI.overlay.querySelectorAll('#passSubtabsInline .pass-subtab').forEach(function(st) {
         st.classList.toggle('active', st.getAttribute('data-sub') === sub);
+    });
+    renderPassUI();
+}
+
+// 切换赛季任务子条目（常驻任务 / 限时任务）
+function _switchPassSeasonSub(sub) {
+    if (sub !== 'resident' && sub !== 'limited') sub = 'resident';
+    _passUI.activeSeasonSub = sub;
+    _passUI.overlay.querySelectorAll('#passSeasonSubtabsInline .pass-subtab').forEach(function(st) {
+        st.classList.toggle('active', st.getAttribute('data-season-sub') === sub);
     });
     renderPassUI();
 }
@@ -4466,13 +5071,20 @@ function renderPassUI() {
         var wk12DisableIcon = wk12DisableItem.querySelector('.pass-dev-item-state');
         if (wk12DisableIcon) wk12DisableIcon.title = _isWeekly12DevUnlocked() ? '当前已开启' : '当前已关闭';
     }
+    // 同步「启用全部限时任务」toggle 状态
+    var limitedEnableItem = document.querySelector('#passDevDropdown [data-dev-action="enableLimitedAll"]');
+    if (limitedEnableItem) {
+        limitedEnableItem.classList.toggle('pass-dev-item-on', !!_passDevLimitedUnlockAll);
+        var limitedEnableIcon = limitedEnableItem.querySelector('.pass-dev-item-state');
+        if (limitedEnableIcon) limitedEnableIcon.title = _passDevLimitedUnlockAll ? '当前已开启' : '当前已关闭';
+    }
     var devMenuBtn = document.getElementById('passDevMenuBtn');
     if (devMenuBtn) devMenuBtn.classList.toggle('pass-btn-dev-active', _passDevUnlockAll);
     if (!devOn && devMenuEl) devMenuEl.classList.remove('pass-dev-menu-open');
 
     // 滚动提示仅在有奖励内容时显示（任务页 / 赛季锁定时隐藏）
     var scrollHint = document.getElementById('passScrollHint');
-    if (scrollHint) scrollHint.style.display = (_passUI.activeTab === 'tasks' || _passUI.activeTab === 'weekly12' || _passUI.activeTab === 'boost' || seasonLocked) ? 'none' : '';
+    if (scrollHint) scrollHint.style.display = (_passUI.activeTab === 'tasks' || _passUI.activeTab === 'seasonTasks' || _passUI.activeTab === 'weekly12' || _passUI.activeTab === 'boost' || seasonLocked) ? 'none' : '';
 
     // 等级提速条目：仅等待期 / 启用期（倒数第二周起）显示，其余时间隐藏
     var boostState = _getPassBoostState();
@@ -4484,6 +5096,11 @@ function renderPassUI() {
 
     // 任务
     _renderPassTasks(data);
+
+    // 赛季任务（常驻任务 / 限时任务）
+    if (_passUI.activeTab === 'seasonTasks') {
+        _renderPassSeasonTasks(data);
+    }
 
     // 每周事项（每周事项 Tab 激活时渲染）
     if (_passUI.activeTab === 'weekly12') {
@@ -4509,6 +5126,9 @@ function renderPassUI() {
     var claimAllBtnEl = document.getElementById('passBtnClaimAll');
     if (claimAllBtnEl) claimAllBtnEl.style.display = (_passUI.activeTab === 'rewards') ? '' : 'none';
     _updatePassQuickClaimBar();
+    // 内容重渲染后同步子条目气泡的可见性与位置（含重新打开通行证时恢复常驻状态）
+    _updatePassSubtabBubble(_passUI.activeTab);
+    _positionPassSubtabBubble();
 }
 
 // ==================== EX 溢出等级卡片 ====================
@@ -4601,6 +5221,155 @@ function _buildPassExCardHtml(data) {
     '</div>';
 }
 
+// ==================== 本赛季物品 3D 展示（赛季通行证条目右侧） ====================
+// 汇总本赛季全部等级奖励中的物品（同种物品合并数量），以 3D 玻璃卡片依次轮换展示；
+// 支持自动轮换 + 左右三角手动切换 + 鼠标跟随倾斜的悬浮效果。
+var _passShowcase = {
+    items: [],
+    index: 0,
+    timer: null,
+    hover: false,
+    delay: 4800,
+    lastPaintKey: '',
+    built: false
+};
+
+function _passShowcaseHexRgb(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return '111, 227, 255';
+    return parseInt(m[1].slice(0, 2), 16) + ', ' + parseInt(m[1].slice(2, 4), 16) + ', ' + parseInt(m[1].slice(4, 6), 16);
+}
+
+// 汇总本赛季通行证物品：免费 + 付费档位全部物品按 id 合并数量，并附加 PRE Coin 合计
+function _passShowcaseBuildItems() {
+    var W = (typeof WAREHOUSE_ITEMS !== 'undefined') ? WAREHOUSE_ITEMS : {};
+    var RARITY = (typeof WAREHOUSE_RARITY !== 'undefined') ? WAREHOUSE_RARITY : {};
+    var map = {};
+    var order = [];
+    function push(it, qty) {
+        if (!it || !it.id) return;
+        if (!map[it.id]) {
+            map[it.id] = { id: it.id, name: it.name, icon: it.icon, color: it.color, qty: 0 };
+            order.push(it.id);
+        }
+        map[it.id].qty += (qty || 0);
+    }
+    var precoinTotal = 0;
+    buildPassRewards().forEach(function(r) {
+        push(r.freeItem, r.freeItem.qty);
+        (r.premiumItems || []).forEach(function(it) { push(it, it.qty); });
+        precoinTotal += r.premiumPrecoin || 0;
+    });
+    if (precoinTotal > 0) {
+        push({ id: 'precoin', name: 'PRE Coin', icon: 'fas fa-coins', color: '#ffd93d' }, precoinTotal);
+    }
+
+    var rankMap = { legendary: 4, epic: 3, rare: 2, common: 1 };
+    var items = order.map(function(id) {
+        var it = map[id];
+        var rarity = (W[id] && W[id].rarity) || '';
+        var meta = (id === 'precoin')
+            ? { name: '货币', color: '#ffd93d' }
+            : (RARITY[rarity] || { name: '普通', color: '#9aa0a6' });
+        it.rarityName = meta.name;
+        it.rarityColor = meta.color;
+        it.rank = (id === 'precoin') ? 5 : (rankMap[rarity] || 1);
+        return it;
+    });
+    // 稀有度优先、数量次之：展示顺序更有层次
+    items.sort(function(a, b) {
+        if (b.rank !== a.rank) return b.rank - a.rank;
+        if (b.qty !== a.qty) return b.qty - a.qty;
+        return a.name.localeCompare(b.name);
+    });
+    return items;
+}
+
+function _showPassShowcase(show) {
+    var el = document.getElementById('passShowcase');
+    if (!el) return;
+    el.classList.toggle('pass-showcase-hidden', !show);
+    if (!show) _passShowcaseStop();
+}
+
+function _passShowcasePaint() {
+    var stage = document.getElementById('passShowcaseStage');
+    if (!stage) return;
+    if (!_passShowcase.built) {
+        _passShowcase.items = _passShowcaseBuildItems();
+        _passShowcase.built = true;
+    }
+    var items = _passShowcase.items;
+    if (!items.length) return;
+    var len = items.length;
+    _passShowcase.index = ((_passShowcase.index % len) + len) % len;
+    var it = items[_passShowcase.index];
+
+    stage.style.setProperty('--ps-accent', it.color || '#6fe3ff');
+    stage.style.setProperty('--ps-accent-rgb', _passShowcaseHexRgb(it.color));
+
+    // 同一件物品不重复重建卡片，避免其它渲染触发时打断入场动画
+    var paintKey = _passShowcase.index + '|' + len;
+    var card = document.getElementById('passShowcaseCard');
+    if (card && paintKey !== _passShowcase.lastPaintKey) {
+        var plainIcon = _passItemIconHtml(it.icon);
+        var coloredIcon = _passItemIconHtml(it.icon, it.color);
+        card.innerHTML =
+            '<div class="pass-showcase-card">' +
+                '<span class="pass-showcase-sheen"></span>' +
+                '<div class="pass-showcase-icon3d">' +
+                    '<span class="pass-showcase-icon-copy c1">' + plainIcon + '</span>' +
+                    '<span class="pass-showcase-icon-copy c2">' + plainIcon + '</span>' +
+                    '<span class="pass-showcase-icon-main">' + coloredIcon + '</span>' +
+                '</div>' +
+                '<div class="pass-showcase-chips">' +
+                    '<span class="pass-showcase-chip" style="color:' + it.rarityColor + ';border-color:' + it.rarityColor + ';">' + it.rarityName + '</span>' +
+                    '<span class="pass-showcase-chip">全赛季合计</span>' +
+                '</div>' +
+            '</div>';
+        _passShowcase.lastPaintKey = paintKey;
+    }
+
+    var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+    var idxEl = document.getElementById('passShowcaseIndex');
+    if (idxEl) idxEl.textContent = pad(_passShowcase.index + 1) + ' / ' + pad(len);
+    var nameEl = document.getElementById('passShowcaseName');
+    if (nameEl) nameEl.textContent = it.name;
+    var metaEl = document.getElementById('passShowcaseMeta');
+    if (metaEl) metaEl.textContent = '本赛季合计 ×' + it.qty.toLocaleString();
+}
+
+function _passShowcaseGoTo(next) {
+    if (!_passShowcase.items.length) return;
+    _passShowcase.index = next;
+    _passShowcasePaint();
+    if (!_passShowcase.hover) _passShowcaseStart();
+}
+
+function _passShowcaseStop() {
+    if (_passShowcase.timer) {
+        clearInterval(_passShowcase.timer);
+        _passShowcase.timer = null;
+    }
+}
+
+function _passShowcaseStart() {
+    _passShowcaseStop();
+    var el = document.getElementById('passShowcase');
+    if (!el || el.classList.contains('pass-showcase-hidden')) return;
+    if (!_passShowcase.built) {
+        _passShowcase.items = _passShowcaseBuildItems();
+        _passShowcase.built = true;
+    }
+    if (_passShowcase.items.length < 2) return;
+    _passShowcase.timer = setInterval(function() {
+        if (_passShowcase.hover || document.hidden) return;
+        if (_passUI.activeTab !== 'rewards') return;
+        _passShowcase.index++;
+        _passShowcasePaint();
+    }, _passShowcase.delay);
+}
+
 // ==================== 奖励网格渲染 ====================
 function _renderPassRewards(data) {
     var grid = document.getElementById('passRewardsGrid');
@@ -4648,6 +5417,8 @@ function _renderPassRewards(data) {
             claimAllBtn.disabled = true;
             claimAllBtn.innerHTML = '<i class="fas fa-gifts"></i> 全部领取';
         }
+        // 赛季未开启 / 已结束：同时隐藏右侧物品 3D 展示
+        _showPassShowcase(false);
         return;
     }
 
@@ -4800,6 +5571,10 @@ function _renderPassRewards(data) {
             }
         });
     });
+
+    // 右侧 3D 物品展示：赛季进行中显示并轮换当前物品
+    _showPassShowcase(true);
+    _passShowcasePaint();
 }
 
 // 自动滚动奖励网格：让当前通行证等级卡片成为首个可见卡片
@@ -4865,7 +5640,7 @@ function _renderPassTasks(data) {
             if (nextDaily <= dNow8) nextDaily += 24 * 3600 * 1000;
             var dcd = _fmtSeasonCountdown(nextDaily - dNow8);
             hintText.textContent = '下次日常刷新将在 ' + dcd.days + ' 天 ' + dcd.hours + ' 时 ' + dcd.minutes + ' 分后';
-        } else if (sub === 'weekly') {
+        } else {
             // 周常按 UTC+8 每周一凌晨 4 点刷新，计算距下一个刷新点的精确时长
             var wNow8 = Date.now() + 8 * 3600 * 1000;
             var w8 = new Date(wNow8);
@@ -4880,10 +5655,6 @@ function _renderPassTasks(data) {
             var nextWeekly = Date.UTC(w8.getUTCFullYear(), w8.getUTCMonth(), w8.getUTCDate() + addDays, 4, 0, 0);
             var wcd = _fmtSeasonCountdown(nextWeekly - wNow8);
             hintText.textContent = '下次周常刷新将在 ' + wcd.days + ' 天 ' + wcd.hours + ' 时 ' + wcd.minutes + ' 分后';
-        } else {
-            var seasonMs = new Date(PASS_CONFIG.endTime).getTime() - Date.now();
-            var seasonCd = _fmtSeasonCountdown(seasonMs);
-            hintText.textContent = seasonCd.days + ' 天 ' + seasonCd.hours + ' 时 ' + seasonCd.minutes + ' 分后结束';
         }
     }
 
@@ -4917,8 +5688,7 @@ function _renderPassTasks(data) {
 
     var pool, arr;
     if (sub === 'daily') { pool = PASS_DAILY_TASK_POOL; arr = data.dailyTasks; }
-    else if (sub === 'weekly') { pool = PASS_WEEKLY_TASK_POOL; arr = data.weeklyTasks; }
-    else { pool = buildSeasonTasks(); arr = data.seasonTasks; }
+    else { sub = 'weekly'; pool = PASS_WEEKLY_TASK_POOL; arr = data.weeklyTasks; }
 
     // 确保 pool 顺序：按已完成/未完成
     var html = '';
@@ -4976,6 +5746,159 @@ function _renderPassTasks(data) {
             if (passClaimTask(type, id)) {
                 renderPassUI();
             }
+        });
+    });
+}
+
+// ==================== 赛季任务渲染（常驻 15 / 限时 12） ====================
+function _passSeasonTaskCardHtml(def, entry, claimClass, extraAttrs) {
+    entry = entry || { progress: 0, claimed: false };
+    var complete = (entry.progress || 0) >= def.target;
+    var percent = Math.min(100, Math.floor(((entry.progress || 0) / def.target) * 100));
+    var cls = 'pass-task-item';
+    if (entry.claimed) cls += ' pass-task-done';
+    else if (complete) cls += ' pass-task-ready';
+
+    var btnCls = (entry.claimed || !complete) ? 'pass-btn-disabled' : 'pass-btn-primary';
+    var btnText = entry.claimed
+        ? '<i class="fas fa-check"></i> 已领取'
+        : (complete ? '<i class="fas fa-bolt"></i> 领取经验' : '进行中');
+    var btnDisabled = (entry.claimed || !complete) ? 'disabled' : '';
+
+    return `
+<div class="${cls}">
+    <div class="pass-task-title">
+        <i class="fas fa-circle-check"></i>
+        <div class="pass-task-name">${def.title}</div>
+        <div class="pass-task-exp-tag">+${def.exp} <i class="fas fa-bolt"></i></div>
+    </div>
+    <div class="pass-task-desc">${def.desc}</div>
+    <div class="pass-task-bar-wrap">
+        <div class="pass-task-bar">
+            <div class="pass-task-bar-fill" style="width:${percent}%;"></div>
+        </div>
+        <div class="pass-task-bar-text">${Math.min(entry.progress || 0, def.target)} / ${def.target}</div>
+    </div>
+    <button class="pass-btn ${btnCls} ${claimClass}" ${extraAttrs || ''} ${btnDisabled}>
+        ${btnText}
+    </button>
+</div>
+`;
+}
+
+function _renderPassSeasonTasks(data) {
+    var list = document.getElementById('passSeasonTasksList');
+    if (!list) return;
+    data = data || getPassData();
+
+    var seasonLocked = _isPassSeasonLocked();
+    var seasonState = _getPassSeasonState();
+    if (seasonLocked) {
+        if (seasonState === 'ended') {
+            list.innerHTML = '<div class="pass-season-banner pass-season-banner-ended">' +
+                '<i class="fas fa-flag-checkered"></i>' +
+                '<div class="pass-season-banner-text">' +
+                    '<div class="pass-season-banner-title">当前赛季已经结束</div>' +
+                    '<div class="pass-season-banner-desc">赛季任务已不可完成，请等待下一赛季开启</div>' +
+                '</div>' +
+            '</div>';
+        } else {
+            var desc = _passDevForceLocked
+                ? '通行证已恢复至未开启状态'
+                : '赛季任务还剩 <b>' + _getPassSeasonDaysUntilStart() + '</b> 天开启';
+            list.innerHTML = _buildPassLockedCard({
+                title: '赛季任务尚未开启',
+                desc: desc,
+                note: '赛季开启后，常驻任务与限时任务将同步开放'
+            });
+        }
+        return;
+    }
+
+    if (_passUI.activeSeasonSub === 'limited') {
+        _renderPassLimitedTasks(list, data);
+        return;
+    }
+
+    data = ensureSeasonTasks(data);
+    var html = '';
+    buildSeasonTasks().forEach(function(def) {
+        var entry = null;
+        for (var i = 0; i < (data.seasonTasks || []).length; i++) {
+            if (data.seasonTasks[i].id === def.id) { entry = data.seasonTasks[i]; break; }
+        }
+        html += _passSeasonTaskCardHtml(def, entry, 'pass-season-task-claim', 'data-task-id="' + def.id + '"');
+    });
+    list.innerHTML = html;
+
+    list.querySelectorAll('.pass-season-task-claim').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var id = this.getAttribute('data-task-id');
+            if (passClaimTask('season', id)) renderPassUI();
+        });
+    });
+}
+
+// 限时任务视图：按阶段分类上下排列；未开放阶段仅展示开放时间，不泄露任务内容
+function _renderPassLimitedTasks(list, data) {
+    data = ensureLimitedTasks(data);
+    var nextPhase = _getPassLimitedNextPhase();
+    var html = '';
+
+    if (!nextPhase) {
+        html += '<div class="pass-limited-note pass-limited-note-open">' +
+            '<i class="fas fa-circle-check"></i> 限时任务已全部开放（共 ' + PASS_LIMITED_TASKS.length + ' 个）' +
+        '</div>';
+    } else {
+        var leftMs = Math.max(0, new Date(nextPhase.unlock).getTime() - Date.now());
+        var cd = _fmtSeasonCountdown(leftMs);
+        html += '<div class="pass-limited-note">' +
+            '<i class="fas fa-hourglass-half"></i> 下一次限时任务将在 <b>' + _fmtPassUTC8(nextPhase.unlock) + '</b>（UTC+8）追加 · 还有 ' +
+            cd.days + ' 天 ' + cd.hours + ' 时 ' + cd.minutes + ' 分' +
+        '</div>';
+    }
+
+    PASS_LIMITED_PHASES.forEach(function(phase) {
+        var open = _isPassLimitedPhaseOpen(phase.id);
+        var tasks = PASS_LIMITED_TASKS.filter(function(t) { return t.phase === phase.id; });
+
+        html += '<div class="pass-limited-phase">';
+        html += '<div class="pass-limited-phase-head">' +
+            '<div class="pass-limited-phase-title"><i class="fas fa-layer-group"></i> ' + phase.name + '</div>' +
+            '<div class="pass-limited-phase-sub">' + tasks.length + ' 个任务</div>' +
+            (open
+                ? '<span class="pass-limited-phase-state open"><i class="fas fa-circle-check"></i> 已开放</span>'
+                : '<span class="pass-limited-phase-state locked"><i class="fas fa-lock"></i> ' + _fmtPassUTC8(phase.unlock) + ' 开放</span>') +
+        '</div>';
+
+        if (open) {
+            html += '<div class="pass-limited-phase-grid">';
+            tasks.forEach(function(def) {
+                var entry = null;
+                for (var i = 0; i < (data.limitedTasks || []).length; i++) {
+                    if (data.limitedTasks[i].id === def.id) { entry = data.limitedTasks[i]; break; }
+                }
+                html += _passSeasonTaskCardHtml(def, entry, 'pass-limited-task-claim', 'data-task-id="' + def.id + '"');
+            });
+            html += '</div>';
+        } else {
+            html += '<div class="pass-limited-lock">' +
+                '<div class="pass-limited-lock-icon"><i class="fas fa-lock"></i></div>' +
+                '<div class="pass-limited-lock-info">' +
+                    '<div class="pass-limited-lock-title">' + phase.name + '限时任务尚未开放</div>' +
+                    '<div class="pass-limited-lock-desc">该阶段 ' + tasks.length + ' 个任务将于 <b>' + _fmtPassUTC8(phase.unlock) + '</b>（UTC+8）追加，开放后可查看并完成</div>' +
+                '</div>' +
+            '</div>';
+        }
+        html += '</div>';
+    });
+
+    list.innerHTML = html;
+
+    list.querySelectorAll('.pass-limited-task-claim').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var id = this.getAttribute('data-task-id');
+            if (passClaimLimitedTask(id)) renderPassUI();
         });
     });
 }
@@ -5276,11 +6199,37 @@ function _passBuildProgressStats(dataOverride, opts) {
     var levelDetail = Math.min(data.level, cap) + ' / ' + cap + ' 级';
     if (data.level >= cap) levelDetail += ' · 已达满级';
 
-    // 2) 通行证任务总进度（仅赛季任务）
-    var sR = _passProgressRatioOf(buildSeasonTasks(), data.seasonTasks);
-    var taskRatio = sR.ratio;
+    // 2) 通行证任务总进度（日常 + 周常）
+    if (!isArchived) {
+        data = refreshDailyTasks(data);
+        data = refreshWeeklyTasks(data);
+    }
+    var dR = _passProgressRatioOf(PASS_DAILY_TASK_POOL, data.dailyTasks);
+    var wR = _passProgressRatioOf(PASS_WEEKLY_TASK_POOL, data.weeklyTasks);
+    var taskRatio = (dR.total + wR.total) > 0 ? (dR.done + wR.done) / (dR.total + wR.total) : 0;
     var taskPct = Math.floor(taskRatio * 100);
-    var taskDetail = '已完成 ' + sR.finished + ' / ' + sR.count + ' 个赛季任务';
+    var taskDetail = '日常 ' + dR.finished + ' / ' + dR.count + ' · 周常 ' + wR.finished + ' / ' + wR.count;
+
+    // 2.1) 赛季任务总进度（第二赛季起拆分：常驻 15 + 当前已开放限时）
+    // 第一赛季不拆分：通行证任务总进度仅统计当时的赛季任务，且不显示该新维度
+    var splitSeasonTasks = seasonId >= 2;
+    var sR = _passProgressRatioOf(buildSeasonTasks(), data.seasonTasks);
+    var seasonTaskRatio = sR.ratio;
+    var seasonTaskPct = Math.floor(seasonTaskRatio * 100);
+    var seasonTaskDetail = '已完成 ' + sR.finished + ' / ' + sR.count + ' 个赛季任务';
+    if (splitSeasonTasks) {
+        if (!isArchived) ensureLimitedTasks(data);
+        var limitedPool = isArchived ? buildLimitedTasks() : getPassLimitedVisibleTasks();
+        var lR = _passProgressRatioOf(limitedPool, data.limitedTasks);
+        var stDone = sR.done + lR.done, stTotal = sR.total + lR.total;
+        seasonTaskRatio = stTotal > 0 ? stDone / stTotal : 0;
+        seasonTaskPct = Math.floor(seasonTaskRatio * 100);
+        seasonTaskDetail = '常驻 ' + sR.finished + ' / ' + sR.count + ' · 限时 ' + lR.finished + ' / ' + limitedPool.length;
+    } else {
+        taskRatio = sR.ratio;
+        taskPct = Math.floor(taskRatio * 100);
+        taskDetail = '已完成 ' + sR.finished + ' / ' + sR.count + ' 个赛季任务';
+    }
 
     // 3) 每周事项八周总进度（历史赛季存档视为全部周次已开放）
     var openWeeks = isArchived ? PASS_WEEKLY12_TOTAL_WEEKS : _getPassWeekly12OpenWeeks();
@@ -5326,25 +6275,35 @@ function _passBuildProgressStats(dataOverride, opts) {
         boostDetail = '等级提速暂未开启，当前不计入总进度';
     }
 
-    // 总进度
-    var includedSum = levelRatio + taskRatio + w12Ratio + phaseRatio + (boostIncluded ? boostRatio : 0);
-    var includedCount = boostIncluded ? 5 : 4;
-    var overall = includedSum / includedCount;
+    // 总进度：已计入维度的平均值
+    var dims = [
+        { icon: 'fas fa-level-up-alt', color: '#6fe3ff', title: '通行证等级总进度', detail: levelDetail, pct: levelPct, ratio: levelRatio },
+        { icon: 'fas fa-list-check',     color: '#3f9bff', title: '通行证任务总进度',       detail: taskDetail,  pct: taskPct,  ratio: taskRatio },
+        { icon: 'fas fa-calendar-check', color: '#4a9eff', title: '每周事项八周总进度',   detail: w12Detail,   pct: w12Pct,   ratio: w12Ratio },
+        { icon: 'fas fa-gift',           color: '#f59e0b', title: '阶段奖励领取完成度',     detail: phaseDetail, pct: phasePct, ratio: phaseRatio }
+    ];
+    // 第二赛季起：赛季任务总进度放置在等级提速完成度左侧（同一行两个条目）
+    if (splitSeasonTasks) {
+        dims.push({ icon: 'fas fa-mountain', color: '#8b5cf6', title: '赛季任务总进度', detail: seasonTaskDetail, pct: seasonTaskPct, ratio: seasonTaskRatio });
+    }
+    dims.push(boostIncluded
+        ? { icon: 'fas fa-gauge-high', color: '#10b981', title: '等级提速完成度',      detail: boostDetail, pct: boostPct, ratio: boostRatio, disabled: false }
+        : { icon: 'fas fa-gauge-high', color: '#10b981', title: '等级提速完成度',      detail: boostDetail, pct: 0,         ratio: 0,         disabled: true });
+
+    var includedSum = 0, includedCount = 0;
+    dims.forEach(function(d) {
+        if (d.disabled) return;
+        includedSum += d.ratio;
+        includedCount++;
+    });
+    var overall = includedCount > 0 ? includedSum / includedCount : 0;
     var overallPct = Math.round(overall * 100);
 
     return {
         overall: overall,
         overallPct: overallPct,
         boostActive: boostIncluded,
-        dims: [
-            { icon: 'fas fa-level-up-alt', color: '#6fe3ff', title: '通行证等级总进度', detail: levelDetail, pct: levelPct, ratio: levelRatio },
-            { icon: 'fas fa-list-check',     color: '#3f9bff', title: '通行证任务总进度',       detail: taskDetail,  pct: taskPct,  ratio: taskRatio },
-            { icon: 'fas fa-calendar-check', color: '#4a9eff', title: '每周事项八周总进度',   detail: w12Detail,   pct: w12Pct,   ratio: w12Ratio },
-            { icon: 'fas fa-gift',           color: '#f59e0b', title: '阶段奖励领取完成度',     detail: phaseDetail, pct: phasePct, ratio: phaseRatio },
-            boostIncluded
-                ? { icon: 'fas fa-gauge-high', color: '#10b981', title: '等级提速完成度',      detail: boostDetail, pct: boostPct, ratio: boostRatio, disabled: false }
-                : { icon: 'fas fa-gauge-high', color: '#10b981', title: '等级提速完成度',      detail: boostDetail, pct: 0,         ratio: 0,         disabled: true }
-        ]
+        dims: dims
     };
 }
 
@@ -6292,6 +7251,7 @@ function _injectPassCSS() {
 /* ===== Tabs ===== */
 .pass-tabs {
     display: flex; align-items: center; gap: 4px;
+    flex-wrap: wrap;
     padding-top: 4px;
     border-bottom: 1px solid rgba(255,255,255,0.08);
     flex-shrink: 0;
@@ -6512,6 +7472,8 @@ function _injectPassCSS() {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* 禁止内容区横向溢出（等级卡片横向滚动由网格自身承担），避免底部出现整行长滚动条 */
+    overflow-x: hidden;
     padding: 20px 0;
     scroll-behavior: smooth;
 }
@@ -6541,6 +7503,9 @@ function _injectPassCSS() {
        mandatory 改 proximity（自由滑动时减少强制吸附回流） */
     -webkit-overflow-scrolling: touch;
     scroll-snap-type: x proximity;
+    /* 与右侧 3D 展示区的交界处淡出：卡片越靠近右侧越透明，形成淡入淡出的过渡 */
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 110px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 110px), transparent 100%);
 }
 .pass-rewards-grid::-webkit-scrollbar { height: 10px; }
 .pass-rewards-grid::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 5px; margin: 0 8px; }
@@ -6548,6 +7513,168 @@ function _injectPassCSS() {
     background: linear-gradient(90deg, #6fe3ff, #3f9bff);
     border-radius: 5px;
 }
+
+/* ===== 奖励视图布局：等级卡片（左） + 本赛季物品 3D 展示（右，约 1.5/4 宽） ===== */
+.pass-rewards-layout { display: flex; align-items: flex-start; gap: 10px; padding-right: 10px; box-sizing: border-box; }
+.pass-rewards-layout > .pass-rewards-grid { flex: 1 1 auto; min-width: 0; }
+.pass-showcase {
+    flex: 0 0 34%;
+    align-self: stretch;
+    max-width: 430px;
+    min-width: 250px;
+    display: flex; flex-direction: column;
+    padding: 8px 0 20px;
+    box-sizing: border-box;
+    border: none; outline: none; background: transparent;
+}
+.pass-showcase-hidden { display: none !important; }
+/* 舞台：无外边框 / 无面板底色，仅以自身径向渐变形成柔光，避免出现矩形边界 */
+.pass-showcase-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 300px;
+    perspective: 1000px;
+    --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 45%;
+    user-select: none;
+    border: none; outline: none;
+    background:
+        radial-gradient(circle 200px at var(--gx) var(--gy), rgba(var(--ps-accent-rgb), 0.16) 0%, rgba(var(--ps-accent-rgb), 0.05) 45%, transparent 72%),
+        radial-gradient(closest-side circle at 50% 50%, rgba(var(--ps-accent-rgb), 0.06) 0%, transparent 88%);
+    transition: background 0.25s linear;
+}
+/* 鼠标跟随倾斜层 */
+.pass-showcase-tilt {
+    position: absolute; left: 50%; top: 50%; z-index: 2;
+    transform: translate(-50%, -50%) rotateX(var(--rx)) rotateY(var(--ry));
+    transform-style: preserve-3d;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pass-showcase-ensemble {
+    position: relative; width: 216px; height: 268px;
+    transform-style: preserve-3d;
+    animation: passShowcaseFloat 6.2s ease-in-out infinite;
+}
+@keyframes passShowcaseFloat {
+    0%, 100% { transform: translateY(0) rotateZ(-0.5deg); }
+    50% { transform: translateY(-10px) rotateZ(0.5deg); }
+}
+/* 3D 玻璃卡片（与商店物品预览一致的质感） */
+.pass-showcase-card {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; border-radius: 26px; overflow: hidden;
+    background:
+        radial-gradient(120% 90% at 14% 0%, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.08) 42%, transparent 66%),
+        radial-gradient(85% 65% at 88% 102%, rgba(var(--ps-accent-rgb), 0.26) 0%, transparent 66%),
+        linear-gradient(158deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 52%, rgba(255,255,255,0.02) 100%);
+    border: 1px solid rgba(255,255,255,0.24);
+    box-shadow:
+        0 30px 60px rgba(0,0,0,0.42),
+        inset 0 1px 1px rgba(255,255,255,0.5),
+        inset 0 -20px 30px rgba(0,0,0,0.22);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    animation: passShowcaseCardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes passShowcaseCardIn {
+    from { opacity: 0; filter: blur(8px); transform: scale(0.96); }
+    to { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+/* 悬浮：仅在卡片本身上悬停时点亮边框与外发光，避免舞台空白区出现整块方框 */
+.pass-showcase-card:hover {
+    border-color: rgba(var(--ps-accent-rgb), 0.55);
+    box-shadow:
+        0 34px 66px rgba(0,0,0,0.48),
+        0 0 64px rgba(var(--ps-accent-rgb), 0.30),
+        inset 0 1px 1px rgba(255,255,255,0.55),
+        inset 0 -22px 32px rgba(0,0,0,0.24);
+}
+.pass-showcase-sheen {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+    background:
+        radial-gradient(circle at 28% 16%, rgba(255,255,255,0.40) 0%, transparent 42%),
+        linear-gradient(135deg, transparent 38%, rgba(255,255,255,0.20) 50%, transparent 62%);
+    opacity: 0.85;
+}
+.pass-showcase-sheen::after {
+    content: ''; position: absolute; top: -70%; left: -45%; width: 46%; height: 240%;
+    background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%);
+    transform: rotate(16deg) translateX(-140%);
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pass-showcase-card:hover .pass-showcase-sheen::after { transform: rotate(16deg) translateX(360%); }
+.pass-showcase-icon3d {
+    position: relative; width: 116px; height: 116px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 78px; line-height: 1;
+    transform: translateZ(46px);
+    filter: drop-shadow(0 14px 22px rgba(var(--ps-accent-rgb), 0.45));
+    animation: passShowcaseIconFloat 5s ease-in-out infinite;
+}
+.pass-showcase-icon-copy,
+.pass-showcase-icon-main {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.pass-showcase-icon-copy > i,
+.pass-showcase-icon-main > i {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1em; height: 1em; font-size: 1em; line-height: 1;
+}
+.pass-showcase-icon-copy.c1 { color: rgba(0,0,0,0.32); transform: translate(5px, 6px); }
+.pass-showcase-icon-copy.c2 { color: rgba(0,0,0,0.18); transform: translate(10px, 12px); filter: blur(1px); }
+.pass-showcase-icon-main { color: var(--ps-accent); filter: drop-shadow(0 0 18px rgba(var(--ps-accent-rgb), 0.6)); }
+@keyframes passShowcaseIconFloat {
+    0%, 100% { transform: translateZ(46px) translateY(0); }
+    50% { transform: translateZ(46px) translateY(-8px); }
+}
+.pass-showcase-chips {
+    display: flex; gap: 8px; position: relative; z-index: 2;
+    transform: translateZ(32px);
+}
+.pass-showcase-chip {
+    display: inline-flex; align-items: center;
+    padding: 3px 11px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(10,14,22,0.32);
+    color: #e2e8f0; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+/* 右上角轮换计数 */
+.pass-showcase-index {
+    position: absolute; right: 10px; top: 6px; z-index: 5;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+    color: rgba(255,255,255,0.45);
+}
+.pass-showcase-index::before {
+    content: ''; display: inline-block; width: 18px; height: 1px;
+    background: rgba(var(--ps-accent-rgb), 0.8); vertical-align: middle;
+    margin-right: 7px;
+}
+/* 左右三角切换按钮 */
+.pass-showcase-arrow {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(9,13,20,0.42); color: rgba(255,255,255,0.78);
+    font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s ease;
+}
+.pass-showcase-arrow.prev { left: 2px; }
+.pass-showcase-arrow.next { right: 2px; }
+.pass-showcase-arrow:hover {
+    background: var(--ps-accent); border-color: transparent; color: #10141c;
+    transform: translateY(-50%) scale(1.08);
+    box-shadow: 0 0 22px rgba(var(--ps-accent-rgb), 0.55);
+}
+.pass-showcase-arrow:active { transform: translateY(-50%) scale(0.96); }
+/* 卡片下方：物品名 + 全赛季合计数量 */
+.pass-showcase-caption { flex: 0 0 auto; text-align: center; padding: 10px 6px 0; }
+.pass-showcase-name {
+    font-size: 14px; font-weight: 700; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pass-showcase-meta { margin-top: 4px; font-size: 11px; color: rgba(255,255,255,0.45); letter-spacing: 0.04em; }
 .pass-reward-card {
     flex: 0 0 350px;
     scroll-snap-align: start;
@@ -6778,6 +7905,41 @@ function _injectPassCSS() {
     background: linear-gradient(135deg, rgba(111,227,255,0.2), rgba(63,155,255,0.2));
     border-color: #6fe3ff; color: #fff;
 }
+/* 子条目悬浮气泡：悬浮于经验值进度条下方、对应条目上方，常驻显示直至切换到无子条目的条目 */
+.pass-subtab-bubble {
+    position: absolute;
+    left: 0; bottom: 0;
+    z-index: 18;
+    display: flex; align-items: center;
+    padding: 8px 10px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(19,42,68,0.97), rgba(9,23,40,0.97));
+    border: 1px solid rgba(111,227,255,0.28);
+    box-shadow: 0 16px 36px rgba(0,0,0,0.45), 0 0 26px rgba(111,227,255,0.12);
+    max-width: calc(100% - 24px);
+    box-sizing: border-box;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+}
+.pass-subtab-bubble.pass-subtab-bubble-show {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+.pass-subtab-bubble-inner { display: flex; align-items: center; gap: 8px; }
+/* 气泡内子标签：不再左右滑出，仅随气泡整体淡入淡出 */
+.pass-subtab-bubble .pass-subtabs-inline { margin-left: 0; width: auto; flex-wrap: nowrap; }
+.pass-subtab-bubble .pass-subtabs-inline.pass-subtabs-inline-active { animation: none; }
+/* 指向下方条目的气泡小箭头 */
+.pass-subtab-bubble-arrow {
+    position: absolute; bottom: -6px; left: 50%;
+    width: 12px; height: 12px;
+    background: rgba(11,26,45,0.97);
+    border-right: 1px solid rgba(111,227,255,0.28);
+    border-bottom: 1px solid rgba(111,227,255,0.28);
+    transform: translateX(-50%) rotate(45deg);
+    pointer-events: none;
+}
 /* 任务页刷新倒计时标签（位于 Tab 栏右侧工具组） */
 .pass-refresh-hint {
     display: inline-flex; align-items: center; gap: 6px;
@@ -6840,6 +8002,67 @@ function _injectPassCSS() {
     white-space: nowrap;
 }
 .pass-weekly12-countdown i { font-size: 11px; }
+
+/* ===== 赛季任务 · 限时任务 ===== */
+/* 阶段提示：显示下一次限时任务追加时间（横跨整行） */
+.pass-limited-note {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(248,181,0,0.08);
+    border: 1px solid rgba(248,181,0,0.3);
+    font-size: 12px; color: rgba(255,255,255,0.72);
+}
+.pass-limited-note i { color: #f8b500; }
+.pass-limited-note b { color: #ffd93d; font-weight: 700; }
+.pass-limited-note-open { background: rgba(74,222,128,0.08); border-color: rgba(74,222,128,0.3); }
+.pass-limited-note-open i { color: #4ade80; }
+/* 未开放阶段占位：仅展示开放时间，不展示任务内容 */
+.pass-limited-lock {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 16px;
+    padding: 22px 20px;
+    border-radius: 14px;
+    border: 1px dashed rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.03);
+}
+.pass-limited-lock-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; color: rgba(255,255,255,0.5);
+    border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.pass-limited-lock-info { min-width: 0; }
+.pass-limited-lock-title { font-size: 13.5px; font-weight: 700; color: rgba(255,255,255,0.85); }
+.pass-limited-lock-desc { font-size: 11.5px; color: rgba(255,255,255,0.5); line-height: 1.6; margin-top: 4px; }
+.pass-limited-lock-desc b { color: #ffd93d; }
+/* 阶段分类：每个阶段上下排列，阶段内任务按网格排列 */
+.pass-limited-phase {
+    grid-column: 1 / -1;
+    display: flex; flex-direction: column; gap: 10px;
+}
+.pass-limited-phase-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(111,227,255,0.06);
+    border: 1px solid rgba(111,227,255,0.18);
+}
+.pass-limited-phase-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: #fff; }
+.pass-limited-phase-title i { color: #6fe3ff; }
+.pass-limited-phase-sub { font-size: 11.5px; color: rgba(255,255,255,0.45); }
+.pass-limited-phase-state {
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px;
+}
+.pass-limited-phase-state.open { color: #4ade80; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); }
+.pass-limited-phase-state.locked { color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); }
+.pass-limited-phase-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 
 /* ===== 等级提速 ===== */
 .pass-boost-header {
@@ -7513,6 +8736,110 @@ function _injectPassCSS() {
     font-size: 13px; text-align: center;
 }
 
+/* ===== 购买等级弹窗：加长 + 左右两栏（左：常规购买 / 右：数字滚轮） ===== */
+.pass-buylevel-modal { max-width: 820px; }
+.pass-buylevel-body {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 26px;
+    overflow: visible;
+}
+.pass-buylevel-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: 16px;
+}
+.pass-buylevel-right {
+    flex: 0 0 250px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px;
+    border-left: 1px solid rgba(255,255,255,0.08);
+    padding-left: 30px;
+}
+/* 数字滚轮 */
+.pass-wheel {
+    position: relative;
+    width: 100%;
+    height: 330px;
+}
+.pass-wheel-viewport {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+}
+.pass-wheel-viewport::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.pass-wheel-track { padding: 138px 0; }
+.pass-wheel-item {
+    height: 54px;
+    display: flex; align-items: center; justify-content: center;
+    scroll-snap-align: center;
+    font-size: 23px; font-weight: 600;
+    color: rgba(255,255,255,0.32);
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.18s ease, transform 0.18s ease, text-shadow 0.18s ease;
+}
+.pass-wheel-item:hover { color: rgba(255,255,255,0.62); }
+/* 被选中的数字：字号放大（以中心缩放实现，不改变轨道高度） */
+.pass-wheel-item.active {
+    color: #fff;
+    transform: scale(1.7);
+    text-shadow: 0 0 16px rgba(111,227,255,0.85);
+}
+/* 中间选中数字的圆形外框 */
+.pass-wheel-ring {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 116px; height: 116px;
+    margin: -58px 0 0 -58px;
+    border-radius: 50%;
+    border: 2px solid rgba(111,227,255,0.85);
+    background: radial-gradient(circle, rgba(111,227,255,0.10) 0%, transparent 74%);
+    box-shadow: 0 0 22px rgba(111,227,255,0.35), inset 0 0 20px rgba(111,227,255,0.16);
+    pointer-events: none;
+}
+.pass-wheel-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: rgba(255,255,255,0.4);
+}
+.pass-wheel-hint i { color: rgba(111,227,255,0.75); }
+/* 「最低 / 最高」快捷跳转按钮（位于 ± 两侧） */
+.pass-jump-btn {
+    width: auto; min-width: 56px; padding: 0 14px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+    color: rgba(255,255,255,0.78);
+    background: rgba(111,227,255,0.08);
+    border: 1px solid rgba(111,227,255,0.28);
+    border-radius: 10px; height: 40px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+}
+.pass-jump-btn:hover {
+    color: #fff;
+    background: rgba(111,227,255,0.2);
+    border-color: #6fe3ff;
+    box-shadow: 0 0 14px rgba(111,227,255,0.3);
+}
+.pass-jump-btn:active { transform: scale(0.96); }
+@media (max-width: 768px) {
+    .pass-buylevel-body { flex-direction: column; gap: 18px; }
+    .pass-buylevel-right {
+        flex: 0 0 auto; width: 100%;
+        border-left: none; border-top: 1px solid rgba(255,255,255,0.08);
+        padding-left: 0; padding-top: 16px;
+    }
+    .pass-wheel { height: 250px; }
+    .pass-wheel-track { padding: 98px 0; }
+    .pass-wheel-ring { width: 96px; height: 96px; margin: -48px 0 0 -48px; }
+    .pass-jump-btn { min-width: 50px; padding: 0 10px; }
+}
+
 /* 二次确认 */
 .pass-confirm-body { align-items: center; text-align: center; gap: 18px; }
 .pass-confirm-icon {
@@ -7991,6 +9318,22 @@ function _injectPassCSS() {
     .pass-season-time { flex-wrap: wrap; gap: 6px; }
     /* 任务卡片网格：中等宽度下降为 3 列 */
     .pass-tasks-list { grid-template-columns: repeat(3, 1fr); }
+    .pass-limited-phase-grid { grid-template-columns: repeat(3, 1fr); }
+    /* 3D 展示区：中等宽度下收窄，保证等级卡片仍可横向浏览 */
+    .pass-showcase { flex: 0 0 30%; min-width: 216px; }
+    .pass-showcase-ensemble { width: 190px; height: 236px; }
+    .pass-showcase-icon3d { font-size: 66px; width: 100px; height: 100px; }
+}
+@media (max-width: 900px) {
+    /* 窄屏：3D 展示区改为等级卡片上方整行展示 */
+    .pass-rewards-layout { flex-direction: column-reverse; gap: 4px; }
+    .pass-showcase { flex: 0 0 auto; width: 100%; max-width: none; min-width: 0; padding: 0 0 12px; }
+    .pass-showcase-stage { flex: 0 0 auto; height: 250px; min-height: 250px; }
+    .pass-showcase-ensemble { width: 176px; height: 220px; }
+    .pass-showcase-icon3d { font-size: 60px; width: 92px; height: 92px; }
+    .pass-showcase-arrow { width: 34px; height: 34px; font-size: 16px; }
+    .pass-showcase-arrow.prev { left: 6px; }
+    .pass-showcase-arrow.next { right: 6px; }
 }
 @media (max-width: 768px) {
     .pass-container { padding: 16px; }
@@ -8029,6 +9372,7 @@ function _injectPassCSS() {
     .pass-premium-items { grid-template-columns: 1fr; }
     /* 任务卡片网格：窄屏下降为 2 列 */
     .pass-tasks-list { grid-template-columns: repeat(2, 1fr); }
+    .pass-limited-phase-grid { grid-template-columns: repeat(2, 1fr); }
 }
 `;
     document.head.appendChild(style);

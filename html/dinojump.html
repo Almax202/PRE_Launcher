@@ -28,6 +28,7 @@
     
     <link rel="stylesheet" href="../css/dinojump.css">
 <script src="../js/game-stats.js"></script>
+<script src="../js/pass-task-bridge.js"></script>
 </head>
 <body data-game-id="game_dino">
     <div class="blob" style="width:520px;height:520px;top:-120px;left:-120px;background:#d45d79;"></div>
@@ -651,6 +652,9 @@
                 }
             }
             
+            // 通行证 · 限时任务：单局得分
+            try { if (window.PassTaskBridge) window.PassTaskBridge.set('lt_dino_100', game.score); } catch (e) { }
+            
             dinoGamesPlayed++;
             dinoTotalScore += game.score;
             dinoTotalJumps += game.jumps;
@@ -723,6 +727,8 @@
             
             updateAchvBadge();
             renderAchievements();
+            // 通行证 · 限时任务：完成任意一个游戏的全部成就
+            try { if (window.PassTaskBridge) window.PassTaskBridge.checkAllAchievements(dinoAchievements.length, dinoAchievementDefs.length); } catch (e) { }
         }
         
         function showAchievementToast(a) {

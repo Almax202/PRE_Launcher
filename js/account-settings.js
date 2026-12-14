@@ -6187,7 +6187,43 @@
         } catch (e) {}
         return [];
     }
+    // 星灯小镇成就存档兜底读取
+    function getStarlitAchievementsFromSave() {
+        try {
+            var raw = localStorage.getItem('starlit_town_achievements_v1');
+            if (raw !== null) {
+                var arr = JSON.parse(raw);
+                if (Array.isArray(arr)) return arr;
+            }
+            var save = JSON.parse(localStorage.getItem('starlit_town_v1') || 'null');
+            if (save && Array.isArray(save.achievements)) return save.achievements;
+        } catch (e) {}
+        return [];
+    }
     var currentGame = 'all';
+    // 将成就状态写回星灯小镇（存档 + 全局成就存储），实现启动器与游戏同步
+    function writeStarlitAchievements(ids) {
+        try {
+            localStorage.setItem('starlit_town_achievements_v1', JSON.stringify(ids || []));
+        } catch (e) {}
+        try {
+            var save = JSON.parse(localStorage.getItem('starlit_town_v1') || 'null');
+            if (save) {
+                save.achievements = ids || [];
+                localStorage.setItem('starlit_town_v1', JSON.stringify(save));
+            }
+            for (var i = 0; i < 6; i++) {
+                var key = 'starlit_town_slot_' + i;
+                var raw = localStorage.getItem(key);
+                if (!raw) continue;
+                var obj = JSON.parse(raw);
+                if (obj && obj.state) {
+                    obj.state.achievements = ids || [];
+                    localStorage.setItem(key, JSON.stringify(obj));
+                }
+            }
+        } catch (e) {}
+    }
     
     function loadGameStats() {
         var fkGamesPlayed = getUserGameData('gamesPlayed', 0);
@@ -6235,9 +6271,16 @@
         if (abyssAchievements.length === 0) abyssAchievements = getAbyssAchievementsFromSave();
         var abyssMaxDepth = getUserGameData('abyssMaxDepth', 0);
 
-        var totalGames = fkGamesPlayed + fxqGamesPlayed + wzqGamesPlayed + snakeGamesPlayed + memoryGamesPlayed + colorGamesPlayed + cube3dGamesPlayed + dinoGamesPlayed;
+        var starlitGamesPlayed = getUserGameData('starlitGamesPlayed', 0);
+        var starlitAchievements = getUserGameData('starlitAchievements', []);
+        if (starlitAchievements.length === 0) starlitAchievements = getStarlitAchievementsFromSave();
+
+        var abyssBaseAchievements = abyssAchievements.filter(function(id) { return id !== 'abyss_ruler'; });
+        var starlitBaseAchievements = starlitAchievements.filter(function(id) { return id !== 'starlit_all'; });
+
+        var totalGames = fkGamesPlayed + fxqGamesPlayed + wzqGamesPlayed + snakeGamesPlayed + memoryGamesPlayed + colorGamesPlayed + cube3dGamesPlayed + dinoGamesPlayed + starlitGamesPlayed;
         var totalScore = fkHighScore + fxqHighScore + wzqWins * 100 + snakeTotalScore + memoryHighScore + colorTotalScore + cube3dHighScore + dinoTotalScore;
-        var totalWins = fkAchievements.length + fxqAchievements.length + wzqAchievements.length + snakeAchievements.length + memoryAchievements.length + colorAchievements.length + cube3dAchievements.length + dinoAchievements.length + abyssAchievements.length;
+        var totalWins = fkAchievements.length + fxqAchievements.length + wzqAchievements.length + snakeAchievements.length + memoryAchievements.length + colorAchievements.length + cube3dAchievements.length + dinoAchievements.length + abyssAchievements.length + starlitAchievements.length;
         var totalPlayTime = Math.floor(totalGames * 0.5);
 
         // 更新已存在的统计元素（部分可能已移除）
@@ -6252,7 +6295,7 @@
 
         loadCheckinStats();
 
-        var allAchievements = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssAchievements);
+        var allAchievements = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssBaseAchievements, starlitBaseAchievements);
         updateGameProgress(fkAchievements, 10, 'fk');
         updateGameProgress(fxqAchievements, 10, 'fxq');
         updateGameProgress(wzqAchievements, 10, 'wzq');
@@ -6261,8 +6304,9 @@
         updateGameProgress(colorAchievements, 10, 'color');
         updateGameProgress(cube3dAchievements, 10, 'cube3d');
         updateGameProgress(dinoAchievements, 10, 'dino');
-        updateGameProgress(abyssAchievements, 88, 'abyss');
-        updateGameProgress(allAchievements, 168, 'all');
+        updateGameProgress(abyssBaseAchievements, 87, 'abyss');
+        updateGameProgress(starlitBaseAchievements, 30, 'starlit');
+        updateGameProgress(allAchievements, 197, 'all');
 
         fkAchievements.forEach(function(achievementId) {
             saveAchievementTime(achievementId);
@@ -6291,6 +6335,9 @@
         abyssAchievements.forEach(function(achievementId) {
             saveAchievementTime(achievementId);
         });
+        starlitAchievements.forEach(function(achievementId) {
+            saveAchievementTime(achievementId);
+        });
 
         var specialAchievements = [];
         if (fkAchievements.length >= 10) {
@@ -6317,9 +6364,15 @@
         if (dinoAchievements.length >= 10) {
             specialAchievements.push('dino_complete');
         }
-        updateGameProgress(specialAchievements, 8, 'special');
+        if (abyssBaseAchievements.length >= 87 || abyssAchievements.indexOf('abyss_ruler') >= 0) {
+            specialAchievements.push('abyss_ruler');
+        }
+        if (starlitBaseAchievements.length >= 30 || starlitAchievements.indexOf('starlit_all') >= 0) {
+            specialAchievements.push('starlit_all');
+        }
+        updateGameProgress(specialAchievements, 10, 'special');
 
-        updateAchievements(fkAchievements, fkGamesPlayed, fkHighScore, fxqAchievements, fxqGamesPlayed, fxqHighScore, wzqAchievements, wzqGamesPlayed, wzqWins, snakeAchievements, snakeGamesPlayed, snakeHighScore, snakeTotalScore, memoryAchievements, memoryGamesPlayed, memoryHighScore, colorAchievements, colorGamesPlayed, colorHighScore, colorTotalScore, colorMaxCombo, cube3dAchievements, cube3dGamesPlayed, cube3dHighScore, cube3dMaxOrbs, cube3dMaxTime, dinoAchievements, dinoGamesPlayed, dinoHighScore, dinoTotalScore, dinoTotalJumps, dinoTotalDodges, specialAchievements, abyssAchievements, abyssGamesPlayed, abyssMaxDepth);
+        updateAchievements(fkAchievements, fkGamesPlayed, fkHighScore, fxqAchievements, fxqGamesPlayed, fxqHighScore, wzqAchievements, wzqGamesPlayed, wzqWins, snakeAchievements, snakeGamesPlayed, snakeHighScore, snakeTotalScore, memoryAchievements, memoryGamesPlayed, memoryHighScore, colorAchievements, colorGamesPlayed, colorHighScore, colorTotalScore, colorMaxCombo, cube3dAchievements, cube3dGamesPlayed, cube3dHighScore, cube3dMaxOrbs, cube3dMaxTime, dinoAchievements, dinoGamesPlayed, dinoHighScore, dinoTotalScore, dinoTotalJumps, dinoTotalDodges, specialAchievements, abyssAchievements, abyssGamesPlayed, abyssMaxDepth, starlitAchievements, starlitGamesPlayed);
 
         setupGameSelector();
     }
@@ -6353,6 +6406,7 @@
             'cube3d': '光影冲刺',
             'dino': '光影恐龙',
             'abyss': '深渊回响',
+            'starlit': '星灯小镇',
             'special': '特殊成就'
         };
         return gameNames[gameCode] || gameCode;
@@ -6474,7 +6528,13 @@
                 if (abyssAchievements.length === 0) abyssAchievements = getAbyssAchievementsFromSave();
                 var abyssMaxDepth = getUserGameData('abyssMaxDepth', 0);
 
-                var allAchievements = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssAchievements);
+                var starlitGamesPlayed = getUserGameData('starlitGamesPlayed', 0);
+                var starlitAchievements = getUserGameData('starlitAchievements', []);
+                if (starlitAchievements.length === 0) starlitAchievements = getStarlitAchievementsFromSave();
+                var abyssBaseAchievements = abyssAchievements.filter(function(id) { return id !== 'abyss_ruler'; });
+                var starlitBaseAchievements = starlitAchievements.filter(function(id) { return id !== 'starlit_all'; });
+
+                var allAchievements = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssBaseAchievements, starlitBaseAchievements);
                 updateGameProgress(fkAchievements, 10, 'fk');
                 updateGameProgress(fxqAchievements, 10, 'fxq');
                 updateGameProgress(wzqAchievements, 10, 'wzq');
@@ -6483,8 +6543,9 @@
                 updateGameProgress(colorAchievements, 10, 'color');
                 updateGameProgress(cube3dAchievements, 10, 'cube3d');
                 updateGameProgress(dinoAchievements, 10, 'dino');
-                updateGameProgress(abyssAchievements, 88, 'abyss');
-                updateGameProgress(allAchievements, 168, 'all');
+                updateGameProgress(abyssBaseAchievements, 87, 'abyss');
+                updateGameProgress(starlitBaseAchievements, 30, 'starlit');
+                updateGameProgress(allAchievements, 197, 'all');
 
                 var specialAchievements = [];
                 if (fkAchievements.length >= 10) {
@@ -6511,19 +6572,27 @@
                 if (dinoAchievements.length >= 10) {
                     specialAchievements.push('dino_complete');
                 }
-                updateGameProgress(specialAchievements, 8, 'special');
+                if (abyssBaseAchievements.length >= 87 || abyssAchievements.indexOf('abyss_ruler') >= 0) {
+                    specialAchievements.push('abyss_ruler');
+                }
+                if (starlitBaseAchievements.length >= 30 || starlitAchievements.indexOf('starlit_all') >= 0) {
+                    specialAchievements.push('starlit_all');
+                }
+                updateGameProgress(specialAchievements, 10, 'special');
 
-                updateAchievements(fkAchievements, fkGamesPlayed, fkHighScore, fxqAchievements, fxqGamesPlayed, fxqHighScore, wzqAchievements, wzqGamesPlayed, wzqWins, snakeAchievements, snakeGamesPlayed, snakeHighScore, snakeTotalScore, memoryAchievements, memoryGamesPlayed, memoryHighScore, colorAchievements, colorGamesPlayed, colorHighScore, colorTotalScore, colorMaxCombo, cube3dAchievements, cube3dGamesPlayed, cube3dHighScore, cube3dMaxOrbs, cube3dMaxTime, dinoAchievements, dinoGamesPlayed, dinoHighScore, dinoTotalScore, dinoTotalJumps, dinoTotalDodges, specialAchievements, abyssAchievements, abyssGamesPlayed, abyssMaxDepth);
+                updateAchievements(fkAchievements, fkGamesPlayed, fkHighScore, fxqAchievements, fxqGamesPlayed, fxqHighScore, wzqAchievements, wzqGamesPlayed, wzqWins, snakeAchievements, snakeGamesPlayed, snakeHighScore, snakeTotalScore, memoryAchievements, memoryGamesPlayed, memoryHighScore, colorAchievements, colorGamesPlayed, colorHighScore, colorTotalScore, colorMaxCombo, cube3dAchievements, cube3dGamesPlayed, cube3dHighScore, cube3dMaxOrbs, cube3dMaxTime, dinoAchievements, dinoGamesPlayed, dinoHighScore, dinoTotalScore, dinoTotalJumps, dinoTotalDodges, specialAchievements, abyssAchievements, abyssGamesPlayed, abyssMaxDepth, starlitAchievements, starlitGamesPlayed);
             });
         });
         
         gameSelectorInitialized = true;
     }
     
-    function updateAchievements(fkUnlockedAchievements, fkGamesPlayed, fkHighScore, fxqUnlockedAchievements, fxqGamesPlayed, fxqHighScore, wzqUnlockedAchievements, wzqGamesPlayed, wzqWins, snakeUnlockedAchievements, snakeGamesPlayed, snakeHighScore, snakeTotalScore, memoryUnlockedAchievements, memoryGamesPlayed, memoryHighScore, colorUnlockedAchievements, colorGamesPlayed, colorHighScore, colorTotalScore, colorMaxCombo, cube3dUnlockedAchievements, cube3dGamesPlayed, cube3dHighScore, cube3dMaxOrbs, cube3dMaxTime, dinoUnlockedAchievements, dinoGamesPlayed, dinoHighScore, dinoTotalScore, dinoTotalJumps, dinoTotalDodges, specialUnlockedAchievements, abyssUnlockedAchievements, abyssGamesPlayed, abyssMaxDepth) {
+    function updateAchievements(fkUnlockedAchievements, fkGamesPlayed, fkHighScore, fxqUnlockedAchievements, fxqGamesPlayed, fxqHighScore, wzqUnlockedAchievements, wzqGamesPlayed, wzqWins, snakeUnlockedAchievements, snakeGamesPlayed, snakeHighScore, snakeTotalScore, memoryUnlockedAchievements, memoryGamesPlayed, memoryHighScore, colorUnlockedAchievements, colorGamesPlayed, colorHighScore, colorTotalScore, colorMaxCombo, cube3dUnlockedAchievements, cube3dGamesPlayed, cube3dHighScore, cube3dMaxOrbs, cube3dMaxTime, dinoUnlockedAchievements, dinoGamesPlayed, dinoHighScore, dinoTotalScore, dinoTotalJumps, dinoTotalDodges, specialUnlockedAchievements, abyssUnlockedAchievements, abyssGamesPlayed, abyssMaxDepth, starlitUnlockedAchievements, starlitGamesPlayed) {
         abyssUnlockedAchievements = abyssUnlockedAchievements || [];
         abyssGamesPlayed = abyssGamesPlayed || 0;
         abyssMaxDepth = abyssMaxDepth || 0;
+        starlitUnlockedAchievements = starlitUnlockedAchievements || [];
+        starlitGamesPlayed = starlitGamesPlayed || 0;
         var allAchievements = [
             {
                 id: 'fk_complete',
@@ -7317,10 +7386,41 @@
             { id: 'treaty_score30', name: '契约行者', desc: '单局累计签署条约达 30 分并通过 15 层', icon: 'fa-pen-nib', game: 'abyss', condition: () => false },
             { id: 'treaty_score45', name: '契约大师', desc: '单局累计签署条约达 45 分并通过 15 层', icon: 'fa-book', game: 'abyss', condition: () => false },
             { id: 'treaty_score60', name: '深渊同谋', desc: '单局累计签署条约达 60 分并通过 15 层', icon: 'fa-handshake', game: 'abyss', condition: () => false },
-            { id: 'abyss_ruler', name: '深渊统治者', desc: '解锁全部 87 项成就，加冕为深渊之主', icon: 'fa-crown', game: 'abyss', condition: () => abyssUnlockedAchievements.length >= 87 }
+            { id: 'ch1', name: '第 1 章 · 灯熄灭的夜', desc: '完成第 1 章《灯熄灭的夜》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch2', name: '第 2 章 · 风车的约定', desc: '完成第 2 章《风车的约定》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch3', name: '第 3 章 · 甜味的风波', desc: '完成第 3 章《甜味的风波》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch4', name: '第 4 章 · 钟声与旧信', desc: '完成第 4 章《钟声与旧信》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch5', name: '第 5 章 · 末班车', desc: '完成第 5 章《末班车》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch6', name: '第 6 章 · 湖底的光', desc: '完成第 6 章《湖底的光》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch7', name: '第 7 章 · 雨夜来信', desc: '完成第 7 章《雨夜来信》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch8', name: '第 8 章 · 灯塔守夜人', desc: '完成第 8 章《灯塔守夜人》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch9', name: '第 9 章 · 星灯祭前夜', desc: '完成第 9 章《星灯祭前夜》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'ch10', name: '第 10 章 · 星灯祭', desc: '完成第 10 章《星灯祭》', icon: 'fa-flag', game: 'starlit', condition: () => false },
+            { id: 'main_all', name: '故事的终点', desc: '完成全部主线章节', icon: 'fa-star', game: 'starlit', condition: () => false },
+            { id: 'side_first', name: '第一份委托', desc: '完成任意一个当地委托', icon: 'fa-scroll', game: 'starlit', condition: () => false },
+            { id: 'side_all', name: '走遍云海', desc: '完成所有章节的当地委托', icon: 'fa-map', game: 'starlit', condition: () => false },
+            { id: 'tech_all', name: '满树灯火', desc: '点亮星灯工坊的全部科技树', icon: 'fa-lightbulb', game: 'starlit', condition: () => false },
+            { id: 'level_10', name: '不再只是学徒', desc: '等级达到 Lv.10', icon: 'fa-arrow-up', game: 'starlit', condition: () => false },
+            { id: 'level_20', name: '独当一面的点灯人', desc: '等级达到 Lv.20', icon: 'fa-fire', game: 'starlit', condition: () => false },
+            { id: 'lights_7', name: '七灯齐明', desc: '让七盏星灯全部重新亮起', icon: 'fa-lightbulb', game: 'starlit', condition: () => false },
+            { id: 'bond_first', name: '第一位挚友', desc: '让任意一位伙伴的羁绊达到 100', icon: 'fa-heart', game: 'starlit', condition: () => false },
+            { id: 'bond_all', name: '谁都不许先走', desc: '所有伙伴的羁绊值全部达到 100', icon: 'fa-users', game: 'starlit', condition: () => false },
+            { id: 'end_any', name: '灯火仍在', desc: '达成任意一个结局', icon: 'fa-star', game: 'starlit', condition: () => false },
+            { id: 'end_five', name: '五种黎明', desc: '达成五个不同的结局', icon: 'fa-moon', game: 'starlit', condition: () => false },
+            { id: 'end_all', name: '所有可能', desc: '达成全部结局', icon: 'fa-sun', game: 'starlit', condition: () => false },
+            { id: 'daily_3', name: '三天的小事', desc: '累计完成 3 次每日日常', icon: 'fa-sun', game: 'starlit', condition: () => false },
+            { id: 'daily_10', name: '十次日常', desc: '累计完成 10 次每日日常', icon: 'fa-hourglass-half', game: 'starlit', condition: () => false },
+            { id: 'daily_all', name: '一件不落', desc: '完成全部种类的日常任务', icon: 'fa-check', game: 'starlit', condition: () => false },
+            { id: 'skill_all', name: '银河在握', desc: '解锁全部星技卡牌', icon: 'fa-sparkles', game: 'starlit', condition: () => false },
+            { id: 'hope_full', name: '希望满盈', desc: '让希望值达到 100', icon: 'fa-fire', game: 'starlit', condition: () => false },
+            { id: 'truth_6', name: '拼图的边缘', desc: '收集 6 枚真相碎片', icon: 'fa-eye', game: 'starlit', condition: () => false },
+            { id: 'battle_1', name: '首战告捷', desc: '赢得第一场战斗', icon: 'fa-khanda', game: 'starlit', condition: () => false },
+            { id: 'battle_10', name: '身经百战', desc: '累计赢得 10 场战斗', icon: 'fa-shield', game: 'starlit', condition: () => false },
+            { id: 'abyss_ruler', name: '深渊统治者', desc: '解锁深渊回响全部成就，加冕为深渊之主', icon: 'fa-gem', game: 'special', condition: () => abyssUnlockedAchievements.filter(id => id !== 'abyss_ruler').length >= 87 },
+            { id: 'starlit_all', name: '星灯长明', desc: '解锁星灯小镇全部成就，成为云海的提灯人', icon: 'fa-star', game: 'special', condition: () => starlitUnlockedAchievements.filter(id => id !== 'starlit_all').length >= 30 }
         ];
 
-        var allUnlocked = fkUnlockedAchievements.concat(fxqUnlockedAchievements, wzqUnlockedAchievements, snakeUnlockedAchievements, memoryUnlockedAchievements, colorUnlockedAchievements, cube3dUnlockedAchievements, dinoUnlockedAchievements, abyssUnlockedAchievements);
+        var allUnlocked = fkUnlockedAchievements.concat(fxqUnlockedAchievements, wzqUnlockedAchievements, snakeUnlockedAchievements, memoryUnlockedAchievements, colorUnlockedAchievements, cube3dUnlockedAchievements, dinoUnlockedAchievements, abyssUnlockedAchievements, starlitUnlockedAchievements);
         if (specialUnlockedAchievements) {
             allUnlocked = allUnlocked.concat(specialUnlockedAchievements);
         }
@@ -7804,8 +7904,15 @@
         var wzqAchievements = user.gameData && user.gameData.wzqAchievements ? user.gameData.wzqAchievements : [];
         
         var snakeAchievements = user.gameData && user.gameData.snakeAchievements ? user.gameData.snakeAchievements : [];
-        var allUnlocked = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements);
-        var totalAchievements = 40;
+        var memoryAchievements = user.gameData && user.gameData.memoryAchievements ? user.gameData.memoryAchievements : [];
+        var colorAchievements = user.gameData && user.gameData.colorAchievements ? user.gameData.colorAchievements : [];
+        var cube3dAchievements = user.gameData && user.gameData.cube3dAchievements ? user.gameData.cube3dAchievements : [];
+        var dinoAchievements = user.gameData && user.gameData.dinoAchievements ? user.gameData.dinoAchievements : [];
+        var abyssAchievements = user.gameData && user.gameData.abyssAchievements ? user.gameData.abyssAchievements : [];
+        var starlitAchievements = user.gameData && user.gameData.starlitAchievements ? user.gameData.starlitAchievements : [];
+        if (starlitAchievements.length === 0) starlitAchievements = getStarlitAchievementsFromSave();
+        var allUnlocked = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssAchievements, starlitAchievements);
+        var totalAchievements = 199;
         
         var modal = ensureToggleAchievementsModal();
         var title = modal.querySelector('#toggleAchievementsTitle');
@@ -8031,6 +8138,8 @@
             achievementArrayName = 'dinoAchievements';
         } else if (game === 'abyss') {
             achievementArrayName = 'abyssAchievements';
+        } else if (game === 'starlit') {
+            achievementArrayName = 'starlitAchievements';
         } else if (game === 'special') {
             achievementArrayName = 'specialAchievements';
         }
@@ -8092,6 +8201,17 @@
         
         users[userIndex] = user;
         localStorage.setItem('registeredUsers', JSON.stringify(users));
+
+        // 同步星灯小镇：普通成就写回存档与全局存储；特殊成就同步星灯长明
+        if (game === 'starlit') {
+            writeStarlitAchievements(user.gameData.starlitAchievements || []);
+        } else if (game === 'special' && (achievementId === 'starlit_all' || achievementId === 'abyss_ruler')) {
+            var starArr = (user.gameData.starlitAchievements || []).filter(function(id) { return id !== 'starlit_all'; });
+            if (achievementId === 'starlit_all' && specialAchievements.indexOf('starlit_all') >= 0) starArr.push('starlit_all');
+            user.gameData.starlitAchievements = starArr;
+            writeStarlitAchievements(starArr);
+            localStorage.setItem('registeredUsers', JSON.stringify(users));
+        }
         
         loadGameStats();
     }
@@ -8116,8 +8236,10 @@
         var cube3dAchievements = user.gameData && user.gameData.cube3dAchievements ? user.gameData.cube3dAchievements : [];
         var dinoAchievements = user.gameData && user.gameData.dinoAchievements ? user.gameData.dinoAchievements : [];
         var abyssAchievements = user.gameData && user.gameData.abyssAchievements ? user.gameData.abyssAchievements : [];
+        var starlitAchievements = user.gameData && user.gameData.starlitAchievements ? user.gameData.starlitAchievements : [];
+        if (starlitAchievements.length === 0) starlitAchievements = getStarlitAchievementsFromSave();
 
-        var allUnlocked = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssAchievements);
+        var allUnlocked = fkAchievements.concat(fxqAchievements, wzqAchievements, snakeAchievements, memoryAchievements, colorAchievements, cube3dAchievements, dinoAchievements, abyssAchievements, starlitAchievements);
 
         var allFkAchievements = ['first_game', 'score_100', 'score_200', 'games_10', 'combo_master', 'speed_king', 'perfect_start', 'total_score_1000', 'games_100', 'extreme_challenge'];
         var allFxqAchievements = ['fxq_first_game', 'fxq_score_50', 'fxq_score_100', 'fxq_score_200', 'fxq_games_5', 'fxq_games_10', 'fxq_easy_master', 'fxq_hard_master', 'fxq_nightmare_survivor', 'fxq_perfect_score'];
@@ -8128,8 +8250,9 @@
         var allCube3dAchievements = ['cube3d_first_game', 'cube3d_score_100', 'cube3d_score_300', 'cube3d_score_600', 'cube3d_games_5', 'cube3d_games_15', 'cube3d_orbs_10', 'cube3d_orbs_25', 'cube3d_survivor_30', 'cube3d_survivor_60'];
         var allDinoAchievements = ['dino_first_game', 'dino_score_100', 'dino_score_300', 'dino_score_500', 'dino_games_5', 'dino_games_10', 'dino_jumps_100', 'dino_total_1000', 'dino_dodger', 'dino_survivor'];
         var allAbyssAchievements = ['first_run', 'depth5', 'depth10', 'boss1', 'boss2', 'boss3', 'boss4', 'win', 'kill50', 'kill200', 'kill500', 'rich', 'rich2000', 'collector', 'legendary', 'fullset', 'crit100', 'flawless', 'potions', 'skills', 'bigHit', 'healer', 'explorer', 'death10', 'allboss', 'dust500', 'nopotion', 'ng1', 'elite20', 'scavenger30', 'depth20', 'xelite10', 'xboss1', 'xboss2', 'xboss3', 'xboss4', 'ng10', 'ng6', 'ng15', 'items15', 'items30', 'items50', 'items100', 'items200', 'atk500', 'atk1000', 'def200', 'def500', 'critdmg200', 'critdmg500', 'critdmg1000', 'hp1000', 'hp2000', 'hp3000', 'hit500', 'hit1000', 'hit5000', 'hit10000', 'hit20000', 'treaty_hp1', 'treaty_atk1', 'treaty_def1', 'treaty_gold1', 'treaty_pdef1', 'treaty_patk1', 'treaty_pcrt1', 'treaty_shop1', 'treaty_hp2', 'treaty_atk2', 'treaty_def2', 'treaty_pcd2', 'treaty_pdef2', 'treaty_gold2', 'treaty_shop2', 'treaty_patk3', 'treaty_atk3', 'treaty_php3', 'treaty_patk4', 'treaty_hp4', 'treaty_pcd5', 'treaty_atk5', 'treaty_shop5', 'treaty_pall5', 'treaty_score10', 'treaty_score30', 'treaty_score45', 'treaty_score60', 'abyss_ruler'];
+        var allStarlitAchievements = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10', 'main_all', 'side_first', 'side_all', 'tech_all', 'level_10', 'level_20', 'lights_7', 'bond_first', 'bond_all', 'end_any', 'end_five', 'end_all', 'daily_3', 'daily_10', 'daily_all', 'skill_all', 'hope_full', 'truth_6', 'battle_1', 'battle_10', 'starlit_all'];
 
-        var totalAchievements = allFkAchievements.length + allFxqAchievements.length + allWzqAchievements.length + allSnakeAchievements.length + allMemoryAchievements.length + allColorAchievements.length + allCube3dAchievements.length + allDinoAchievements.length + allAbyssAchievements.length;
+        var totalAchievements = allFkAchievements.length + allFxqAchievements.length + allWzqAchievements.length + allSnakeAchievements.length + allMemoryAchievements.length + allColorAchievements.length + allCube3dAchievements.length + allDinoAchievements.length + allAbyssAchievements.length + allStarlitAchievements.length;
 
         if (allUnlocked.length >= totalAchievements) {
             user.gameData.achievements = [];
@@ -8169,6 +8292,9 @@
             user.gameData.abyssAchievements = [];
             user.gameData.abyssGamesPlayed = 0;
             user.gameData.abyssMaxDepth = 0;
+            user.gameData.starlitAchievements = [];
+            user.gameData.starlitGamesPlayed = 0;
+            writeStarlitAchievements([]);
             showAlert('所有成就已关闭');
         } else {
             user.gameData.achievements = allFkAchievements;
@@ -8180,6 +8306,8 @@
             user.gameData.cube3dAchievements = allCube3dAchievements;
             user.gameData.dinoAchievements = allDinoAchievements;
             user.gameData.abyssAchievements = allAbyssAchievements;
+            user.gameData.starlitAchievements = allStarlitAchievements;
+            writeStarlitAchievements(allStarlitAchievements);
 
             // 计算特殊成就
             var specialAchievements = [];
@@ -8207,6 +8335,8 @@
             if (allDinoAchievements.length >= 10) {
                 specialAchievements.push('dino_complete');
             }
+            specialAchievements.push('abyss_ruler');
+            specialAchievements.push('starlit_all');
             user.gameData.specialAchievements = specialAchievements;
 
             showAlert('所有成就已激活');

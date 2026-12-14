@@ -1292,8 +1292,10 @@ const ACH_CATS = [
   { id: 'accum',     n: '累计', i: '📈' },
   { id: 'treaty',    n: '条约', i: '📜' },
   { id: 'challenge', n: '挑战', i: '🔥' },
+  { id: 'meta',      n: '特殊成就', i: '👑' },
 ];
 const ACH_CAT_MAP = {
+  abyss_ruler: 'meta',
   /* 清剿：首领 */
   boss1: 'clear', boss2: 'clear', boss3: 'clear', boss4: 'clear', allboss: 'clear',
   xboss1: 'clear', xboss2: 'clear', xboss3: 'clear', xboss4: 'clear',
@@ -2590,6 +2592,10 @@ function checkAch() {
       newly.push(ma);
     }
   }
+  // 通行证 · 限时任务：完成任意一个游戏的全部成就
+  try {
+    if (allDone && window.PassTaskBridge) window.PassTaskBridge.set('lt_all_achv', 1);
+  } catch (e) {}
   if (newly.length) {
     saveGame();
     newly.forEach((a, i) => setTimeout(() => {
@@ -2947,6 +2953,7 @@ function renderHub() {
   if (hubTab === 'ach') {
     // 侧边栏分类：统计各分类的解锁进度
     const catStats = ACH_CATS.map(c => {
+      if (c.id === 'meta') return { ...c, total: META_ACHIEVEMENTS.length, done: metaAchCount() };
       const items = c.id === 'all' ? ACHIEVEMENTS : ACHIEVEMENTS.filter(a => achCatOf(a.id) === c.id);
       return { ...c, total: items.length, done: items.filter(a => S.ach[a.id]).length };
     });
@@ -2993,12 +3000,12 @@ function renderHub() {
       <div class="card-h"><span>🏆</span><div><div class="card-t">成就殿堂</div><div class="card-sub">ACHIEVEMENTS · 解锁全部基础成就以加冕深渊统治者</div></div>
         <div style="margin-left:auto" class="pill tag-gold">${achCount()} / ${ACHIEVEMENTS.length} · ${pct}%</div></div>
       <div class="bar xp" style="margin-bottom:16px"><div class="bar-fill" style="width:${pct}%"></div></div>
-      ${metaCard}
-      <div class="divider" style="margin:16px 0"></div>
+      ${(achCat === 'all' || achCat === 'meta') ? metaCard : ''}
+      ${achCat === 'meta' ? '' : `<div class="divider" style="margin:16px 0"></div>
       <div class="ach-body">
         <div class="ach-side">${sideHtml}</div>
         <div class="ach-list">${list}</div>
-      </div>
+      </div>`}
     </div>`;
   }
 
@@ -5837,6 +5844,22 @@ async function loseRun() {
   finishRun(false);
 }
 
+// 通行证 · 限时任务：记录挑战周期全通进度（第一期 / 第二期）
+function reportLimitedChallengeCycles(curChallenge) {
+  const TB = window.PassTaskBridge;
+  if (!TB) return;
+  if (curChallenge && curChallenge.id) TB.set('abyss_ch_' + curChallenge.id, 1);
+  if (!Array.isArray(CHALLENGE_CYCLES)) return;
+  [0, 1].forEach(function (idx) {
+    const cycle = CHALLENGE_CYCLES[idx];
+    if (!cycle || !Array.isArray(cycle.challenges)) return;
+    const allDone = cycle.challenges.every(function (c) {
+      return challengeRewardClaimed(c.id) || TB.get('abyss_ch_' + c.id) >= 1;
+    });
+    if (allDone) TB.set(idx === 0 ? 'lt_abyss_cycle1' : 'lt_abyss_cycle2', 1);
+  });
+}
+
 function finishRun(win, abandoned) {
   if (!R) return;
   const ch = currentChallenge();
@@ -5855,6 +5878,26 @@ function finishRun(win, abandoned) {
   const extremeClear = win && extreme && depthReached >= LIMIT_MAX_DEPTH;
   const treatyCount = (R.treatyIds || []).length;
   const treatyScoreRun = treatyScore();
+
+  // 通行证 · 限时任务进度上报（游戏页未加载 pass.js，通过桥接写入独立进度存档）
+  try {
+    const TB = window.PassTaskBridge;
+    if (TB) {
+      if (win && ch) { TB.add('lt_abyss_ch1', 1); TB.add('lt_abyss_ch3', 1); }
+      if (win && ng >= 1 && depthReached >= 5) TB.set('lt_abyss_f5', 1);
+      if (win && ng >= 10 && depthReached >= 10) TB.set('lt_abyss_f10', 1);
+      if (win && ng >= 15 && depthReached >= 15) TB.set('lt_abyss_f15', 1);
+      if (win && ng >= 15 && depthReached >= 15 && treatyScoreRun >= 60) TB.set('lt_abyss_treaty', 1);
+      // 第三阶段：挑战周期全通（基于挑战奖励领取记录 + 本次通关记录）
+      if (win && ch) reportLimitedChallengeCycles(ch);
+      // 第四阶段：单局最高单次伤害（S.stats.bestHit 为历史最高单次伤害）
+      const bestHitValue = (S.stats && S.stats.bestHit) || 0;
+      if (bestHitValue > 0) {
+        TB.set('lt_abyss_dmg100k', bestHitValue);
+        TB.set('lt_abyss_dmg200k', bestHitValue);
+      }
+    }
+  } catch (e) {}
 
   S.stats.runs++;
   if (win) S.stats.wins++; else S.stats.deaths++;
@@ -6069,6 +6112,8 @@ function settleFinish(st, claim, useBonus) {
           if (uses > 0) {
             xp = uses * PASS_XP_BONUS;
             w.bonusLeft = Math.max(0, w.bonusLeft - uses);
+            // 通行证 · 限时任务：领取一次每周加成
+            try { if (window.PassTaskBridge) window.PassTaskBridge.set('lt_abyss_bonus', 1); } catch (e) {}
           }
         }
         const give = Math.min(xp, w.xpLeft);

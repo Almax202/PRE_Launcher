@@ -33,6 +33,7 @@
 
     <link rel="stylesheet" href="../css/wzqgame.css">
 <script src="../js/game-stats.js"></script>
+<script src="../js/pass-task-bridge.js"></script>
 </head>
 <body data-game-id="game_wzq">
     <!-- 浮动光斑装饰 -->
@@ -584,6 +585,9 @@
             }
         }
 
+        // 通行证 · 限时任务：完成任意一局对局
+        try { if (window.PassTaskBridge) window.PassTaskBridge.add('lt_wzq_3', 1); } catch (e) { }
+
         // 排行榜弹窗也显示
         document.getElementById('finalScore').textContent = score;
         document.getElementById('rankingBackdrop').classList.add('show');
@@ -602,6 +606,8 @@
         });
         setGameData('wzqAchievements', wzqAchievements);
         updateAchvBadge();
+        // 通行证 · 限时任务：完成任意一个游戏的全部成就
+        try { if (window.PassTaskBridge) window.PassTaskBridge.checkAllAchievements(wzqAchievements.length, wzqAchievementDefs.length); } catch (e) { }
     }
 
     function showAchievementToast(a) {

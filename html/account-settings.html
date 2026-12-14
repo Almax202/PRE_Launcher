@@ -42,9 +42,9 @@
     </script>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
-    <link rel="preload" href="../css/account-settings.css" as="style">
+    <link rel="preload" href="../css/account-settings.css?v=1.5" as="style">
     <link rel="stylesheet" href="../css/denglu.css">
-    <link rel="stylesheet" href="../css/account-settings.css">
+    <link rel="stylesheet" href="../css/account-settings.css?v=1.5">
     <link rel="stylesheet" href="../css/nav-mega.css?v=1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'" onerror="this.onerror=null; this.media='all'; this.href='../css/font-awesome.min.css'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
@@ -1019,7 +1019,7 @@
                         </div>
                         <div class="card-content">
                             <div class="achievements-section">
-                                <div class="achievement-game-selector">
+                                <div class="achievement-game-selector summary-selector">
                                     <button class="game-selector-btn active" data-game="all">
                                         <i class="fas fa-trophy"></i>
                                         全部成就
@@ -1027,13 +1027,29 @@
                                             <div class="game-progress-bar">
                                                 <div class="game-progress-fill" id="all-progress"></div>
                                             </div>
-                                            <span class="game-progress-text" id="all-progress-text">0/117</span>
+                                            <span class="game-progress-text" id="all-progress-text">0/197</span>
                                             <span class="game-progress-percent" id="all-progress-percent">0%</span>
                                         </div>
                                         <div class="selecting-indicator" id="selectingIndicator-all">
                                             <span>选择中</span>
                                         </div>
                                     </button>
+                                    <button class="game-selector-btn special-btn" data-game="special">
+                                        <i class="fas fa-crown"></i>
+                                        特殊成就
+                                        <div class="game-progress">
+                                            <div class="game-progress-bar">
+                                                <div class="game-progress-fill" id="special-progress"></div>
+                                            </div>
+                                            <span class="game-progress-text" id="special-progress-text">0/10</span>
+                                            <span class="game-progress-percent" id="special-progress-percent">0%</span>
+                                        </div>
+                                        <div class="selecting-indicator" id="selectingIndicator-special">
+                                            <span>选择中</span>
+                                        </div>
+                                    </button>
+                                </div>
+                                <div class="achievement-game-selector games-selector">
                                     <button class="game-selector-btn" data-game="fk">
                                         <i class="fas fa-square"></i>
                                         点击方块
@@ -1087,20 +1103,6 @@
                                             <span class="game-progress-percent" id="snake-progress-percent">0%</span>
                                         </div>
                                         <div class="selecting-indicator" id="selectingIndicator-snake">
-                                            <span>选择中</span>
-                                        </div>
-                                    </button>
-                                    <button class="game-selector-btn special-btn" data-game="special">
-                                        <i class="fas fa-crown"></i>
-                                        特殊成就
-                                        <div class="game-progress">
-                                            <div class="game-progress-bar">
-                                                <div class="game-progress-fill" id="special-progress"></div>
-                                            </div>
-                                            <span class="game-progress-text" id="special-progress-text">0/8</span>
-                                            <span class="game-progress-percent" id="special-progress-percent">0%</span>
-                                        </div>
-                                        <div class="selecting-indicator" id="selectingIndicator-special">
                                             <span>选择中</span>
                                         </div>
                                     </button>
@@ -1167,10 +1169,24 @@
                                             <div class="game-progress-bar">
                                                 <div class="game-progress-fill" id="abyss-progress"></div>
                                             </div>
-                                            <span class="game-progress-text" id="abyss-progress-text">0/37</span>
+                                            <span class="game-progress-text" id="abyss-progress-text">0/87</span>
                                             <span class="game-progress-percent" id="abyss-progress-percent">0%</span>
                                         </div>
                                         <div class="selecting-indicator" id="selectingIndicator-abyss">
+                                            <span>选择中</span>
+                                        </div>
+                                    </button>
+                                    <button class="game-selector-btn" data-game="starlit">
+                                        <i class="fas fa-star"></i>
+                                        星灯小镇
+                                        <div class="game-progress">
+                                            <div class="game-progress-bar">
+                                                <div class="game-progress-fill" id="starlit-progress"></div>
+                                            </div>
+                                            <span class="game-progress-text" id="starlit-progress-text">0/30</span>
+                                            <span class="game-progress-percent" id="starlit-progress-percent">0%</span>
+                                        </div>
+                                        <div class="selecting-indicator" id="selectingIndicator-starlit">
                                             <span>选择中</span>
                                         </div>
                                     </button>
@@ -3078,7 +3094,7 @@
         </div>
     </div>
 
-    <script src="../js/account-settings.js"></script>
+    <script src="../js/account-settings.js?v=1.5"></script>
     <script>
     /* ============================================================
      * 系统设置全局搜索

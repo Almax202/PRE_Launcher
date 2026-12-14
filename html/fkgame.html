@@ -80,6 +80,7 @@
     </script>
     <!-- ===== /UI 框架 ===== -->
 <script src="../js/game-stats.js"></script>
+<script src="../js/pass-task-bridge.js"></script>
 </head>
 <body data-game-id="game_fk">
     <div class="settings-container">
@@ -720,6 +721,9 @@
                     }
                 }
                 
+                // 通行证 · 限时任务：单局得分
+                try { if (window.PassTaskBridge) window.PassTaskBridge.set('lt_click_100', score); } catch (e) { }
+                
                 showRankingModal();
                 saveGameData();
             }
@@ -855,6 +859,8 @@
                     showAchievementUnlock(achievement);
                 }
             });
+            // 通行证 · 限时任务：完成任意一个游戏的全部成就
+            try { if (window.PassTaskBridge) window.PassTaskBridge.checkAllAchievements(fkAchievements.length, fkAchievementDefs.length); } catch (e) { }
         }
 
         function saveAchievementTime(achievementId) {

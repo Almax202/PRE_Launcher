@@ -42,7 +42,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" media="print" onload="this.media='all'" onerror="this.onerror=null; this.media='all'; this.href='./css/font-awesome.min.css'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" onerror="this.onerror=null; window.JSZipFallback=true" defer></script>
-    <!-- Lucide Icons（本地内置 UMD 构建）+ 图标桥接层（Font Awesome → Lucide 统一渲染） -->
     <script src="./js/lib/lucide.min.js" defer onerror="console.warn('Lucide 加载失败')"></script>
     <script src="./js/lucide-bridge.js?v=1.2" defer></script>
     <script src="./js/settings.js" defer></script>
@@ -61,7 +60,7 @@
     <script src="./js/announcement.js?v=3.0.2.6" defer></script>
     <script src="./js/event.js?v=1.9" defer></script>
     <script src="./js/identity_ego.js" defer></script>
-    <script src="./js/account-settings.js?v=1.3" defer></script>
+    <script src="./js/account-settings.js?v=1.5" defer></script>
     <script src="./js/soundtrack.js?v=1.0" defer></script>
     <script src="./js/homeNav.js" defer></script>
 
@@ -13042,7 +13041,34 @@
                                         <i class="fas fa-moon"></i>
                                     </div>
                                 </div>
-                                
+
+                                <!-- 星灯小镇：明亮彩色 JRPG · 剧情向卡牌战斗 -->
+                                <div class="game-card" data-game-id="game_starlit">
+                                    <button class="game-card-menu-btn" aria-label="更多选项">
+                                        <i class="fas fa-ellipsis-h"></i>
+                                    </button>
+                                    <div class="game-card-menu">
+                                        <div class="menu-item favorite-toggle">
+                                            <i class="fas fa-heart"></i>
+                                            <span>设为收藏</span>
+                                        </div>
+                                        <div class="menu-item view-stats">
+                                            <i class="fas fa-chart-bar"></i>
+                                            <span>游戏统计</span>
+                                        </div>
+                                    </div>
+                                    <div class="game-card-content">
+                                        <h2>星灯小镇 (Beta) <span class="favorite-tag" style="display:none">已收藏</span></h2>
+                                        <p>明亮治愈的剧情向 JRPG，十章主线与多条支线，卡牌回合制战斗、科技树与九种结局，在云海之上把熄灭的星灯重新点亮。</p>
+                                    </div>
+                                    <div class="game-card-actions">
+                                        <button class="play-btn" data-url="html/starlit-town.html">Go!</button>
+                                    </div>
+                                    <div class="game-logo game-logo-starlit">
+                                        <i class="fas fa-star"></i>
+                                    </div>
+                                </div>
+
                                 <!-- 预留其他游戏卡片 -->
                                 <div class="game-card disabled-card" data-game-id="game_coming">
                                     <div class="game-card-content">
@@ -14775,6 +14801,11 @@
                     background: linear-gradient(135deg, #2b2350 0%, #5a3b8c 45%, #d45d79 100%);
                     box-shadow: 0 4px 18px rgba(90, 59, 140, 0.45);
                 }
+
+                .game-logo-starlit {
+                    background: linear-gradient(135deg, #ffd66e 0%, #ff9a3d 45%, #c6b8ff 100%);
+                    box-shadow: 0 4px 18px rgba(255, 154, 61, 0.45);
+                }
                 
                 .game-logo-coming {
                     background: linear-gradient(135deg, #9f7aea 0%, #7c4dff 100%);
@@ -16085,6 +16116,40 @@
                     animation: crSlideUp 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
                 }
 
+                /* 签到完成弹窗：自定义滚动条（绿色胶囊，与签到成功主题一致） */
+                .checkin-result-modal::-webkit-scrollbar {
+                    width: 10px;
+                }
+
+                .checkin-result-modal::-webkit-scrollbar-track {
+                    background: rgba(0, 0, 0, 0.04);
+                    border-radius: 999px;
+                    margin: 12px 2px;
+                }
+
+                .checkin-result-modal::-webkit-scrollbar-thumb {
+                    background: linear-gradient(180deg, #43e97b 0%, #27c067 100%);
+                    border-radius: 999px;
+                    border: 2px solid #fff;
+                    box-shadow: 0 0 6px rgba(39, 192, 103, 0.35);
+                }
+
+                .checkin-result-modal::-webkit-scrollbar-thumb:hover {
+                    background: linear-gradient(180deg, #4ff08a 0%, #2fd377 100%);
+                }
+
+                .checkin-result-modal::-webkit-scrollbar-corner {
+                    background: transparent;
+                }
+
+                /* 仅非 WebKit 内核（如 Firefox）走标准细滚动条 */
+                @supports not selector(::-webkit-scrollbar) {
+                    .checkin-result-modal {
+                        scrollbar-width: thin;
+                        scrollbar-color: #27c067 rgba(0, 0, 0, 0.06);
+                    }
+                }
+
                 .cr-closing .checkin-result-modal {
                     animation: crSlideDown 0.25s ease forwards;
                 }
@@ -16404,6 +16469,21 @@
                 body.dark-mode .checkin-result-modal {
                     background: #1d1d27;
                     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+                }
+
+                /* 暗色模式：滚动条滑块描边改为弹窗底色，轨道加深 */
+                body.dark-mode .checkin-result-modal::-webkit-scrollbar-track {
+                    background: rgba(255, 255, 255, 0.06);
+                }
+
+                body.dark-mode .checkin-result-modal::-webkit-scrollbar-thumb {
+                    border-color: #1d1d27;
+                }
+
+                @supports not selector(::-webkit-scrollbar) {
+                    body.dark-mode .checkin-result-modal {
+                        scrollbar-color: #27c067 rgba(255, 255, 255, 0.1);
+                    }
                 }
 
                 body.dark-mode .cr-close {
@@ -21333,6 +21413,64 @@
                 gameCenterMenuInitialized = true;
             }
             
+            // 星灯小镇（Beta）测试版进入提示：每次进入前弹出，含「今日不再显示」复选框
+            function starlitBetaTodayKey() {
+                var d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            function launchStarlitGame(url, gameId) {
+                if (gameId && gameId !== 'game_coming') {
+                    if (typeof recordGameLaunch === 'function') recordGameLaunch(gameId);
+                    if (typeof dailyTaskMarkProgress === 'function') dailyTaskMarkProgress('minigame');
+                }
+                window.open(url, '_blank');
+            }
+            function showStarlitBetaWarning(url, gameId) {
+                // 今日已勾选「不再显示」则直接进入
+                if (localStorage.getItem('starlit_beta_dismissed') === starlitBetaTodayKey()) {
+                    launchStarlitGame(url, gameId);
+                    return;
+                }
+                var old = document.getElementById('starlitBetaModal');
+                if (old) old.remove();
+                var modal = document.createElement('div');
+                modal.id = 'starlitBetaModal';
+                modal.className = 'custom-alert';
+                modal.innerHTML =
+                    '<div class="feedback-unified-card" style="width:480px;">' +
+                    '  <div class="feedback-unified-header">' +
+                    '    <h3><i class="fas fa-star"></i>星灯小镇（Beta）测试版</h3>' +
+                    '    <button type="button" class="feedback-unified-close" id="starlitBetaClose" title="关闭" aria-label="关闭"><i class="fas fa-times"></i></button>' +
+                    '  </div>' +
+                    '  <p style="color:#555;line-height:1.8;font-size:14px;margin:8px 0 16px;">该游戏处于测试阶段，游戏内的部分功能和内容可能会出现问题，并可能会与最终正式版发生部分改动，请您知悉。</p>' +
+                    '  <label style="display:flex;align-items:center;gap:8px;color:#777;font-size:13px;margin-bottom:18px;cursor:pointer;user-select:none;">' +
+                    '    <input type="checkbox" id="starlitBetaToday"> 今日不再显示' +
+                    '  </label>' +
+                    '  <div class="feedback-leave-buttons">' +
+                    '    <button type="button" class="feedback-leave-btn feedback-leave-cancel" id="starlitBetaCancel">取消</button>' +
+                    '    <button type="button" class="feedback-leave-btn feedback-leave-confirm" id="starlitBetaGo">继续</button>' +
+                    '  </div>' +
+                    '</div>';
+                document.body.appendChild(modal);
+                modal.style.display = 'flex';
+                modal.style.zIndex = '20000';
+                setTimeout(function () { modal.classList.add('show'); }, 10);
+                function closeModal() {
+                    modal.classList.remove('show');
+                    setTimeout(function () { if (modal.parentNode) modal.remove(); }, 300);
+                }
+                modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+                modal.querySelector('#starlitBetaClose').addEventListener('click', closeModal);
+                modal.querySelector('#starlitBetaCancel').addEventListener('click', closeModal);
+                modal.querySelector('#starlitBetaGo').addEventListener('click', function () {
+                    if (modal.querySelector('#starlitBetaToday').checked) {
+                        localStorage.setItem('starlit_beta_dismissed', starlitBetaTodayKey());
+                    }
+                    closeModal();
+                    launchStarlitGame(url, gameId);
+                });
+            }
+
             // 游戏卡片点击事件
             var playBtns = document.querySelectorAll('.play-btn');
             playBtns.forEach(function(btn) {
@@ -21342,6 +21480,11 @@
                     var gameCard = this.closest('.game-card');
                     var gameId = gameCard ? gameCard.getAttribute('data-game-id') : null;
                     if (url) {
+                        // 星灯小镇测试版：进入前先弹提示
+                        if (gameId === 'game_starlit') {
+                            showStarlitBetaWarning(url, gameId);
+                            return;
+                        }
                         // 记录游戏启动（跳过敬请期待）
                         if (gameId && gameId !== 'game_coming') {
                             recordGameLaunch(gameId);
@@ -21406,7 +21549,8 @@
                 'game_color': { name: '颜色匹配', icon: 'fa-palette', color: '#ff9800' },
                 'game_cube3d': { name: '光影冲刺', icon: 'fa-cube', color: '#f0a050' },
                 'game_dino': { name: '光影恐龙', icon: 'fa-bone', color: '#22c55e' },
-                'game_abyss': { name: '深渊回响', icon: 'fa-moon', color: '#5a3b8c' }
+                'game_abyss': { name: '深渊回响', icon: 'fa-moon', color: '#5a3b8c' },
+                'game_starlit': { name: '星灯小镇', icon: 'fa-star', color: '#ff9a3d' }
             };
             
             // 游戏数据管理
@@ -35760,8 +35904,8 @@
                 }
             }
             
-            // 计算成就完成度
-            var totalAchievements = 143; // 10+10+10+10+10+10+10+10 + 8特殊成就(含光影恐龙) + 深渊回响55
+            // 计算成就完成度（基础成就 80 + 深渊 87 + 星灯 30 + 特殊成就 10 = 207）
+            var totalAchievements = 207;
             var completedAchievements = 0;
             
             // 从用户的gameData中获取成就数据
@@ -35778,57 +35922,60 @@
             
             // 点击方块成就
             var fkAchievements = user && user.gameData && user.gameData.achievements ? user.gameData.achievements : [];
-            completedAchievements += fkAchievements.length;
-            
             // 飞行器成就
             var fxqAchievements = user && user.gameData && user.gameData.fxqAchievements ? user.gameData.fxqAchievements : [];
-            completedAchievements += fxqAchievements.length;
-            
             // 五子棋成就
             var wzqAchievements = user && user.gameData && user.gameData.wzqAchievements ? user.gameData.wzqAchievements : [];
-            completedAchievements += wzqAchievements.length;
-            
             // 贪吃蛇成就
             var snakeAchievements = user && user.gameData && user.gameData.snakeAchievements ? user.gameData.snakeAchievements : [];
-            completedAchievements += snakeAchievements.length;
-            
             // 记忆卡牌成就
             var memoryAchievements = user && user.gameData && user.gameData.memoryAchievements ? user.gameData.memoryAchievements : [];
-            completedAchievements += memoryAchievements.length;
-            
             // 颜色匹配成就
             var colorAchievements = user && user.gameData && user.gameData.colorAchievements ? user.gameData.colorAchievements : [];
-            completedAchievements += colorAchievements.length;
-            
             // 光影冲刺成就
             var cube3dAchievements = user && user.gameData && user.gameData.cube3dAchievements ? user.gameData.cube3dAchievements : [];
-            completedAchievements += cube3dAchievements.length;
-            
             // 光影恐龙成就
             var dinoAchievements = user && user.gameData && user.gameData.dinoAchievements ? user.gameData.dinoAchievements : [];
-            completedAchievements += dinoAchievements.length;
             
-            // 深渊回响成就
+            // 深渊回响成就（深渊统治者归入特殊成就，不计入基础总数）
             var abyssAchievements = user && user.gameData && user.gameData.abyssAchievements ? user.gameData.abyssAchievements : [];
             if (abyssAchievements.length === 0 && typeof getAbyssAchievementsFromSave === 'function') {
                 abyssAchievements = getAbyssAchievementsFromSave();
             }
-            completedAchievements += abyssAchievements.length;
+            var abyssBaseAchievements = abyssAchievements.filter(function(id) { return id !== 'abyss_ruler'; });
             
-            // 特殊成就
-            var specialAchievements = 0;
-            if (fkAchievements.length >= 10) specialAchievements++;
-            if (fxqAchievements.length >= 10) specialAchievements++;
-            if (wzqAchievements.length >= 10) specialAchievements++;
-            if (snakeAchievements.length >= 10) specialAchievements++;
-            if (memoryAchievements.length >= 10) specialAchievements++;
-            if (colorAchievements.length >= 9) specialAchievements++;
-            if (cube3dAchievements.length >= 10) specialAchievements++; // 光影之王
-            if (dinoAchievements.length >= 10) specialAchievements++; // 恐龙之王
-            completedAchievements += specialAchievements;
+            // 星灯小镇成就（星灯长明归入特殊成就）
+            var starlitAchievements = user && user.gameData && user.gameData.starlitAchievements ? user.gameData.starlitAchievements : [];
+            if (starlitAchievements.length === 0 && typeof getStarlitAchievementsFromSave === 'function') {
+                starlitAchievements = getStarlitAchievementsFromSave();
+            }
+            var starlitBaseAchievements = starlitAchievements.filter(function(id) { return id !== 'starlit_all'; });
             
-            // 计算完成度百分比
-            var completionRate = totalAchievements > 0 ? Math.round((completedAchievements / totalAchievements) * 100) : 0;
+            completedAchievements = Math.min(fkAchievements.length, 10) + Math.min(fxqAchievements.length, 10) +
+                Math.min(wzqAchievements.length, 10) + Math.min(snakeAchievements.length, 10) +
+                Math.min(memoryAchievements.length, 10) + Math.min(colorAchievements.length, 10) +
+                Math.min(cube3dAchievements.length, 10) + Math.min(dinoAchievements.length, 10) +
+                Math.min(abyssBaseAchievements.length, 87) + Math.min(starlitBaseAchievements.length, 30);
+            
+            // 特殊成就（单独分区展示）
+            var specialAchItems = [
+                { id: 'fk_complete', name: '精确点击', desc: '解锁点击方块全部成就', icon: 'fas fa-crown', unlocked: fkAchievements.length >= 10 },
+                { id: 'fxq_complete', name: '操作大师', desc: '解锁飞行器全部成就', icon: 'fas fa-crown', unlocked: fxqAchievements.length >= 10 },
+                { id: 'wzq_complete', name: '精妙对弈', desc: '解锁五子棋全部成就', icon: 'fas fa-crown', unlocked: wzqAchievements.length >= 10 },
+                { id: 'snake_complete', name: '贪吃蛇大师', desc: '解锁贪吃蛇全部成就', icon: 'fas fa-crown', unlocked: snakeAchievements.length >= 10 },
+                { id: 'memory_complete', name: '记忆王者', desc: '解锁记忆卡牌全部成就', icon: 'fas fa-crown', unlocked: memoryAchievements.length >= 10 },
+                { id: 'cm_complete', name: '色彩王者', desc: '解锁颜色匹配全部成就', icon: 'fas fa-crown', unlocked: colorAchievements.length >= 9 },
+                { id: 'cube3d_complete', name: '光影之王', desc: '解锁光影冲刺全部成就', icon: 'fas fa-crown', unlocked: cube3dAchievements.length >= 10 },
+                { id: 'dino_complete', name: '恐龙之王', desc: '解锁光影恐龙全部成就', icon: 'fas fa-crown', unlocked: dinoAchievements.length >= 10 },
+                { id: 'abyss_ruler', name: '深渊统治者', desc: '解锁深渊回响全部成就，加冕为深渊之主', icon: 'fas fa-gem', unlocked: abyssBaseAchievements.length >= 87 || abyssAchievements.indexOf('abyss_ruler') >= 0 },
+                { id: 'starlit_all', name: '星灯长明', desc: '解锁星灯小镇全部成就，成为云海的提灯人', icon: 'fas fa-star', unlocked: starlitBaseAchievements.length >= 30 || starlitAchievements.indexOf('starlit_all') >= 0 }
+            ];
+            var specialUnlockedCount = specialAchItems.filter(function(i) { return i.unlocked; }).length;
+            var specialAchievements = specialUnlockedCount;
+            completedAchievements += specialUnlockedCount;
+            
+            // 计算完成度百分比（限制在 0~100%）
+            var completionRate = totalAchievements > 0 ? Math.max(0, Math.min(100, Math.round((completedAchievements / totalAchievements) * 100))) : 0;
             
             // 格式化注册时间
             var regTime = '--';
@@ -35869,7 +36016,8 @@
                 'game_color': { name: '颜色匹配', icon: 'fa-palette', color: '#ff9800' },
                 'game_cube3d': { name: '光影冲刺', icon: 'fa-cube', color: '#f0a050' },
                 'game_dino': { name: '光影恐龙', icon: 'fa-bone', color: '#22c55e' },
-                'game_abyss': { name: '深渊回响', icon: 'fa-moon', color: '#5a3b8c' }
+                'game_abyss': { name: '深渊回响', icon: 'fa-moon', color: '#5a3b8c' },
+                'game_starlit': { name: '星灯小镇', icon: 'fa-star', color: '#ff9a3d' }
             };
             
             // 获取游戏收藏
@@ -35946,7 +36094,7 @@
             
             // 完整的徽章数据定义（含推算的解锁时间）
             var allBadges = [
-                { id: 'all_rounder', name: '全能玩家', icon: 'fas fa-star', color: '#ff6b6b', description: '完成3个及以上的特殊游戏成就', condition: '完成3个及以上的特殊游戏成就', unlocked: specialAchievements >= 3, unlockedAt: specialAchievements >= 3 ? formatUnlockTime(estimateUnlockTime(specialAchievements / 7, regTimeMs + 86400000, nowTimeMs)) : null },
+                { id: 'all_rounder', name: '全能玩家', icon: 'fas fa-star', color: '#ff6b6b', description: '完成3个及以上的特殊游戏成就', condition: '完成3个及以上的特殊游戏成就', unlocked: specialAchievements >= 3, unlockedAt: specialAchievements >= 3 ? formatUnlockTime(estimateUnlockTime(specialAchievements / 10, regTimeMs + 86400000, nowTimeMs)) : null },
                 { id: 'game_master', name: '游戏达人', icon: 'fas fa-trophy', color: '#ffd700', description: '累计游戏次数达到100次', condition: '累计游戏次数达到100次', unlocked: totalGamesPlayed >= 100, unlockedAt: totalGamesPlayed >= 100 ? formatUnlockTime(estimateUnlockTime(1, regTimeMs + 86400000, nowTimeMs)) : null },
                 { id: 'persistent', name: '坚持不懈', icon: 'fas fa-fire', color: '#ff9800', description: '连续签到7天', condition: '连续签到7天', unlocked: checkinStreak >= 7, unlockedAt: checkinStreak >= 7 ? formatUnlockTime(estimateUnlockTime(0.7, regTimeMs + 86400000 * 7, nowTimeMs)) : null },
                 { id: 'collector', name: '成就收藏家', icon: 'fas fa-award', color: '#4caf50', description: '完成度达到50%', condition: '完成度达到50%', unlocked: completionRate >= 50, unlockedAt: completionRate >= 50 ? formatUnlockTime(estimateUnlockTime(0.5, regTimeMs + 86400000, nowTimeMs)) : null },
@@ -36592,16 +36740,25 @@
                                                         <h4>成就完成度</h4>
                                                     </div>
                                                     <div class="card-section-body">
-                                                        <div class="achievement-completion-wrapper">
-                                                            <div class="achievement-progress-info">
-                                                                <span class="achievement-progress-text">${completedAchievements}/${totalAchievements} 成就已解锁</span>
+                                                        <div class="ach-completion-panel">
+                                                            <div class="ach-completion-ring">
+                                                                <svg viewBox="0 0 120 120">
+                                                                    <circle class="ach-ring-bg" cx="60" cy="60" r="52"></circle>
+                                                                    <circle class="ach-ring-fg" cx="60" cy="60" r="52" stroke-dasharray="${(completionRate * 326.73 / 100).toFixed(1)} 326.73"></circle>
+                                                                </svg>
+                                                                <div class="ach-ring-center"><b>${completionRate}%</b><span>完成度</span></div>
                                                             </div>
-                                                            <div class="achievement-total-percent">
-                                                                <span class="total-percent-num">${completionRate}%</span>
+                                                            <div class="ach-completion-detail">
+                                                                <div class="ach-completion-title">
+                                                                    <span>成就完成度</span>
+                                                                    <em>${completedAchievements}/${totalAchievements} 成就已解锁</em>
+                                                                </div>
+                                                                <div class="ach-completion-bar"><i style="width:${completionRate}%"></i></div>
+                                                                <div class="ach-completion-foot">
+                                                                    <span><i class="fas fa-star"></i> 已点亮 ${completedAchievements} 项</span>
+                                                                    <span>共 ${totalAchievements} 项</span>
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                        <div class="progress-bar-large achievement-progress-bar">
-                                                            <div class="progress-fill-large" style="width: ${completionRate}%;"></div>
                                                         </div>
                                                     </div>
                                                 </div>`;
@@ -36716,10 +36873,40 @@
                                                                 <div class="game-achievement-info">
                                                                     <span class="game-achievement-name">深渊回响</span>
                                                                     <div class="game-achievement-progress-bar">
-                                                                        <div class="game-achievement-progress-fill" style="width: ${(abyssAchievements.length/52)*100}%;"></div>
+                                                                        <div class="game-achievement-progress-fill" style="width: ${Math.min(100, (abyssBaseAchievements.length/87)*100)}%;"></div>
                                                                     </div>
-                                                                    <span class="game-achievement-count">${abyssAchievements.length}/52</span>
+                                                                    <span class="game-achievement-count">${abyssBaseAchievements.length}/87</span>
                                                                 </div>
+                                                            </div>
+                                                            <div class="game-achievement-card" data-game="starlit" onclick="showGameAchievement('starlit')">
+                                                                <div class="game-achievement-icon" style="background: linear-gradient(135deg, #ffd66e 0%, #ffb14e 45%, #ff9385 100%);">
+                                                                    <i class="fas fa-star"></i>
+                                                                </div>
+                                                                <div class="game-achievement-info">
+                                                                    <span class="game-achievement-name">星灯小镇</span>
+                                                                    <div class="game-achievement-progress-bar">
+                                                                        <div class="game-achievement-progress-fill" style="width: ${Math.min(100, (starlitBaseAchievements.length/30)*100)}%;"></div>
+                                                                    </div>
+                                                                    <span class="game-achievement-count">${starlitBaseAchievements.length}/30</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="game-ach-divider"></div>
+                                                        <div class="special-ach-section">
+                                                            <div class="special-ach-head">
+                                                                <h4><i class="fas fa-crown"></i> 特殊成就</h4>
+                                                                <span>${specialUnlockedCount}/${specialAchItems.length} 已解锁</span>
+                                                            </div>
+                                                            <div class="special-ach-grid">
+                                                                ${specialAchItems.map(function(a) {
+                                                                    return `<div class="special-ach-card ${a.unlocked ? 'unlocked' : 'locked'}">
+                                                                        <div class="special-ach-icon"><i class="${a.icon}"></i></div>
+                                                                        <div class="special-ach-info">
+                                                                            <div class="special-ach-name">${a.name}<span class="special-ach-status">${a.unlocked ? '已解锁' : '未解锁'}</span></div>
+                                                                            <div class="special-ach-desc">${a.desc}</div>
+                                                                        </div>
+                                                                    </div>`;
+                                                                }).join('')}
                                                             </div>
                                                         </div>
                                                         <div class="game-ach-divider"></div>
@@ -42362,6 +42549,85 @@
                 #userCardModal .game-achievement-progress-fill {
                     background: linear-gradient(90deg, ${style.accentColor}, ${style.accentColor}cc) !important;
                 }
+                /* ===== 成就完成度 / 特殊成就 跟随名片主题 ===== */
+                #userCardModal .ach-completion-panel {
+                    background: linear-gradient(135deg, ${style.accentColor}24 0%, ${style.accentColor}0d 100%) !important;
+                    border-color: ${style.borderColor} !important;
+                }
+                #userCardModal .ach-ring-bg { stroke: ${style.borderColor} !important; }
+                #userCardModal .ach-ring-fg {
+                    stroke: ${style.accentColor} !important;
+                    filter: drop-shadow(0 0 6px ${style.accentColor}80) !important;
+                }
+                #userCardModal .ach-ring-center b {
+                    background: linear-gradient(135deg, ${style.accentColor} 0%, ${style.accentColor}cc 100%) !important;
+                    -webkit-background-clip: text !important;
+                    background-clip: text !important;
+                    color: transparent !important;
+                }
+                #userCardModal .ach-ring-center span { color: ${style.subtextColor} !important; }
+                #userCardModal .ach-completion-title > span { color: ${style.textColor} !important; }
+                #userCardModal .ach-completion-title em {
+                    color: ${style.accentColor} !important;
+                    background: ${style.accentColor}1a !important;
+                }
+                #userCardModal .ach-completion-bar { background: ${style.borderColor} !important; }
+                #userCardModal .ach-completion-bar > i {
+                    background: linear-gradient(90deg, ${style.accentColor}, ${style.accentColor}cc) !important;
+                    box-shadow: 0 0 14px ${style.accentColor}80 !important;
+                }
+                #userCardModal .ach-completion-foot { color: ${style.subtextColor} !important; }
+                #userCardModal .ach-completion-foot .fa-star { color: ${style.accentColor} !important; }
+                /* 特殊成就分区 */
+                #userCardModal .special-ach-head h4 { color: ${style.textColor} !important; }
+                #userCardModal .special-ach-head h4 i { color: ${style.accentColor} !important; }
+                #userCardModal .special-ach-head > span {
+                    color: ${style.accentColor} !important;
+                    background: ${style.accentColor}1f !important;
+                }
+                #userCardModal .special-ach-card {
+                    background: linear-gradient(135deg, ${style.accentColor}14 0%, ${style.panelBg} 100%) !important;
+                    border-color: ${style.borderColor} !important;
+                }
+                #userCardModal .special-ach-card.unlocked {
+                    background: linear-gradient(135deg, ${style.accentColor}30 0%, ${style.accentColor}14 100%) !important;
+                    border-color: ${style.accentColor}99 !important;
+                }
+                #userCardModal .special-ach-icon {
+                    background: ${style.accentColor}24 !important;
+                    color: ${style.accentColor} !important;
+                    border-color: ${style.borderColor} !important;
+                }
+                #userCardModal .special-ach-card.unlocked .special-ach-icon {
+                    background: linear-gradient(135deg, ${style.accentColor}, ${style.accentColor}cc) !important;
+                    color: #ffffff !important;
+                }
+                #userCardModal .special-ach-name { color: ${style.textColor} !important; }
+                #userCardModal .special-ach-status {
+                    background: ${style.borderColor} !important;
+                    color: ${style.subtextColor} !important;
+                }
+                #userCardModal .special-ach-card.unlocked .special-ach-status {
+                    background: ${style.accentColor}2e !important;
+                    color: ${style.accentColor} !important;
+                }
+                #userCardModal .special-ach-desc { color: ${style.subtextColor} !important; }
+                /* 名片内所有卡片统一为 20px 圆角（与成就完成度卡片一致） */
+                #userCardModal .card-section,
+                #userCardModal .game-achievement-card,
+                #userCardModal .special-ach-card,
+                #userCardModal .stat-card,
+                #userCardModal .user-signature,
+                #userCardModal .favorite-item,
+                #userCardModal .recent-game-item,
+                #userCardModal .setting-item,
+                #userCardModal .stats-item,
+                #userCardModal .friend-item,
+                #userCardModal .achievement-item,
+                #userCardModal .game-achievement-list-item,
+                #userCardModal .badge-item {
+                    border-radius: 20px !important;
+                }
                 /* ===== 赛季标签页跟随名片主题 ===== */
                 /* 赛季信息横幅 */
                 #userCardModal .season-hero {
@@ -43117,6 +43383,19 @@ ID：${user ? user.userId : '---'}
             } catch (e) {}
             return [];
         }
+        // 星灯小镇成就兜底读取
+        function getStarlitAchievementsFromSave() {
+            try {
+                var raw = localStorage.getItem('starlit_town_achievements_v1');
+                if (raw !== null) {
+                    var arr = JSON.parse(raw);
+                    if (Array.isArray(arr)) return arr;
+                }
+                var save = JSON.parse(localStorage.getItem('starlit_town_v1') || 'null');
+                if (save && Array.isArray(save.achievements)) return save.achievements;
+            } catch (e) {}
+            return [];
+        }
 
         // 显示游戏成就详情（名片内联版本，点击游戏卡片后在下方展示条目）
         function showGameAchievement(gameCode) {
@@ -43278,7 +43557,7 @@ ID：${user ? user.userId : '---'}
                     name: '深渊回响',
                     icon: 'fas fa-moon',
                     iconBg: 'linear-gradient(135deg, #2b2350 0%, #5a3b8c 45%, #d45d79 100%)',
-                    total: 88,
+                    total: 87,
                     dataKey: 'abyssAchievements',
                     achievements: [
                         { id: 'first_run', name: '初次坠落', desc: '完成第一次冒险（无论成败）', icon: 'fas fa-seedling' },
@@ -43367,8 +43646,46 @@ ID：${user ? user.userId : '---'}
                         { id: 'treaty_score10', name: '契约学徒', desc: '单局累计签署条约达 10 分并通过 15 层', icon: 'fas fa-scroll' },
                         { id: 'treaty_score30', name: '契约行者', desc: '单局累计签署条约达 30 分并通过 15 层', icon: 'fas fa-pen-nib' },
                         { id: 'treaty_score45', name: '契约大师', desc: '单局累计签署条约达 45 分并通过 15 层', icon: 'fas fa-book' },
-                        { id: 'treaty_score60', name: '深渊同谋', desc: '单局累计签署条约达 60 分并通过 15 层', icon: 'fas fa-handshake' },
-                        { id: 'abyss_ruler', name: '深渊统治者', desc: '解锁全部 87 项成就，加冕为深渊之主', icon: 'fas fa-gem' }
+                        { id: 'treaty_score60', name: '深渊同谋', desc: '单局累计签署条约达 60 分并通过 15 层', icon: 'fas fa-handshake' }
+                    ]
+                },
+                'starlit': {
+                    name: '星灯小镇',
+                    icon: 'fas fa-star',
+                    iconBg: 'linear-gradient(135deg, #ffd66e 0%, #ffb14e 45%, #ff9385 100%)',
+                    total: 30,
+                    dataKey: 'starlitAchievements',
+                    achievements: [
+                        { id: 'ch1', name: '第 1 章 · 灯熄灭的夜', desc: '完成第 1 章《灯熄灭的夜》', icon: 'fas fa-flag' },
+                        { id: 'ch2', name: '第 2 章 · 风车的约定', desc: '完成第 2 章《风车的约定》', icon: 'fas fa-flag' },
+                        { id: 'ch3', name: '第 3 章 · 甜味的风波', desc: '完成第 3 章《甜味的风波》', icon: 'fas fa-flag' },
+                        { id: 'ch4', name: '第 4 章 · 钟声与旧信', desc: '完成第 4 章《钟声与旧信》', icon: 'fas fa-flag' },
+                        { id: 'ch5', name: '第 5 章 · 末班车', desc: '完成第 5 章《末班车》', icon: 'fas fa-flag' },
+                        { id: 'ch6', name: '第 6 章 · 湖底的光', desc: '完成第 6 章《湖底的光》', icon: 'fas fa-flag' },
+                        { id: 'ch7', name: '第 7 章 · 雨夜来信', desc: '完成第 7 章《雨夜来信》', icon: 'fas fa-flag' },
+                        { id: 'ch8', name: '第 8 章 · 灯塔守夜人', desc: '完成第 8 章《灯塔守夜人》', icon: 'fas fa-flag' },
+                        { id: 'ch9', name: '第 9 章 · 星灯祭前夜', desc: '完成第 9 章《星灯祭前夜》', icon: 'fas fa-flag' },
+                        { id: 'ch10', name: '第 10 章 · 星灯祭', desc: '完成第 10 章《星灯祭》', icon: 'fas fa-flag' },
+                        { id: 'main_all', name: '故事的终点', desc: '完成全部主线章节', icon: 'fas fa-star' },
+                        { id: 'side_first', name: '第一份委托', desc: '完成任意一个当地委托', icon: 'fas fa-scroll' },
+                        { id: 'side_all', name: '走遍云海', desc: '完成所有章节的当地委托', icon: 'fas fa-map' },
+                        { id: 'tech_all', name: '满树灯火', desc: '点亮星灯工坊的全部科技树', icon: 'fas fa-lightbulb' },
+                        { id: 'level_10', name: '不再只是学徒', desc: '等级达到 Lv.10', icon: 'fas fa-arrow-up' },
+                        { id: 'level_20', name: '独当一面的点灯人', desc: '等级达到 Lv.20', icon: 'fas fa-fire' },
+                        { id: 'lights_7', name: '七灯齐明', desc: '让七盏星灯全部重新亮起', icon: 'fas fa-lightbulb' },
+                        { id: 'bond_first', name: '第一位挚友', desc: '让任意一位伙伴的羁绊达到 100', icon: 'fas fa-heart' },
+                        { id: 'bond_all', name: '谁都不许先走', desc: '所有伙伴的羁绊值全部达到 100', icon: 'fas fa-users' },
+                        { id: 'end_any', name: '灯火仍在', desc: '达成任意一个结局', icon: 'fas fa-star' },
+                        { id: 'end_five', name: '五种黎明', desc: '达成五个不同的结局', icon: 'fas fa-moon' },
+                        { id: 'end_all', name: '所有可能', desc: '达成全部结局', icon: 'fas fa-sun' },
+                        { id: 'daily_3', name: '三天的小事', desc: '累计完成 3 次每日日常', icon: 'fas fa-sun' },
+                        { id: 'daily_10', name: '十次日常', desc: '累计完成 10 次每日日常', icon: 'fas fa-hourglass-half' },
+                        { id: 'daily_all', name: '一件不落', desc: '完成全部种类的日常任务', icon: 'fas fa-check' },
+                        { id: 'skill_all', name: '银河在握', desc: '解锁全部星技卡牌', icon: 'fas fa-sparkles' },
+                        { id: 'hope_full', name: '希望满盈', desc: '让希望值达到 100', icon: 'fas fa-fire' },
+                        { id: 'truth_6', name: '拼图的边缘', desc: '收集 6 枚真相碎片', icon: 'fas fa-eye' },
+                        { id: 'battle_1', name: '首战告捷', desc: '赢得第一场战斗', icon: 'fas fa-bolt' },
+                        { id: 'battle_10', name: '身经百战', desc: '累计赢得 10 场战斗', icon: 'fas fa-shield' }
                     ]
                 }
             };
@@ -43398,10 +43715,16 @@ ID：${user ? user.userId : '---'}
             if (gameCode === 'abyss' && unlockedIds.length === 0) {
                 unlockedIds = getAbyssAchievementsFromSave();
             }
+            // 星灯小镇：启动器侧无数据时回退读取游戏存档
+            if (gameCode === 'starlit' && unlockedIds.length === 0) {
+                unlockedIds = getStarlitAchievementsFromSave();
+            }
 
-            var completedCount = unlockedIds.length;
+            var validIds = config.achievements.map(function(a) { return a.id; });
+            var ownedIds = unlockedIds.filter(function(id) { return validIds.indexOf(id) >= 0; });
+            var completedCount = ownedIds.length;
             var total = config.total;
-            var completionRate = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+            var completionRate = total > 0 ? Math.min(100, Math.round((completedCount / total) * 100)) : 0;
 
             // 选中态：高亮当前游戏卡片，其余取消
             document.querySelectorAll('#userCardModal .game-achievement-card').forEach(function(card) {

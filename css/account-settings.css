@@ -2428,6 +2428,13 @@ body.dark-mode .toggle-slider.disabled:before {
     gap: 10px;
     margin-bottom: 20px;
 }
+.achievement-game-selector.summary-selector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 12px;
+}
+.achievement-game-selector.games-selector {
+    margin-top: 4px;
+}
 
 .game-selector-btn {
     display: flex;

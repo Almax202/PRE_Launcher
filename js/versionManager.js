@@ -1,13 +1,13 @@
 // 版本管理文件，统一管理所有页面的版本号
 const versionInfo = {
     // 登录页版本号
-    login: "RC 3.0.4.7 (c6)",
+    login: "RC 3.0.5.0 (c6)",
 
     // 点击方块游戏版本号
     fkgame: "RC 1.3.1",
 
     // 五子棋游戏版本号
-    wzqgame: "RC 1.2.1",
+    wzqgame: "RC 1.2.2",
  
     // 飞行器游戏版本号
     fxqgame: "RC 1.2.1",
@@ -22,11 +22,14 @@ const versionInfo = {
     colormatchgame: "RC 1.2.0",
 
     // 深渊回响（回合制 Roguelike）版本号
-    abyss: "RC 1.1.2",
+    abyss: "RC 1.1.3",
+
+    // 星灯小镇（JRPG · 剧情向卡牌）版本号
+    starlit: "Beta 0.1.0.3a",
 
     // 内部版本号
     // 格式：年月日.版本号四位数.补丁批次.累积更新次数.组件版本
-    launcher: "20261209.3047.c6.157.l7",
+    launcher: "20261214.3050.c6.157.l7",
     
     // 主题版本信息
     // status字段可选值说明：
@@ -244,8 +247,8 @@ const launcherInfo = {
     name: "PRE Launcher",
     version: getVersion('login'),
     internalVersion: getVersion('launcher'),    
-    buildDate: "2026-11-01",
-    patchDate: "2026-12-09",
+    buildDate: "2026-12-14",
+    patchDate: "2026-12-14",
     copyright: "© 2014-2026 PREAlmax, All rights reserved.",
     developer: "PREAlmax",
     fontUsage: "",
