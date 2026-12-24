@@ -155,6 +155,43 @@ const announcementData = {
     // 重要公告
     importantAnnouncements: [
         {
+            id: "importantA-20261224",
+            title: "PRE Launcher 新年活动通讯",
+            date: "2026-12-24",
+            tag: "important",
+            tagText: "重要",
+            author: "GPY Games Studio - PREAlmax",
+            images: [],
+            content: [
+                "大家好，这里是 PREAlmax。",
+                "新年的脚步正在临近。感谢大家在这一年中留下的每一次签到、每一段游戏时光与每一步成长，我们准备了两项特别活动，与大家共同告别 2026、迎接 2027。",
+                "",
+                "[color:#ffd93d]【两项新年活动即将开启】[/color]",
+                "「2027 新年签到」与「2026 年度回顾」均将于 2026-12-28 04:00（UTC+8）开启，并于 2027-01-11 04:00（UTC+8）结束。活动开启后，可前往活动中心选择对应活动参与。",
+                "",
+                "[color:#4ecdc4]【2027 新年签到：跨岁迎新，七日连签】[/color]",
+                "本次活动提供 7 天签到奖励，并在两周活动周期内预留后续补签时间，方便大家安排自己的参与节奏。",
+                "• 签到第 5 天（2027-01-01）可领取限定 3D 动态壁纸「2027·新元流光」、限定动态名片「2027·启岁星河」与纪念徽章「2027新年快乐」",
+                "• 其余签到日可领取自选物品兑换卡、经验值加成卡 Ⅳ、经验值补给卡 Ⅳ、PRE Coin 补给包 Ⅳ、一盒幸运币 · 传说与随机物品箱 · 高级",
+                "• 所有奖励领取后将自动发放至仓库或外观库，可前往对应系统查看与使用",
+                "",
+                "[color:#6fe3ff]【2026 年度回顾：这一年的每一步，都值得被记住】[/color]",
+                "我们为你的 2026 准备了一封长信。进入全屏年度回顾后，可以查看加入启动器的日子、第一次签到、年度签到记录、小游戏与最长游玩时长、游戏收藏、赛季完成情况以及账户等级成长。",
+                "• 统计区间从账户注册日起，截至 2026-12-28 04:00（UTC+8），此后产生的数据不计入本次回顾",
+                "• 回顾最后附有一封来自 PRE 的信，信件附件包含纪念徽章「2026 年度回顾」与可使用附件「2026 特别感谢」",
+                "• 使用「2026 特别感谢」后可立即获得 2000 PRE Coin；注册时间较晚或数据较少的用户同样可以参与，相关内容将按实际情况展示",
+                "",
+                "[color:#ffb86b]【GrainOS 1.0.0.0 发布预告】[/color]",
+                "我们预计新的 GrainOS 1.0.0.0 将于 2026-12-27（UTC+8）发布（不排除因特殊原因导致的更新延期和更新内容有所调整的情况，请以最终上线的版本更新公告为准）。",
+                "新版本将继续完善活动体验、年度数据展示与外观使用效果。更多详细改动请留意后续版本更新记录与开发者公告。",
+                "",
+                "[color:#d45d79]【写在最后】[/color]",
+                "感谢每一位陪伴 PRE Launcher 走过 2026 的朋友。愿新年签到奖励为你的 2027 增添一份好彩头，也愿年度回顾能替你珍藏这一年里值得记住的瞬间。祝大家新年快乐，我们新的一年再见！",
+                "",
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
+            ]
+        },
+        {
             id: "importantA-20261221",
             title: "GrainOS 1.0.0.0 即将到来：全新系统版本体系与冬季活动提醒",
             date: "2026-12-21",
@@ -198,7 +235,7 @@ const announcementData = {
                 "GrainOS 1.0.0.0 是我们迈向新阶段的第一步，感谢大家一直以来的陪伴与反馈。版本仍在最后打磨中，若测试中发现需要调整的内容，我们会在正式发布前完成修正。",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -242,7 +279,7 @@ const announcementData = {
                 "感谢大家一直以来的陪伴与反馈。本次更新仍在最后阶段，若测试中发现需要调整的内容，我们会在正式发布前完成修正。",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -298,7 +335,7 @@ const announcementData = {
                 "我们将于近日推送新版本，包含第二赛季通行证「锚点」的全部预加载内容，敬请留意版本更新公告。（不排除延期或调整的情况，公告内的部分内容可能会产生变动，请根据最终发布版本为准）",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -335,7 +372,7 @@ const announcementData = {
                 "对于通行证的更新调整，我们将在近日推送，敬请留意版本更新提示。",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -412,7 +449,7 @@ const announcementData = {
                 "您的每一条建议、每一份反馈，都是我们前进的动力。",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -454,7 +491,7 @@ const announcementData = {
                 "您的每一条建议都是我们前进的动力。",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -513,7 +550,7 @@ const announcementData = {
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
                 "",
                 "让我们一起期待 PRE Launcher RC 3.0.0 版本的到来！",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -533,7 +570,7 @@ const announcementData = {
                 "我们也在努力优化启动器的性能和稳定性，以及修复一些莫名其妙的bug，确保用户在使用过程中不会遇到任何问题。",
                 "感谢您的理解和支持！",
                 "我们会在更新完成后，及时通知您。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
     ],
@@ -585,7 +622,7 @@ const announcementData = {
                 "以上内容将于近日内通过新版本 RC 3.0.4.5 (c6) 推送，更新完成后即可体验。（推送后的版本号可能与公告中的版本号不同，以实际推送版本号为准。）",
                 "如果您在「深渊回响」中发现其他问题，欢迎通过 Github 仓库提交 Issue 与我们沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -620,7 +657,7 @@ const announcementData = {
                 "对于该问题给您带来的不便，我们深表歉意，也感谢每一位玩家的理解与反馈。",
                 "如果您在「深渊回响」或其他功能中发现问题，欢迎通过 Github 仓库提交 Issue 与我们沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -657,7 +694,7 @@ const announcementData = {
                 "以上内容将在近日内通过新版本陆续推送，关于「深渊回响」的后续更新内容也在规划之中，但可能不会在最近版本中发布。",
                 "您的每一条反馈都是我们改进游戏的重要动力，欢迎通过 Github 仓库提交 Issue 与我们沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -692,7 +729,7 @@ const announcementData = {
                 "您的每一条反馈都是我们发现问题、改进产品的重要途径，衷心感谢每一位用户的支持与理解！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -728,7 +765,7 @@ const announcementData = {
                 "您的每一条建议、每一份反馈，都是我们前进的动力。",
                 "如果您有任何想法或建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -758,7 +795,7 @@ const announcementData = {
                 "",
                 "感谢您的理解与支持！如果您在使用过程中遇到其他问题，欢迎通过 Github Issue 与我们联系。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -798,7 +835,7 @@ const announcementData = {
                 "",
                 "感谢您的理解与支持！",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -826,7 +863,7 @@ const announcementData = {
                 "[color:#ffd93d]【问题反馈】[/color]",
                 "今后，如果您在使用过程中发现任何问题，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -854,7 +891,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您的理解与支持！如果您在使用过程中遇到其他问题，欢迎通过 Github Issue 与我们联系。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -884,7 +921,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您的理解与支持！如果您遇到其他问题，欢迎通过 Github Issue 与我们联系。",
                 "",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         }
     ],
@@ -958,7 +995,7 @@ const announcementData = {
                 "• 修复新增「赛季任务」页签后，窄窗口下页签换行错位且内容区滚动提示未隐藏的问题",
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！从星灯小镇的剧情与卡牌战斗，到赛季通行证的赛季任务与限时任务机制，我们会继续打磨每一处细节，让启动器与游戏都更好用、更耐玩。如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1001,7 +1038,7 @@ const announcementData = {
                 "• 修复上一版本新增人机验证后，快速登录模式逻辑未生效、仍需手动完成验证的问题",
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！从深渊挑战、签到日历到音乐播放器的专辑与排序体验，我们会继续打磨每一处细节，让启动器更好用、更顺手。如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1040,7 +1077,7 @@ const announcementData = {
                 "• 修复音乐播放器进入设置后收起侧边栏、再次点击展开按钮无效的问题；展开按钮现在会稳定显示在设置面板之上并可正常点击",
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！从第一赛季「初始化」到第二赛季「锚点」，我们会继续完善赛季内容的衔接与历史记录保护，也会持续打磨导航、音乐播放器和个性化体验。如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1080,7 +1117,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新聚焦「深渊回响」的入场体验与成长记录——全屏加载动画让每一次踏入深渊都更有仪式感，轮回难度设置与 10 个存档位让难度与进度管理更从容，商店出售页让局内资源循环更顺畅，条约成就与成就面板改版则让长线目标更清晰。我们将继续打磨细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1114,7 +1151,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新聚焦「深渊回响」的长线记录与局内决策体验——战绩回顾让每一次冒险都有迹可循，每周加成与赛季时间绑定让周常收益更清晰，馈赠与代偿让每层结束都面临新的取舍，图鉴数值计算器与叠加开关则让构筑与挑战更自由。我们将继续打磨细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1154,7 +1191,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新聚焦赛季节奏、商店内容与长线收益体验——赛季周期更紧凑、每周事项更精炼、旧赛季物品得以继承，配合 V 档经验卡与四档幸运币的加入、购买状态自动重置与冬季促销 #1 的开启，希望能让您的每一次登录都更有收获。我们将继续打磨细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1192,7 +1229,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新围绕「深渊回响」长线成长与启动器订阅经济两大主线展开——成就体系扩展至 52 项、装备多件并存叠加、武器与技能图鉴及背包系统上线，配合 PRE 月卡订阅体系、限定动态背景「十月枫华」返场与结算流程加固，为您带来更完整的游玩与使用体验。我们将持续打磨每一处细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1236,7 +1273,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新迎来了启动器首款长线肉鸽游戏「深渊回响」正式上线——从 12 层基础深渊到 15 级轮回难度，从灵魂圣所永久成长到开局增益构筑，从极限模式深红深渊到每周加成与通行证经验联动，再到 37 项成就全面打通启动器，构成了一套可长期反复游玩的完整成长闭环。我们将持续打磨游戏内容与启动器体验，为您带来更稳定、更丰富的游玩乐趣。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1287,7 +1324,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新是通行证系统与仓库、商店的一次深度联动升级——通行证 EX 溢出奖励改为随机物品箱、第一赛季限定机制登场，仓库随机物品箱系列与使用结果弹窗带来全新开箱体验，商店界面全面重构并新增推荐轮播与价格差额自动返还。与此同时，关于启动器新增存储空间、更换字体与清理存储三大功能，版本更新记录与开发者公告重构为全屏侧边栏三级浏览，整体配色与细节体验也做了统一打磨。我们将继续优化每一处交互，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1352,7 +1389,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新是启动器 UI 编辑功能的首次登场——您现在可以自由拖拽顶部导航栏、切换三档排版位置、隐藏不需要的图标与文本，所有修改在登录页与大厅之间双向同步，真正实现「我的启动器我做主」。商店购买流程升级为二次确认弹窗，通行证新增等级获取计算功能帮您一目了然剩余经验。与此同时，全站 40+ 处图标体系升级为 Lucide Icons，引入 `lucide-bridge.js` 桥接层与 `preIcon()` 统一渲染函数，图标随内容一次性渲染完成不再闪烁，并内置 React 18.3.1 与 Lucide Icons 0.544.0 开源组件随启动器离线分发。我们将继续打磨每一处交互细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1388,7 +1425,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新为启动器带来了首个常驻抽奖玩法——「幸运抽奖机」以全奖池概率公示、四档幸运币投币加成与 90 日获奖历史为核心，让每一份仓库道具都有机会成为您的幸运收获。与此同时，幸运币完成四档拆分并加入开箱型袋/盒道具，签到与通行证中的幸运币发放也已全面适配新档位，经验值补给反馈与仓库卡片布局同样焕然一新。我们将继续打磨每一处交互细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1432,7 +1469,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新是等级系统自阶段突破以来的又一次重大跨越——「阶段突破 · 极限」模式将成长的天花板从 120 级推升至 200 级，配合全新的四档经验值公式、极限专属签到里程碑与两张传说品质新卡，为追求极致成长体验的用户提供了更丰厚的挑战与回报。与此同时，用户名片「赛季」标签页迎来了阶段奖励物品弹窗交互与购买状态实时同步的全面优化，签到里程碑时间轴也以三态颜色清晰区分三个阶段模式。我们将继续打磨每一处交互细节，为您带来更稳定、更丰富的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1472,7 +1509,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新为通行证装上了进度可视化、休赛期状态与公告系统，赛季切换弹窗也让往季通行证的回顾变得一目了然；更重要的是，全项目的刷新节奏首次实现统一——日常任务、每日签到、每周事项与商店限购从此都在 UTC+8 凌晨 4 点准点焕新，配合改版后的签到卡片，每一天的节奏都更加清晰可控。我们将继续打磨每一处交互细节，为您带来更稳定、易用的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1501,7 +1538,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新让版本更新的发现与确认过程更加清晰可控——手动「检查更新」无需刷新页面即可知晓结果，改版后的更新弹窗将版本信息、新邮件提醒与各类快捷入口收纳在同一界面内，断网时也能给出明确反馈；注册流程经过精简与修复后，在电脑与手机端都更加顺畅。我们将继续打磨每一处交互细节，为您带来更稳定、易用的启动器体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1538,7 +1575,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新以移动端体验为核心——汉堡抽屉导航让登录页、游戏中心与系统设置页在手机屏幕上拥有统一、流畅的导航入口，成长等级与每日签到卡片经过重新排版后在小屏幕上清晰易读，版本更新记录与开发者公告的卡片也恢复了正常的横向长方形布局。同时，「查看成长曲线」让等级成长路径一目了然，未读气泡与即时弹出机制确保不错过任何新邮件与新活动，通行证阶段奖励时间轴的物品详情查看也让奖励内容更加透明。我们会持续关注移动端的使用体验，让每一位用户在任何设备上都能获得一致、舒适的操作感受。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1576,7 +1613,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新一方面通过「阶段奖励」超长时间轴，为赛季通行证搭起了一条从 0 级到 120 级的完整奖励叙事线——其中 80 级专属名片与 120 级紫金 3D 动态背景「赛季顶点」作为节点上的特殊荣誉，领取后自动解锁入库，让每个等级的积累都有明确的回报；另一方面，百宝箱中的骰子与硬币也从卡片内的简易控件升级为带真实物理与动画表现的 3D 互动弹窗，投掷的翻滚感与抛硬币的起落感都更加真实生动。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1609,7 +1646,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！随着第一赛季正式开启，本次更新围绕「每周事项」与「等级提速」搭建起贯穿整个赛季的通行证成长节奏——12 周每周事项以 7 天为周期逐周开放，让每个星期都有明确的经验目标；赛季末的等级提速则以 15 个固定 10 经验任务，为冲刺通行证等级提供最后的补强机会。同时，赛季未开始提示的卡片化统一也让通行证各处的等待状态更直观、视觉语言更一致。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1661,7 +1698,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新围绕「冬季签到特别活动」与「签到区完整显示模式」两大主线展开——30 天限时签到活动将经验值奖励全面转为仓库物品发放，配合活动未开始态提示、补签卡天数限制与已登录/可补签天数标签，让签到奖励的领取节奏更清晰可控；签到区「完整显示」按钮则通过上移覆盖头图区域 + 每行 7 张网格布局，为 30 天奖励一览提供了更宽敞的展示空间。同时关于启动器窗口的块状导航重构、系统设置全局搜索、赛季通行证未开始锁定态、开发者命令提示符等功能也一并上线，持续打磨启动器的信息架构与交互体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1693,7 +1730,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次更新聚焦于版本更新记录与开发者公告两个窗口的导航体验重构——从纵向侧边栏到横向胶囊按钮 bar、从直接跳转到多级下拉菜单，致力于让信息分类的切换更直观、操作路径更短，也让两个窗口与商店等系统窗口的视觉语言保持统一；筛选功能移入 bar 后的状态可视化、暗色模式与透明毛玻璃主题适配以及多语言词条适配，也进一步补齐了各种使用场景下的体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1772,7 +1809,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新为启动器带来了全新「赛季通行证系统」——从独立等级体系、120 级动态奖励表、三层任务系统到通行证组合包与限定纪念徽章，致力于为您打造更长线、更有目标的赛季成长体验；同时新增的物品详情弹窗、每日签到通行证经验奖励、活动中心赛季活动分类等功能，以及针对通行证滑动卡顿的全面性能优化、仓库物品图标与风味文本升级、经验加成叠加上限提升等改进，持续丰富着启动器的日常使用体验。",
                 "对于本次更新中修复的通行证消费记账缺失、经验值补给卡批量使用无反应等问题给您带来的不便，我们诚挚致歉；如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1804,7 +1841,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新为成长等级系统带来了全新「阶段突破」模式——从 60 级满级条目、双重确认弹窗、120 级新分档公式到每日签到奖励提升与双阶段独立里程碑，致力于为满级用户打造更长远、更有目标的成长体验；同时新增的木鱼攒功德、签到结果弹窗与音乐播放器导入导出等功能，也持续丰富着启动器的日常使用体验。",
                 "对于本次修复的经验值补给卡问题给您带来的不便，我们再次诚挚致歉；如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1842,7 +1879,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新为签到里程碑系统带来了全新升级——从手动领取模式、弹窗三列三态卡片布局到统一数据层与领取规则细化，致力于为您打造更清晰、更可控的签到奖励领取体验；同时新增的限时等级倍率提速活动与经验倍率叠加系统、成长等级卡片经验倍率条目、邮件领取记录筛选以及活动中心布局重构，持续为您优化使用体验。希望能为您带来更丰富、更便捷的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1879,7 +1916,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了全新的启动器核心功能模式切换——首次启动可选择将启动器作为浏览器首页导航使用，全新首页导航模式提供大搜索框、快捷网站导航、完整同步的音乐播放器、高度自定义抽屉、可拖拽可缩放窗口化播放器，以及搜索历史记录、必应联网联想、键盘导航与搜索历史管理弹窗等完整搜索体验。希望能为您带来更丰富、更便捷的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1918,7 +1955,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新为音乐播放器带来了完整的歌词系统——从 LRC 文件路径绑定、歌词滚动显示到自定义歌词文件上传，致力于为您打造沉浸式的音乐聆听体验；同时新增的调音器与均衡器面板、控制条收起/展开、快速跳转、重置播放器设置等功能，以及重构的开发者模式隐藏入口，持续为您优化使用体验。希望能为您带来更丰富、更便捷的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -1985,7 +2022,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了全新重置改版的音乐播放器——从播放列表管理、本地音频导入、专辑浏览到随音乐律动的可视化播放样式，致力于为您打造功能完整、体验细腻的本地音乐播放体验；同时也欢迎体验抽卡模拟器声明弹窗与百宝箱、游戏中心的全新卡片视觉。希望能为您带来更丰富、更沉浸的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2012,7 +2049,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了商店限定返场商品体系与九月限定动态背景「九月月华」，此前错过限定背景与名片样式的用户现在可以通过商店重新获取，也欢迎大家及时领取九月月华（领取有效期至 2026-09-30 23:59:59）。希望能为您带来更丰富、更有收藏价值的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2053,7 +2090,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了全新的 PRE Coin 硬币系统、商店系统与每日/每周任务系统，以及签到奖励调整、开发者模式增强等重大功能，同时修复了多项样式与逻辑问题。希望能为您带来更丰富、更有目标感的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2105,7 +2142,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了全新仓库系统、多项交互动效与邮件过期提醒等实用功能，以及若干重要问题修复。希望能为您带来更丰富、更流畅的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2211,7 +2248,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了全新的好友社交系统、活动中心与活动公告弹窗、用户名片头像编辑、3D 太空遨游背景等重大功能，以及大量的交互优化和问题修复。希望能为您带来更丰富、更流畅的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2292,7 +2329,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新带来了丰富的新游戏内容和用户名片的全面升级，包括光影冲刺 3D 游戏、光影恐龙跑酷游戏、五子棋 3D 重制，以及成就徽章固定尺寸、横向滚动、游戏收藏卡片重构等体验优化。希望能为您带来更丰富、更流畅的使用体验！",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2317,7 +2354,7 @@ const announcementData = {
                 "[color:#d45d79]【新增功能】[/color]",
                 "• 登录页向下滑动后平滑滚动出现底部信息栏：平时不显示滚动条与向下滚动提示，用户自然向下滑动时页面平滑滚动，底部栏以 GSAP 淡入+交错动画优雅出现，不破坏登录页整体美观度",
                 "• 底部信息栏四列网格布局（响应式：≤1024px 切 2 列、≤768px 切单列），包含版权信息、技术栈、社交链接、额外推荐四个分区，各分区标题带图标 + 渐变分割线",
-                "• 版权信息区：显示 © 2014-2026 PREAlmax. All rights reserved. 版权声明，下方动态填充当前版本号、内部版本号、最后更新日期（均从 versionManager.js 实时获取）",
+                "• 版权信息区：显示 © 2014-2027 PREAlmax, All rights reserved. 版权声明，下方动态填充当前版本号、内部版本号、最后更新日期（均从 versionManager.js 实时获取）",
                 "• 技术栈区：Tailwind CSS（v3 Play CDN）、GSAP（v3.12.5）、Lenis（v1.0.42）三套框架以彩色渐变图标卡片形式展示（Tailwind 蓝色 / GSAP 绿色 / Lenis 橙粉色），一行两个排列，点击卡片跳转至对应 GitHub 仓库",
                 "• 社交链接区：GitHub（https://github.com/Almax202）与哔哩哔哩（https://space.bilibili.com/554489149）以与技术栈相同的卡片样式展示，一行两个排列，GitHub 深灰渐变图标、Bilibili 粉色渐变图标，悬停时边框变为对应品牌色",
                 "• 额外推荐区：新增「PRE Launcher 新框架演示」入口，点击跳转至 html/prelauncherdemo.html 展示页，一行一个排列，金色渐变图标配播放图标",
@@ -2347,7 +2384,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次版本更新完成了启动器前端框架的现代化重构，引入了 Tailwind CSS / GSAP / Lenis 三套业界领先的框架组合，全面升级了登录页与底部信息栏的视觉与动画体验，希望能为您带来更现代、更流畅的使用体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2388,7 +2425,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次常规更新集中修复了 RC 3.0.0.0 大版本上线后反馈的背景显示与卡片间距问题，并补充了反馈建议入口与等级徽章两项小功能，希望能为您带来更稳定、更完善的使用体验。",
                 "如果您在使用过程中发现任何问题，或有任何想法和建议，欢迎通过 Github 仓库提交 Issue 与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2432,7 +2469,7 @@ const announcementData = {
                 "• 顶部导航栏相关元素添加过渡动画（transition），使页面时钟模式下的显示/隐藏更加平滑",
                 "• 登录页名言区边框固定尺寸：宽度固定为 400px（响应式自适应），高度固定为 150px，名言文字限制最多 4 行（-webkit-line-clamp），名言切换时框体不再随内容大小变动",
                 "• 登录页名言区整体尺寸优化：缩小内边距、字号、圆角与装饰引号大小，使名言区更加紧凑精致",
-                "• 登录页名言区下方移除原有三个特性框（精品游戏/安全保障/极速体验），替换为版权文本\"© 2014-2026 PREAlmax. All rights reserved.\"",
+                "• 登录页名言区下方移除原有三个特性框（精品游戏/安全保障/极速体验），替换为版权文本\"© 2014-2027 PREAlmax, All rights reserved.\"",
                 "• 登录页右侧登录功能区从纯白背景改为半透明毛玻璃效果（rgba + backdrop-filter: blur），与整体背景风格统一",
                 "• 登录页登录按钮改为毛玻璃样式：添加 backdrop-filter 模糊效果，边框加粗并提高透明度保证可读，文字添加阴影增强对比度",
                 "• 登录页表单输入框、复选框、链接等元素全部适配毛玻璃风格，文字颜色统一为白色系",
@@ -2473,7 +2510,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次重大更新对启动器UI进行了全面大改与优化，希望能为您带来更好的使用体验。",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2507,7 +2544,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2544,7 +2581,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！本次重大更新重构了经验值系统和签到奖励机制，希望能为您带来更好的使用体验。",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2578,7 +2615,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2612,7 +2649,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2644,7 +2681,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2676,7 +2713,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2710,7 +2747,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2743,7 +2780,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2773,7 +2810,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2807,7 +2844,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2837,7 +2874,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2876,7 +2913,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2918,7 +2955,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2956,7 +2993,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -2985,7 +3022,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3018,7 +3055,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3046,7 +3083,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3078,7 +3115,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3105,7 +3142,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3136,7 +3173,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3172,7 +3209,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3239,7 +3276,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3273,7 +3310,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3302,7 +3339,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3331,7 +3368,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3366,7 +3403,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3397,7 +3434,7 @@ const announcementData = {
                 "• 修复自动定位只显示摄氏度的问题，现在自动定位也支持温度单位设置",
                 "• 修复温度单位设置刷新后不生效的问题，页面加载时自动读取保存的设置",
                 "• 修复自动定位弹窗自动关闭的问题，确保用户可以看到定位状态",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3424,7 +3461,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3450,7 +3487,7 @@ const announcementData = {
                 "[color:#d45d79]【感谢支持】[/color]",
                 "感谢您对 PRE Launcher 的持续关注和支持！",
                 "如果您有任何想法或建议，欢迎通过Github仓库提交Issue与我们进行沟通。",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3476,7 +3513,7 @@ const announcementData = {
                 "[color:#ff6b6b]【修复问题】[/color]",
                 "• 修复登录后点击查看引导按钮无反应的问题",
                 "• 修复引导结束弹窗弹出后底部按钮仍可点击的问题",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3505,7 +3542,7 @@ const announcementData = {
                 "• 修复移动端账户设置页更换自选背景后设置不会同步到其他页面的问题",
                 "• 修复重新加载页面时CSS和JS文件加载异常导致页面卡死的问题",
                 "• 修复使用HDR图片作为背景时有概率导致页面卡死的问题",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3528,7 +3565,7 @@ const announcementData = {
                 "• 复制提示样式：复制成功提示横条改为与隐藏UI横条一致的样式，透明主题下呈现透明毛玻璃效果",
                 "[color:#ff6b6b]【修复问题】[/color]",
                 "• 修复透明主题下复制提示横条样式不正确的问题，现在使用与隐藏UI横条相同的透明毛玻璃样式",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3557,7 +3594,7 @@ const announcementData = {
                 "• 修复透明主题下头像悬浮卡片中昵称输入框边框不显示和字体过白的问题，确保在白色背景上有足够的对比度",
                 "• 修复移动端模式下更多功能区透明主题样式不生效的问题，确保移动端体验一致性",
                 "• 修复移动端提示弹窗在透明主题下不是透明主题样式的问题，实现全页面透明主题适配",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3592,7 +3629,7 @@ const announcementData = {
                 "• 修复背景预览区双重图片显示问题：预览区与页面背景分别应用，不再叠加显示",
                 "• 修复预设背景图片预览不显示问题：本地/联网预设图片选择后正确显示预览效果",
                 "• 修复自定义背景图片应用后页面空白问题：base64 data URL 不再被错误添加路径前缀",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]",
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]",
             ]
         },
         {
@@ -3616,7 +3653,7 @@ const announcementData = {
                 "• 弹窗宽度优化：静默更新弹窗宽度从300px增加到550px，内容展示更舒适",
                 "[color:#ff6b6b]【修复问题】[/color]",
                 "• 修复版本更新跳转问题：点击\"跳转到版本更新\"按钮后不再显示\"加载中\"，正确显示更新公告内容",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3637,7 +3674,7 @@ const announcementData = {
                 "[color:#ff6b6b]【修复问题】[/color]",
                 "• 修复注册成功弹窗文本不显示问题：修复语言键名拼写错误，注册成功后弹窗正确显示\"注册成功！请使用新账号登录\"提示",
                 "• 修复注册自动登录问题：注册成功后不再自动设置 currentUser，不会覆盖原有登录表单和个人卡片，用户需手动登录新账号",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3662,7 +3699,7 @@ const announcementData = {
                 "[color:#ff6b6b]【修复问题】[/color]",
                 "• 修复侧边栏收起时个人卡片图标和按钮显示在方框外的问题",
                 "• 修复收起状态下侧边栏布局与登录页不一致的问题",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3699,7 +3736,7 @@ const announcementData = {
                 "• 修复版本更新记录中块状按钮文本在暗色模式下不明显的问题",
                 "• 修复图片查看器悬浮气泡被侧边栏裁剪的问题，现在可以正常向外显示",
                 "• 修复图片查看器控制栏展开/收起状态重置问题",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3726,7 +3763,7 @@ const announcementData = {
                 "• 修复红点数量计算错误：版本按钮红点显示该版本下未查看子版本数量",
                 "• 修复红点显示文本错误：侧边栏红点仅显示圆点，不显示数字",
                 "• 修复按钮内红点不显示数量问题",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3744,7 +3781,7 @@ const announcementData = {
                 "• 版本选择按钮样式优化：版本更新记录窗口中版本号选择改为块状按钮样式，一行四个按钮，支持自动换行显示，布局更加清晰美观",
                 "• 按钮样式优化：加长按钮宽度，背景改为白色，日期和版本数量文本放大加深，提升可读性和视觉体验",
                 "• 版本分类功能：添加版本维护状态分类条目，分为\"正在维护中的版本\"和\"已结束维护的版本\"两组显示，方便用户快速区分版本状态",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3787,7 +3824,7 @@ const announcementData = {
                 "• 为每个菜单条目添加menu-tooltip元素实现悬浮气泡效果",
                 "• 设置sidebar-menu的overflow: visible确保悬浮内容可以正常显示",
                 "• 移动端收起侧边栏时仅显示更多功能按钮图标，隐藏文字内容",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3817,7 +3854,7 @@ const announcementData = {
                 "• 版本历史翻译：版本更新记录侧边栏和小游戏名称等文本也已支持多语言",
                 "[color:#d45d79]【代码优化】[/color]",
                 "• 将OPPO Sans字体版权说明从versionManager.js移动到index.html中，优化代码结构",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3843,7 +3880,7 @@ const announcementData = {
                 "• 按钮样式统一：更多操作弹窗和更多功能弹窗使用相同的按钮样式，视觉风格一致",
                 "[color:#ff6b6b]【修复问题】[/color]",
                 "• 修复调整UI比例按钮点击后没有反应的问题",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3880,7 +3917,7 @@ const announcementData = {
                 "• 使用localStorage存储\"今日不再验证\"标记，过期时间设置为当天24:00",
                 "• 安全验证支持密码和PIN码两种验证方式，可根据账户设置灵活切换",
                 "• 退出登录时自动清除\"今日不再验证\"标记，确保安全验证有效性",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3906,7 +3943,7 @@ const announcementData = {
                 "• 重构了 fxqgame.html 页面结构，采用与 fkgame.html 相同的布局模式",
                 "• 创建了 fxqgame.css 文件，包含完整的游戏样式定义",
                 "• 更新了 versionManager.js，添加 memorygame 和 colormatchgame 的版本号配置",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         },
         {
@@ -3932,7 +3969,7 @@ const announcementData = {
                 "• 实现了基于 localStorage 的离线模式状态管理",
                 "• 添加了 navigator.onLine 事件监听，实现网络状态实时检测",
                 "• 优化了验证码生成逻辑，支持在线/离线双模式",
-                "[color:black]© 2014-2026 PREAlmax. All rights reserved.[/color]"
+                "[color:black]© 2014-2027 PREAlmax, All rights reserved.[/color]"
             ]
         }
     ]
@@ -4905,7 +4942,18 @@ function generateAnnouncementModal() {
     var markAllAnnouncementReadBtn = document.getElementById('markAllAnnouncementReadBtn');
     if (markAllAnnouncementReadBtn) {
         markAllAnnouncementReadBtn.addEventListener('click', function() {
-            if (typeof showConfirmModal === 'function') {
+            if (typeof showLauncherConfirm === 'function') {
+                showLauncherConfirm({
+                    icon: 'fas fa-check-double',
+                    title: '已读全部开发者公告',
+                    desc: '确定要将现有的全部公告标记为已读吗？已读后将不再显示未读标记。',
+                    confirmText: '确定已读',
+                    onConfirm: function() {
+                        markAllAnnouncementsAsRead();
+                        showAlert('所有公告已标记为已读');
+                    }
+                });
+            } else if (typeof showConfirmModal === 'function') {
                 showConfirmModal('确定要已读现有的全部公告？', function() {
                     markAllAnnouncementsAsRead();
                     showAlert('所有公告已标记为已读');
