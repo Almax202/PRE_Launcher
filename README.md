@@ -33,7 +33,7 @@ PRE Launcher 是一款由 PREAlmax（GPY Games Studio）独立开发、完全免
 | 名称 | PRE Launcher |
 | 开发者 | PREAlmax |
 | 当前版本 | 2.6.2.5（RC 阶段，持续迭代） |
-| 下一代系统 | GrainOS 1.0.0.0（预计 2026 年 12 月末推送，仍在测试与打磨中） |
+| 系统 | GrainOS 1.0.0.0 |
 | 技术栈 | HTML5 / CSS3 / JavaScript / React / Lucide Icons |
 | 适用平台 | Windows / macOS / Linux / Android / iOS（现代浏览器） |
 | 软件许可 | MIT License |
