@@ -29,6 +29,7 @@ var WAREHOUSE_SHOW_SOURCE = true;
 // ==================== 道具目录 ====================
 // category: consumable 消耗品; material 材料; badge 徽章
 // rarity: common 普通; rare 稀有; epic 史诗; legendary 传说（用于排序/边框/类型tag配色）
+// lottery: 是否允许进入幸运抽奖机奖池，仅 lottery: true 可抽取；未配置或 false 均默认不入池
 // showSource: 是否在卡片上显示来源文本（需同时满足顶部 WAREHOUSE_SHOW_SOURCE 全局开关）
 // 邮件系统对接：附件 type='warehouse' 时通过 warehouseAddItem 自动发放，新增道具无需修改邮件系统
 var WAREHOUSE_ITEMS = {
@@ -39,56 +40,56 @@ var WAREHOUSE_ITEMS = {
         category: 'consumable', rarity: 'common', showSource: true,
         desc: '使用后30分钟内，经验获取提升5%。（可与不同类型加成卡叠加，同类型不可叠加，最多同时5张。当 I+II+III+Ⅳ+V 中任意五张同时激活时，叠加可达 +175%。）',
         flavorText: '一张微微泛着蓝色光芒的卡片，握在手中时，仿佛连时间的流速都变得更有价值。\n——是谁研发出的这张卡片呢？也许这是一个新的开始。',
-        source: '活动奖励 / 商店兑换', usable: true, _boostType: 'small', _boostPercent: 5
+        source: '活动奖励 / 商店购买 / 随机物品箱', usable: true, _boostType: 'small', _boostPercent: 5, lottery: true
     },
     exp_boost_mid: {
         name: '经验值加成卡 Ⅱ', icon: 'fas fa-chart-line', color: '#9b59b6',
         category: 'consumable', rarity: 'rare', showSource: true,
         desc: '使用后30分钟内，经验获取提升15%。（可与不同类型加成卡叠加，同类型不可叠加，最多同时5张。当 I+II+III+Ⅳ+V 中任意五张同时激活时，叠加可达 +175%。）',
         flavorText: '一张微微泛着紫色光芒的卡片，激活它的人会感到思维前所未有地敏捷。\n——或许这张卡片内含的可能性远比你想象的更多。',
-        source: '活动奖励 / 商店兑换', usable: true, _boostType: 'mid', _boostPercent: 15
+        source: '活动奖励 / 商店购买 / 随机物品箱', usable: true, _boostType: 'mid', _boostPercent: 15, lottery: true
     },
     exp_boost_large: {
         name: '经验值加成卡 Ⅲ', icon: 'fas fa-rocket', color: '#f39c12',
         category: 'consumable', rarity: 'epic', showSource: true,
         desc: '使用后30分钟内，经验获取提升30%。（可与不同类型加成卡叠加，同类型不可叠加，最多同时5张。当 I+II+III+Ⅳ+V 中任意五张同时激活时，叠加可达 +175%。）',
         flavorText: '一张微微泛着黄色光芒的卡片，仿佛下一秒就要升空 \n——所谓效率的极限，本来就是用来被突破的。',
-        source: '特殊活动奖励', usable: true, _boostType: 'large', _boostPercent: 30
+        source: '特殊活动奖励 / 商店购买 / 随机物品箱', usable: true, _boostType: 'large', _boostPercent: 30, lottery: true
     },
     exp_boost_premium: {
         name: '经验值加成卡 Ⅳ', icon: 'fas fa-fire', color: '#c0392b',
         category: 'consumable', rarity: 'legendary', showSource: true,
         desc: '使用后30分钟内，经验获取提升50%。（可与不同类型加成卡叠加，同类型不可叠加，最多同时5张。当 I+II+III+Ⅳ+V 中任意五张同时激活时，叠加可达 +175%。）',
         flavorText: '一张微微泛着红色光芒的卡片，炽红烈焰沿卡缘燃起，连空气都被蒸腾出涟漪 \n——这是经验加成的极致形态，令人难以直视。',
-        source: '高级活动奖励 / 商店兑换', usable: true, _boostType: 'premium', _boostPercent: 50
+        source: '高级活动奖励 / 商店购买 / 随机物品箱', usable: true, _boostType: 'premium', _boostPercent: 50, lottery: true
     },
     exp_boost_5: {
         name: '经验值加成卡 V', icon: 'fas fa-bolt', color: '#ff2d55',
         category: 'consumable', rarity: 'legendary', showSource: true,
         desc: '使用后30分钟内，经验获取提升75%。（该卡仅在阶段突破·极限模式（121级后）可用；可与不同类型加成卡叠加，同类型不可叠加，最多同时5张。当 I+II+III+Ⅳ+V 中任意五张同时激活时，叠加可达 +175%。）',
         flavorText: '一道撕裂天穹的猩红闪电，将经验加成的极限推向了又一个顶峰 \n——当雷霆落下，所有的天花板都不过是一地碎片。',
-        source: '阶段突破·极限里程碑奖励 / 商店兑换', usable: true, _boostType: 'extreme', _boostPercent: 75, _requireExtreme: true
+        source: '阶段突破·极限里程碑奖励 / 商店购买 / 随机物品箱', usable: true, _boostType: 'extreme', _boostPercent: 75, _requireExtreme: true, lottery: true
     },
     gacha_single: {
         name: '单次抽卡卷', icon: 'fas fa-ticket-simple', color: '#2ecc71',
         category: 'material', rarity: 'rare', showSource: true,
         desc: '在抽卡模拟器提取1次时自动优先使用，本次提取免扣狂气。',
         flavorText: '一张薄薄的券，却承载着一次与命运握手言和的机会。\n——命运从来不会提前预告答案，而你要做的只是伸出手。',
-        source: '签到 / 邮件附件', usable: false
+        source: '签到 / 邮件附件 / 商店购买', usable: false, lottery: true
     },
     gacha_ten: {
         name: '十连抽卡卷', icon: 'fas fa-layer-group', color: '#8e44ad',
         category: 'material', rarity: 'epic', showSource: true,
         desc: '在抽卡模拟器十连提取时自动优先使用，本次提取免扣狂气。',
         flavorText: '十声呼唤凝成一纸契约，这一次，幸运或许会十次叩响你的门。\n——当十扇门同时开启，总有一扇门后藏着你期待已久的风景。',
-        source: '特殊活动奖励', usable: false
+        source: '特殊活动奖励 / 商店购买', usable: false, lottery: true
     },
     makeup_card: {
         name: '补签卡', icon: 'fas fa-calendar-plus', color: '#e67e22',
         category: 'consumable', rarity: 'rare', showSource: true,
         desc: '在每日签到中可进行补签。在部分签到活动中可使用该补签卡解锁未被签到的奖励卡，并领取该天奖励。（在每日签到中最多补签两次）',
         flavorText: '错过的时光终究无法倒流，但这张卡可以为你轻轻补上那一天的印记。\n——认真对待每一天的人，也值得被每一天温柔以待。',
-        source: '活动奖励 / 邮件附件', usable: false
+        source: '活动奖励 / 邮件附件 / 商店购买', usable: false, lottery: true
     },
     luck_coin: {
         name: '幸运币', icon: 'fas fa-dice-five', color: '#f1c40f',
@@ -209,35 +210,35 @@ var WAREHOUSE_ITEMS = {
         category: 'consumable', rarity: 'common', showSource: true,
         desc: '使用后获得300点经验值，将立即对账户等级生效。',
         flavorText: '一颗安静的蓝色小星星，是漫长旅途中恰到好处的一次补给。\n——再小的星光，也曾照亮过某个赶路者的夜晚。',
-        source: '活动奖励 / 邮件附件', usable: true, _expGain: 300
+        source: '活动奖励 / 邮件附件', usable: true, _expGain: 300, lottery: true
     },
     exp_supply_2: {
         name: '经验值补给卡 Ⅱ', icon: 'fas fa-atom', color: '#9b59b6',
         category: 'consumable', rarity: 'rare', showSource: true,
         desc: '使用后获得600点经验值，将立即对账户等级生效。',
         flavorText: '紫色星光在掌心微微跳动，成长的脚步似乎又轻快了几分。\n——每一次恰到好处的补给，都是为了让脚步走得更远。',
-        source: '活动奖励 / 邮件附件', usable: true, _expGain: 600
+        source: '活动奖励 / 邮件附件', usable: true, _expGain: 600, lottery: true
     },
     exp_supply_3: {
         name: '经验值补给卡 Ⅲ', icon: 'fas fa-asterisk', color: '#f39c12',
         category: 'consumable', rarity: 'epic', showSource: true,
         desc: '使用后获得1000点经验值，将立即对账户等级生效。',
         flavorText: '金色的星芒几乎要从卡面溢出——厚积，方能薄发。\n——所有看似突如其来的跃升，其实都早有伏笔。',
-        source: '活动奖励 / 邮件附件', usable: true, _expGain: 1000
+        source: '活动奖励 / 邮件附件', usable: true, _expGain: 1000, lottery: true
     },
     exp_supply_4: {
         name: '经验值补给卡 Ⅳ', icon: 'fas fa-sun', color: '#e74c3c',
         category: 'consumable', rarity: 'legendary', showSource: true,
         desc: '使用后获得2000点经验值，将立即对账户等级生效。',
         flavorText: '传说中最炽热的一枚红色星辰，只为真正准备好迎接蜕变的人闪耀。\n——当光芒积蓄到极致，蜕变便会在不经意间发生。',
-        source: '高级活动奖励 / 商店兑换', usable: true, _expGain: 2000
+        source: '高级活动奖励 / 商店兑换', usable: true, _expGain: 2000, lottery: true
     },
     exp_supply_5: {
         name: '经验值补给卡 V', icon: 'fas fa-meteor', color: '#ff2d55',
         category: 'consumable', rarity: 'legendary', showSource: true,
         desc: '使用后获得3000点经验值，将立即对账户等级生效。（仅在阶段突破·极限模式（121级后）可用。）',
         flavorText: '一颗从极限深处坠落的猩红陨星，其蕴含的经验密度已超越常理极限 \n——它只向那些敢于踏入极限领域的人展露真容。',
-        source: '阶段突破·极限里程碑奖励 / 商店兑换', usable: true, _expGain: 3000, _requireExtreme: true
+        source: '阶段突破·极限里程碑奖励 / 商店兑换', usable: true, _expGain: 3000, _requireExtreme: true, lottery: true
     },
     precoin_supply_1: {
         name: 'PRE Coin 补给包 Ⅰ', icon: 'fas fa-coins', color: '#3498db',
@@ -326,6 +327,27 @@ var WAREHOUSE_ITEMS = {
         flavorText: '「锚点」——当航行足够远，真正决定你归处的，从来不是风帆，而是抛下的那个锚。\n——第二赛季的坐标，由此刻的你亲手钉下。',
         source: '购买第二赛季「锚点」通行证组合包', usable: false
     },
+    badge_2026_review: {
+        name: '2026 年度回顾', icon: 'fas fa-clock-rotate-left', color: '#8e7cff',
+        category: 'badge', rarity: 'legendary', showSource: true,
+        desc: '完成「2026 年度回顾」活动并在信件中领取附件的限定纪念徽章，可展示在您的用户名片个人荣勋中。',
+        flavorText: '一整年的签到、游戏、赛季与深夜的灯光，都被压缩成一枚小小的徽章。\n——它不证明你走了多远，只证明你确实认真走过。',
+        source: '活动中心 · 2026 年度回顾信件附件', usable: false
+    },
+    year2026_thanks: {
+        name: '2026 特别感谢', icon: 'fas fa-envelope-open-text', color: '#ff9d5c',
+        category: 'consumable', rarity: 'legendary', showSource: true,
+        desc: '来自 PRE 的特别感谢信物，使用后立即获得 2000 PRE Coin。',
+        flavorText: '这不是补偿，也不是奖励，只是一句迟到太久的「谢谢」。\n——谢谢你在这一年里，仍然愿意打开这扇小小的门。',
+        source: '活动中心 · 2026 年度回顾信件附件', usable: true, _precoinGain: 2000, lottery: false
+    },
+    badge_2027_newyear: {
+        name: '2027新年快乐', icon: 'fas fa-champagne-glasses', color: '#ffd166',
+        category: 'badge', rarity: 'legendary', showSource: true,
+        desc: '在「2027 新年签到」活动第 5 天（2027年1月1日）领取的限定纪念徽章，可展示在您的用户名片个人荣勋中。',
+        flavorText: '旧岁的最后一页与新年第一行字之间，隔着这样一枚小小的金色徽章。\n——愿你在新的一年里，仍有勇气为每一个清晨举杯。',
+        source: '活动中心 · 2027 新年签到第 5 天', usable: false
+    },
     untiring_medal: {
         name: '不懈者勋章', icon: 'fas fa-fire', color: '#e74c3c',
         category: 'badge', rarity: 'legendary', showSource: true,
@@ -347,7 +369,7 @@ var WAREHOUSE_ITEMS = {
         category: 'misc', rarity: 'legendary', showSource: true,
         desc: '一封冬日邮件里送来的神秘礼物，里面装着一只奶蛙。',
         flavorText: '请善待这只奶蛙，它唱歌时的样子，值得被反复观看。\n——所以，到底是谁把这鬼东西寄到我家门口的？',
-        source: '邮件「冬季快乐」', usable: false, viewer: 'winter_gift'
+        source: '邮件「冬季快乐」 / 商店购买 / 随机物品箱', usable: false, viewer: 'winter_gift', lottery: true
     }
 };
 
@@ -1022,15 +1044,13 @@ function renderWarehouseToolbar(activeCategory) {
             '<i class="' + cat.icon + '"></i><span>' + cat.name + '</span></button>';
     }).join('');
 
-    // 开发者模式：工具栏最右侧显示「获取道具（dev）」和「移除道具（dev）」按钮
-    var devHtml = '';
-    if (isWarehouseDevMode()) {
-        var removeActive = WAREHOUSE_REMOVE_MODE ? ' active' : '';
-        devHtml = '<button class="wh-dev-btn wh-remove-dev-btn' + removeActive + '" id="whRemoveDevBtn"><i class="fas fa-trash"></i> 移除道具（dev）</button>' +
-                  '<button class="wh-dev-btn" id="whDevBtn"><i class="fas fa-code"></i> 获取道具（dev）</button>';
+    // 材料分类：工具栏右侧显示「材料转换」入口
+    var convertHtml = '';
+    if (activeCategory === 'material') {
+        convertHtml = '<button class="wh-convert-btn" id="whConvertBtn"><i class="fas fa-right-left"></i> 材料转换</button>';
     }
 
-    toolbar.innerHTML = tabsHtml + devHtml;
+    toolbar.innerHTML = tabsHtml + convertHtml;
 
     toolbar.querySelectorAll('.wh-tab').forEach(function(btn) {
         btn.addEventListener('click', function() {
@@ -1039,11 +1059,8 @@ function renderWarehouseToolbar(activeCategory) {
         });
     });
 
-    var removeDevBtn = document.getElementById('whRemoveDevBtn');
-    if (removeDevBtn) removeDevBtn.addEventListener('click', toggleWarehouseRemoveMode);
-
-    var devBtn = document.getElementById('whDevBtn');
-    if (devBtn) devBtn.addEventListener('click', showWarehouseDevModal);
+    var convertBtn = document.getElementById('whConvertBtn');
+    if (convertBtn) convertBtn.addEventListener('click', openMaterialConvertModal);
 }
 
 // 切换开发者移除模式
@@ -1056,7 +1073,9 @@ function toggleWarehouseRemoveMode() {
             showToast({ type: 'info', title: '移除模式', message: '已关闭：恢复正常使用模式' });
         }
     }
-    renderWarehouseToolbar();
+    var activeTab = document.querySelector('#whToolbar .wh-tab.active');
+    var activeCat = activeTab ? activeTab.getAttribute('data-cat') : 'all';
+    renderWarehouseToolbar(activeCat);
     renderWarehouseItems();
 }
 
@@ -1174,7 +1193,15 @@ function renderWarehouseItems() {
             var buffTags = buffs.map(function(b) { return (typeLabels[b.type] || b.type) + '+' + b.percent + '%'; }).join(' ');
             buffInfo = '<span class="wh-stat wh-buff"><i class="fas fa-bolt"></i> 经验加成 ×' + totalMult.toFixed(2) + ' 生效中 <b style="font-weight:normal;font-size:11px;opacity:.85;">[' + buffTags + ']</b></span>';
         }
-        stats.innerHTML = '<span class="wh-stat wh-precoin-stat" id="whPrecoinStat" role="button" tabindex="0" title="点击查看 PRE Coin 说明"><i class="fas fa-coins" style="color:#ffd93d;"></i> PRE Coin <b id="whPrecoinStatVal">0</b><i class="fas fa-circle-info wh-precoin-info-icon"></i></span>' +
+        // 开发者模式：在顶部 PRE Coin 按钮左侧显示「移除道具（dev）」「获取道具（dev）」
+        var devHtml = '';
+        if (isWarehouseDevMode()) {
+            var removeActive = WAREHOUSE_REMOVE_MODE ? ' active' : '';
+            devHtml = '<button type="button" class="wh-dev-btn wh-remove-dev-btn' + removeActive + '" id="whRemoveDevBtn"><i class="fas fa-trash"></i> 移除道具（dev）</button>' +
+                      '<button type="button" class="wh-dev-btn" id="whDevBtn"><i class="fas fa-code"></i> 获取道具（dev）</button>';
+        }
+        stats.innerHTML = devHtml +
+            '<span class="wh-stat wh-precoin-stat" id="whPrecoinStat" role="button" tabindex="0" title="点击查看 PRE Coin 说明"><i class="fas fa-coins" style="color:#ffd93d;"></i> PRE Coin <b id="whPrecoinStatVal">0</b><i class="fas fa-circle-info wh-precoin-info-icon"></i></span>' +
             '<span class="wh-stat"><i class="fas fa-layer-group"></i> 道具种类 <b>' + totalNormalKinds + '</b></span>' +
             '<span class="wh-stat"><i class="fas fa-cube"></i> 道具总数 <b>' + totalNormalQty + '</b></span>' +
             (totalTimed > 0 ? '<span class="wh-stat"><i class="fas fa-clock" style="color:#f39c12;"></i> 限时 <b style="color:#f39c12;">' + totalTimed + '</b></span>' : '') +
@@ -1199,6 +1226,10 @@ function renderWarehouseItems() {
                 }
             });
         }
+        var removeDevBtn = stats.querySelector('#whRemoveDevBtn');
+        if (removeDevBtn) removeDevBtn.addEventListener('click', toggleWarehouseRemoveMode);
+        var devBtn = stats.querySelector('#whDevBtn');
+        if (devBtn) devBtn.addEventListener('click', showWarehouseDevModal);
     }
 
     if (cards.length === 0) {
@@ -2954,6 +2985,468 @@ function _doExchange(selectedId) {
     closeExchangeCardModal();
 }
 
+// ==================== 材料转换 ====================
+// 支持转换的源材料：幸运币系列（幸运币 / 各档位幸运币 / 一袋 / 一盒）、十连抽卡卷、单次抽卡卷
+// ratio = 消耗多少个源材料可转换 1 个目标物品；目标物品按稀有度匹配消耗品
+var WAREHOUSE_CONVERT_SOURCES = {
+    luck_coin:        { rarity: 'rare',      ratio: 50 },
+    luck_coin_common: { rarity: 'common',    ratio: 50 },
+    luck_coin_rare:   { rarity: 'rare',      ratio: 50 },
+    luck_coin_epic:   { rarity: 'epic',      ratio: 100 },
+    luck_coin_legend: { rarity: 'legendary', ratio: 100 },
+    luck_bag_common:  { rarity: 'common',    ratio: 50 },
+    luck_bag_rare:    { rarity: 'rare',      ratio: 50 },
+    luck_bag_epic:    { rarity: 'epic',      ratio: 100 },
+    luck_bag_legend:  { rarity: 'legendary', ratio: 100 },
+    luck_box_common:  { rarity: 'common',    ratio: 50 },
+    luck_box_rare:    { rarity: 'rare',      ratio: 50 },
+    luck_box_epic:    { rarity: 'epic',      ratio: 100 },
+    luck_box_legend:  { rarity: 'legendary', ratio: 100 },
+    gacha_single:     { rarity: 'rare',      ratio: 50 },
+    gacha_ten:        { rarity: 'epic',      ratio: 100 }
+};
+
+// 目标物品仅限消耗品：经验值补给卡系列 / 经验值加成卡系列 / 补签卡（不含 PRE Coin 补给包、随机物品箱、徽章、杂项）
+var WAREHOUSE_CONVERT_TARGETS = {
+    common:    ['exp_supply_1', 'exp_boost_small'],
+    rare:      ['exp_supply_2', 'exp_boost_mid', 'makeup_card'],
+    epic:      ['exp_supply_3', 'exp_boost_large'],
+    legendary: ['exp_supply_4', 'exp_supply_5', 'exp_boost_premium', 'exp_boost_5']
+};
+
+var WAREHOUSE_CONVERT_SOURCE_ORDER = [
+    'gacha_ten', 'gacha_single',
+    'luck_coin', 'luck_coin_legend', 'luck_coin_epic', 'luck_coin_rare', 'luck_coin_common',
+    'luck_box_legend', 'luck_box_epic', 'luck_box_rare', 'luck_box_common',
+    'luck_bag_legend', 'luck_bag_epic', 'luck_bag_rare', 'luck_bag_common'
+];
+
+var _convSourceId = null;
+var _convTargetId = null;
+var _convTimes = 1;
+
+function ensureMaterialConvertModal() {
+    var modal = document.getElementById('materialConvertModal');
+    if (modal) return modal;
+
+    if (!document.getElementById('warehouse-style')) {
+        var style = document.createElement('style');
+        style.id = 'warehouse-style';
+        style.innerHTML = getWarehouseStyleCSS();
+        document.head.appendChild(style);
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'custom-alert';
+    modal.id = 'materialConvertModal';
+    modal.style.display = 'none';
+    modal.innerHTML = `
+        <div class="wh-conv-box">
+            <div class="wh-conv-head">
+                <div class="wh-conv-title">
+                    <i class="fas fa-right-left"></i>
+                    <h3>材料转换</h3>
+                </div>
+                <span class="wh-conv-tip">将溢出的材料按比例转换为同稀有度的消耗品</span>
+                <button class="wh-conv-close" id="whConvCloseBtn" type="button"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="wh-conv-body">
+                <div class="wh-conv-panel">
+                    <div class="wh-conv-panel-title">
+                        <i class="fas fa-cubes"></i><span>选择材料</span>
+                        <small>幸运币系列 / 十连抽卡卷 / 单次抽卡卷</small>
+                    </div>
+                    <div class="wh-conv-list" id="whConvSourceList"></div>
+                </div>
+                <div class="wh-conv-arrow"><i class="fas fa-arrow-right-long"></i></div>
+                <div class="wh-conv-panel">
+                    <div class="wh-conv-panel-title">
+                        <i class="fas fa-gift"></i><span>选择目标物品</span>
+                        <small id="whConvTargetHint">仅可转换为同稀有度消耗品</small>
+                    </div>
+                    <div class="wh-conv-list" id="whConvTargetList"></div>
+                </div>
+            </div>
+            <div class="wh-conv-foot">
+                <div class="wh-conv-summary" id="whConvSummary"></div>
+                <div class="wh-conv-times" id="whConvTimesWrap">
+                    <span class="wh-conv-times-label">转换次数</span>
+                    <button type="button" class="wh-conv-step" id="whConvMinus"><i class="fas fa-minus"></i></button>
+                    <input type="number" class="wh-conv-input" id="whConvTimesInput" min="1" value="1">
+                    <button type="button" class="wh-conv-step" id="whConvPlus"><i class="fas fa-plus"></i></button>
+                    <span class="wh-conv-times-max" id="whConvTimesMax"></span>
+                </div>
+                <button type="button" class="wh-conv-go" id="whConvGoBtn" disabled><i class="fas fa-right-left"></i> 开始转换</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.querySelector('#whConvCloseBtn').addEventListener('click', closeMaterialConvertModal);
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) closeMaterialConvertModal();
+    });
+
+    var sourceList = modal.querySelector('#whConvSourceList');
+    sourceList.addEventListener('click', function(e) {
+        var card = e.target.closest('.wh-conv-card');
+        if (!card || card.classList.contains('wh-conv-card-disabled')) return;
+        var id = card.getAttribute('data-id');
+        if (!WAREHOUSE_CONVERT_SOURCES[id]) return;
+        if (_convSourceId !== id) {
+            _convSourceId = id;
+            _convTargetId = null;
+            _convTimes = 1;
+        }
+        renderMaterialConvertModal();
+    });
+
+    var targetList = modal.querySelector('#whConvTargetList');
+    targetList.addEventListener('click', function(e) {
+        var card = e.target.closest('.wh-conv-card');
+        if (!card) return;
+        var id = card.getAttribute('data-id');
+        if (!WAREHOUSE_ITEMS[id]) return;
+        _convTargetId = id;
+        _updateMaterialConvertFooter();
+        targetList.querySelectorAll('.wh-conv-card').forEach(function(c) {
+            c.classList.toggle('selected', c === card);
+        });
+    });
+
+    var minusBtn = modal.querySelector('#whConvMinus');
+    var plusBtn = modal.querySelector('#whConvPlus');
+    var timesInput = modal.querySelector('#whConvTimesInput');
+    minusBtn.addEventListener('click', function() {
+        if (_convTimes > 1) { _convTimes--; _updateMaterialConvertFooter(); }
+    });
+    plusBtn.addEventListener('click', function() {
+        var max = _getConvertMaxTimes();
+        if (_convTimes < max) { _convTimes++; _updateMaterialConvertFooter(); }
+    });
+    timesInput.addEventListener('input', function() {
+        var max = _getConvertMaxTimes();
+        var v = parseInt(timesInput.value, 10);
+        if (!isFinite(v) || v < 1) v = 1;
+        if (max > 0 && v > max) v = max;
+        _convTimes = v;
+        _updateMaterialConvertFooter();
+    });
+    timesInput.addEventListener('blur', function() {
+        _updateMaterialConvertFooter();
+    });
+
+    modal.querySelector('#whConvGoBtn').addEventListener('click', _showMaterialConvertConfirm);
+
+    // ESC：优先关闭最上层确认弹窗 / 材料转换弹窗，避免同时关闭下层仓库主弹窗
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        var confirmModal = document.getElementById('materialConvertConfirmModal');
+        if (confirmModal && confirmModal.style.display === 'flex') {
+            e.stopPropagation();
+            closeMaterialConvertConfirm();
+            return;
+        }
+        var convModal = document.getElementById('materialConvertModal');
+        if (convModal && convModal.style.display === 'flex') {
+            e.stopPropagation();
+            closeMaterialConvertModal();
+        }
+    }, true);
+
+    return modal;
+}
+
+function openMaterialConvertModal() {
+    var modal = ensureMaterialConvertModal();
+    _convSourceId = null;
+    _convTargetId = null;
+    _convTimes = 1;
+    renderMaterialConvertModal();
+    modal.style.display = 'flex';
+    setTimeout(function() { modal.classList.add('show'); }, 10);
+}
+
+function closeMaterialConvertModal() {
+    var modal = document.getElementById('materialConvertModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    setTimeout(function() {
+        if (!modal.classList.contains('show')) modal.style.display = 'none';
+    }, 300);
+}
+
+function _getConvertMaxTimes() {
+    if (!_convSourceId || !WAREHOUSE_CONVERT_SOURCES[_convSourceId]) return 0;
+    var rule = WAREHOUSE_CONVERT_SOURCES[_convSourceId];
+    return Math.floor(warehouseGetTotalItemCount(_convSourceId) / rule.ratio);
+}
+
+function renderMaterialConvertModal() {
+    var sourceList = document.getElementById('whConvSourceList');
+    var targetList = document.getElementById('whConvTargetList');
+    if (!sourceList || !targetList) return;
+
+    // 选择失效校验（转换后数量不足时自动清除选择）
+    if (_convSourceId && !WAREHOUSE_CONVERT_SOURCES[_convSourceId]) {
+        _convSourceId = null; _convTargetId = null; _convTimes = 1;
+    }
+    if (_convSourceId && _getConvertMaxTimes() < 1) {
+        _convSourceId = null; _convTargetId = null; _convTimes = 1;
+    }
+    var rule = _convSourceId ? WAREHOUSE_CONVERT_SOURCES[_convSourceId] : null;
+    if (rule && _convTargetId) {
+        var allowed = WAREHOUSE_CONVERT_TARGETS[rule.rarity] || [];
+        if (allowed.indexOf(_convTargetId) < 0) _convTargetId = null;
+    }
+
+    // 左侧：持有的可转换材料
+    var ownedSources = WAREHOUSE_CONVERT_SOURCE_ORDER.filter(function(id) {
+        return WAREHOUSE_ITEMS[id] && WAREHOUSE_CONVERT_SOURCES[id] && warehouseGetTotalItemCount(id) > 0;
+    });
+    if (!ownedSources.length) {
+        sourceList.innerHTML = '<div class="wh-conv-empty"><i class="fas fa-cubes"></i>暂无可转换的材料<br>获取幸运币系列、十连抽卡卷或单次抽卡卷后可在此转换</div>';
+    } else {
+        sourceList.innerHTML = ownedSources.map(function(id) {
+            var item = WAREHOUSE_ITEMS[id];
+            var r = WAREHOUSE_CONVERT_SOURCES[id];
+            var rarity = WAREHOUSE_RARITY[item.rarity] || WAREHOUSE_RARITY.common;
+            var owned = warehouseGetTotalItemCount(id);
+            var enough = owned >= r.ratio;
+            var selected = _convSourceId === id;
+            return '<div class="wh-conv-card' + (selected ? ' selected' : '') + (!enough ? ' wh-conv-card-disabled' : '') + '" data-id="' + id + '">' +
+                '<span class="wh-conv-card-check"><i class="fas fa-check"></i></span>' +
+                '<div class="wh-conv-card-icon" style="background:' + hexToRgba(item.color, 0.15) + ';color:' + item.color + ';">' + _whItemIconHtml(item.icon, item.color) + '</div>' +
+                '<div class="wh-conv-card-info">' +
+                    '<div class="wh-conv-card-name">' + item.name + '</div>' +
+                    '<div class="wh-conv-card-meta">' +
+                        '<span style="color:' + rarity.color + ';">' + rarity.name + '</span>' +
+                        '<span>持有 ' + owned + '</span>' +
+                        '<span class="wh-conv-card-rate">' + r.ratio + ' : 1</span>' +
+                        (!enough ? '<span style="color:#c0392b;">数量不足</span>' : '') +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    // 右侧：同稀有度目标消耗品
+    var hintEl = document.getElementById('whConvTargetHint');
+    if (!_convSourceId || !rule) {
+        targetList.innerHTML = '<div class="wh-conv-empty"><i class="fas fa-hand-pointer"></i>请先在左侧选择要转换的材料<br>选择后将展示同稀有度的可转换消耗品</div>';
+        if (hintEl) hintEl.textContent = '仅可转换为同稀有度消耗品';
+    } else {
+        var rarityInfo = WAREHOUSE_RARITY[rule.rarity] || WAREHOUSE_RARITY.common;
+        var targetIds = WAREHOUSE_CONVERT_TARGETS[rule.rarity] || [];
+        if (hintEl) hintEl.textContent = '当前材料稀有度：' + rarityInfo.name;
+        if (!targetIds.length) {
+            targetList.innerHTML = '<div class="wh-conv-empty"><i class="fas fa-box-open"></i>暂无可转换的目标物品</div>';
+        } else {
+            targetList.innerHTML = targetIds.map(function(id) {
+                var item = WAREHOUSE_ITEMS[id];
+                if (!item) return '';
+                var rarity = WAREHOUSE_RARITY[item.rarity] || WAREHOUSE_RARITY.common;
+                var selected = _convTargetId === id;
+                return '<div class="wh-conv-card' + (selected ? ' selected' : '') + '" data-id="' + id + '">' +
+                    '<span class="wh-conv-card-check"><i class="fas fa-check"></i></span>' +
+                    '<div class="wh-conv-card-icon" style="background:' + hexToRgba(item.color, 0.15) + ';color:' + item.color + ';">' + _whItemIconHtml(item.icon, item.color) + '</div>' +
+                    '<div class="wh-conv-card-info">' +
+                        '<div class="wh-conv-card-name">' + item.name + '</div>' +
+                        '<div class="wh-conv-card-meta">' +
+                            '<span style="color:' + rarity.color + ';">' + rarity.name + '</span>' +
+                            '<span>每次获得 1</span>' +
+                        '</div>' +
+                        '<div class="wh-conv-card-desc">' + item.desc + '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+    }
+
+    _updateMaterialConvertFooter();
+}
+
+function _updateMaterialConvertFooter() {
+    var summary = document.getElementById('whConvSummary');
+    var goBtn = document.getElementById('whConvGoBtn');
+    var timesWrap = document.getElementById('whConvTimesWrap');
+    var input = document.getElementById('whConvTimesInput');
+    var maxLabel = document.getElementById('whConvTimesMax');
+    if (!summary || !goBtn || !input) return;
+
+    var rule = _convSourceId ? WAREHOUSE_CONVERT_SOURCES[_convSourceId] : null;
+    if (!rule) {
+        summary.innerHTML = '<span class="wh-conv-summary-empty">请先在左侧选择要转换的材料</span>';
+        if (timesWrap) timesWrap.style.visibility = 'hidden';
+        goBtn.disabled = true;
+        return;
+    }
+    var src = WAREHOUSE_ITEMS[_convSourceId];
+    var owned = warehouseGetTotalItemCount(_convSourceId);
+    var maxTimes = Math.floor(owned / rule.ratio);
+    if (maxTimes < 1) {
+        summary.innerHTML = '<span class="wh-conv-summary-empty">「' + src.name + '」持有 ' + owned + ' 个，至少需要 ' + rule.ratio + ' 个才可转换</span>';
+        if (timesWrap) timesWrap.style.visibility = 'hidden';
+        goBtn.disabled = true;
+        return;
+    }
+    if (timesWrap) timesWrap.style.visibility = 'visible';
+    if (_convTimes > maxTimes) _convTimes = maxTimes;
+    if (_convTimes < 1) _convTimes = 1;
+    input.max = maxTimes;
+    input.value = _convTimes;
+    if (maxLabel) maxLabel.textContent = '最多 ' + maxTimes + ' 次';
+
+    if (!_convTargetId || !WAREHOUSE_ITEMS[_convTargetId]) {
+        summary.innerHTML = '已选择 <b>' + src.name + '</b>（持有 ' + owned + ' 个）· 请在右侧选择目标物品';
+        goBtn.disabled = true;
+        return;
+    }
+    var tgt = WAREHOUSE_ITEMS[_convTargetId];
+    var need = rule.ratio * _convTimes;
+    summary.innerHTML = '消耗 <b>' + need + ' × ' + src.name + '</b> → 获得 <b>' + _convTimes + ' × ' + tgt.name + '</b>';
+    goBtn.disabled = false;
+}
+
+// 批量扣除材料（普通优先，其次按过期时间从早到晚扣限时物品），单次落盘
+function _whConsumeMaterialForConvert(itemId, qty) {
+    if (!WAREHOUSE_ITEMS[itemId]) return false;
+    var data = getWarehouseData();
+    cleanExpiredTimedItems(data);
+    var remain = qty;
+    var normal = data.items[itemId];
+    if (normal && normal.qty > 0) {
+        var takeN = Math.min(normal.qty, remain);
+        normal.qty -= takeN;
+        if (normal.qty <= 0) delete data.items[itemId];
+        remain -= takeN;
+    }
+    if (remain > 0 && data.timedItems && data.timedItems.length) {
+        var list = data.timedItems.filter(function(t) {
+            return t && t.itemId === itemId && (t.qty || 0) > 0;
+        });
+        list.sort(function(a, b) {
+            return new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime();
+        });
+        for (var i = 0; i < list.length && remain > 0; i++) {
+            var takeT = Math.min(list[i].qty, remain);
+            list[i].qty -= takeT;
+            remain -= takeT;
+        }
+        data.timedItems = data.timedItems.filter(function(t) { return t && (t.qty || 0) > 0; });
+    }
+    if (remain > 0) return false;
+    saveWarehouseData(data);
+    return true;
+}
+
+function _doMaterialConvert(sourceId, targetId, times) {
+    var rule = WAREHOUSE_CONVERT_SOURCES[sourceId];
+    if (!rule) return { ok: false, msg: '该材料不支持转换' };
+    var allowed = WAREHOUSE_CONVERT_TARGETS[rule.rarity] || [];
+    if (allowed.indexOf(targetId) < 0) return { ok: false, msg: '目标物品与材料稀有度不匹配' };
+    times = parseInt(times, 10) || 0;
+    if (times < 1) return { ok: false, msg: '转换次数无效' };
+    var need = rule.ratio * times;
+    if (warehouseGetTotalItemCount(sourceId) < need) return { ok: false, msg: '材料数量不足' };
+    if (!_whConsumeMaterialForConvert(sourceId, need)) return { ok: false, msg: '材料数量不足' };
+    warehouseAddItem(targetId, times, '材料转换', true);
+    var src = WAREHOUSE_ITEMS[sourceId];
+    var tgt = WAREHOUSE_ITEMS[targetId];
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '材料转换', message: '已消耗 ' + need + ' × ' + src.name + '，获得 ' + times + ' × ' + tgt.name });
+    }
+    if (document.getElementById('whContent')) renderWarehouseItems();
+    return { ok: true };
+}
+
+function ensureMaterialConvertConfirmModal() {
+    var modal = document.getElementById('materialConvertConfirmModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.className = 'custom-alert';
+    modal.id = 'materialConvertConfirmModal';
+    modal.style.display = 'none';
+    modal.innerHTML = `
+        <div class="wh-confirm-box wh-conv-confirm-box">
+            <div class="wh-confirm-icon" style="background:rgba(22,160,133,0.12); color:#16a085;"><i class="fas fa-right-left"></i></div>
+            <h3>确认材料转换</h3>
+            <div class="wh-conv-confirm-content" id="whConvConfirmContent"></div>
+            <p class="wh-conv-confirm-warn"><i class="fas fa-triangle-exclamation"></i> 转换后材料将立即消耗，且无法撤销</p>
+            <div class="wh-confirm-actions">
+                <button id="whConvConfirmCancel" type="button">取消</button>
+                <button id="whConvConfirmOk" type="button">确定转换</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) closeMaterialConvertConfirm();
+    });
+    modal.querySelector('#whConvConfirmCancel').addEventListener('click', closeMaterialConvertConfirm);
+    return modal;
+}
+
+function closeMaterialConvertConfirm() {
+    var modal = document.getElementById('materialConvertConfirmModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    setTimeout(function() {
+        if (!modal.classList.contains('show')) modal.style.display = 'none';
+    }, 250);
+}
+
+function _showMaterialConvertConfirm() {
+    if (!_convSourceId || !_convTargetId) return;
+    var rule = WAREHOUSE_CONVERT_SOURCES[_convSourceId];
+    if (!rule) return;
+    var need = rule.ratio * _convTimes;
+    if (warehouseGetTotalItemCount(_convSourceId) < need) {
+        renderMaterialConvertModal();
+        return;
+    }
+    var src = WAREHOUSE_ITEMS[_convSourceId];
+    var tgt = WAREHOUSE_ITEMS[_convTargetId];
+    var modal = ensureMaterialConvertConfirmModal();
+    var content = modal.querySelector('#whConvConfirmContent');
+    content.innerHTML =
+        '<div class="wh-conv-confirm-flow">' +
+            '<div class="wh-conv-confirm-item">' +
+                '<div class="wh-conv-confirm-icon" style="background:' + hexToRgba(src.color, 0.15) + ';color:' + src.color + ';">' + _whItemIconHtml(src.icon, src.color) + '</div>' +
+                '<div class="wh-conv-confirm-name">' + src.name + '</div>' +
+                '<div class="wh-conv-confirm-qty">消耗 ×' + need + '</div>' +
+            '</div>' +
+            '<div class="wh-conv-confirm-arrow"><i class="fas fa-arrow-right-long"></i></div>' +
+            '<div class="wh-conv-confirm-item">' +
+                '<div class="wh-conv-confirm-icon" style="background:' + hexToRgba(tgt.color, 0.15) + ';color:' + tgt.color + ';">' + _whItemIconHtml(tgt.icon, tgt.color) + '</div>' +
+                '<div class="wh-conv-confirm-name">' + tgt.name + '</div>' +
+                '<div class="wh-conv-confirm-qty">获得 ×' + _convTimes + '</div>' +
+            '</div>' +
+        '</div>';
+
+    var okBtn = modal.querySelector('#whConvConfirmOk');
+    var newOk = okBtn.cloneNode(true);
+    okBtn.parentNode.replaceChild(newOk, okBtn);
+    newOk.addEventListener('click', function() {
+        var sourceId = _convSourceId;
+        var targetId = _convTargetId;
+        var times = _convTimes;
+        var res = _doMaterialConvert(sourceId, targetId, times);
+        closeMaterialConvertConfirm();
+        if (!res.ok) {
+            if (typeof showToast === 'function') showToast({ type: 'error', title: '材料转换', message: res.msg || '转换失败' });
+        } else {
+            _convTimes = 1;
+            if (document.getElementById('materialConvertModal') && document.getElementById('materialConvertModal').style.display === 'flex') {
+                renderMaterialConvertModal();
+            }
+        }
+    });
+
+    modal.style.display = 'flex';
+    setTimeout(function() { modal.classList.add('show'); }, 10);
+}
+
 // ==================== 开发者获取道具弹窗 ====================
 function ensureWarehouseDevModal() {
     var modal = document.getElementById('warehouseDevModal');
@@ -3276,21 +3769,21 @@ function getWarehouseStyleCSS() {
             color: white;
         }
 
-        /* 开发者发放按钮（工具栏最右侧） */
+        /* 开发者发放按钮（顶部 PRE Coin 左侧） */
         .wh-dev-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            margin-left: auto;
-            padding: 7px 16px;
+            gap: 5px;
+            padding: 5px 12px;
             border: 1.5px dashed #9b59b6;
             border-radius: 20px;
             background: rgba(155, 89, 182, 0.08);
             color: #9b59b6;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             cursor: pointer;
             transition: all 0.25s ease;
+            flex-shrink: 0;
         }
 
         .wh-dev-btn:hover {
@@ -3303,7 +3796,6 @@ function getWarehouseStyleCSS() {
             border-color: #e74c3c;
             background: rgba(231, 76, 60, 0.08);
             color: #e74c3c;
-            margin-left: auto;
         }
 
         .wh-remove-dev-btn:hover,
@@ -3314,6 +3806,34 @@ function getWarehouseStyleCSS() {
 
         .wh-remove-dev-btn.active {
             box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.25);
+        }
+
+        /* 头部统计区中的开发者按钮不抢占自动外边距 */
+        .wh-stats .wh-dev-btn,
+        .wh-stats .wh-remove-dev-btn {
+            margin-left: 0;
+        }
+
+        /* 材料转换入口（材料分类工具栏右侧） */
+        .wh-convert-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+            padding: 7px 16px;
+            border: 1.5px solid #16a085;
+            border-radius: 20px;
+            background: rgba(22, 160, 133, 0.08);
+            color: #16a085;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .wh-convert-btn:hover {
+            background: #16a085;
+            color: white;
         }
 
         /* 卡片内移除按钮（移除模式下显示）：与使用按钮同款胶囊，绝对定位右下 */
@@ -4002,6 +4522,17 @@ function getWarehouseStyleCSS() {
             color: #d9b3e8;
         }
 
+        body.dark-mode .wh-convert-btn {
+            border-color: #1abc9c;
+            background: rgba(22, 160, 133, 0.15);
+            color: #6fe3d2;
+        }
+
+        body.dark-mode .wh-convert-btn:hover {
+            background: #16a085;
+            color: white;
+        }
+
         body.dark-mode .wh-dev-btn:hover {
             background: #9b59b6;
             color: white;
@@ -4257,6 +4788,529 @@ function getWarehouseStyleCSS() {
         body.dark-mode #whExConfirmOk {
             background: #16a085;
             color: white;
+        }
+
+        /* ===== 材料转换弹窗 ===== */
+        #materialConvertModal {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        .wh-conv-box {
+            width: min(1080px, 94vw);
+            height: min(720px, 88vh);
+            display: flex;
+            flex-direction: column;
+            background: #f5f6fa;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+            transform: scale(0.96) translateY(10px);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #materialConvertModal.show .wh-conv-box {
+            transform: none;
+        }
+
+        .wh-conv-head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 18px 28px;
+            background: white;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            flex-shrink: 0;
+        }
+
+        .wh-conv-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .wh-conv-title i {
+            font-size: 20px;
+            color: #16a085;
+        }
+
+        .wh-conv-title h3 {
+            margin: 0;
+            font-size: 19px;
+            color: #333;
+        }
+
+        .wh-conv-tip {
+            font-size: 12px;
+            color: #999;
+            margin-left: 4px;
+        }
+
+        .wh-conv-close {
+            margin-left: auto;
+            width: 34px;
+            height: 34px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.05);
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+        }
+
+        .wh-conv-close:hover {
+            background: #16a085;
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        .wh-conv-body {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 1fr 44px 1fr;
+            padding: 20px 24px;
+            overflow: hidden;
+        }
+
+        .wh-conv-panel {
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .wh-conv-panel-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 13px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #444;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            flex-shrink: 0;
+        }
+
+        .wh-conv-panel-title i {
+            color: #16a085;
+        }
+
+        .wh-conv-panel-title small {
+            margin-left: auto;
+            font-size: 11px;
+            font-weight: 400;
+            color: #999;
+        }
+
+        .wh-conv-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 14px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            align-content: start;
+            scrollbar-width: thin;
+            scrollbar-color: #16a085 rgba(0, 0, 0, 0.06);
+        }
+
+        .wh-conv-list::-webkit-scrollbar { width: 8px; }
+        .wh-conv-list::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.04);
+            border-radius: 8px;
+        }
+        .wh-conv-list::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #16a085, #1abc9c);
+            border-radius: 8px;
+        }
+
+        .wh-conv-card {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1.5px solid rgba(0, 0, 0, 0.07);
+            background: white;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            min-width: 0;
+        }
+
+        .wh-conv-card:hover:not(.wh-conv-card-disabled) {
+            border-color: rgba(22, 160, 133, 0.55);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(22, 160, 133, 0.14);
+        }
+
+        .wh-conv-card.selected {
+            border-color: #16a085;
+            background: rgba(22, 160, 133, 0.08);
+            box-shadow: 0 0 0 3px rgba(22, 160, 133, 0.14);
+        }
+
+        .wh-conv-card-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .wh-conv-card-icon {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .wh-conv-card-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .wh-conv-card-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wh-conv-card-meta {
+            font-size: 11px;
+            color: #888;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .wh-conv-card-rate {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(22, 160, 133, 0.12);
+            color: #12876f;
+            font-weight: 700;
+            font-size: 10.5px;
+        }
+
+        .wh-conv-card-desc {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+            line-height: 1.45;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .wh-conv-card-check {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #16a085;
+            color: white;
+            font-size: 9px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wh-conv-card.selected .wh-conv-card-check {
+            display: flex;
+        }
+
+        .wh-conv-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #16a085;
+            font-size: 20px;
+            opacity: 0.65;
+        }
+
+        .wh-conv-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 12px;
+            color: #999;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .wh-conv-empty i {
+            display: block;
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #c5c9d2;
+        }
+
+        .wh-conv-foot {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 24px;
+            background: white;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+            flex-shrink: 0;
+        }
+
+        .wh-conv-summary {
+            flex: 1;
+            min-width: 0;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .wh-conv-summary b {
+            color: #16a085;
+        }
+
+        .wh-conv-summary-empty {
+            color: #999;
+        }
+
+        .wh-conv-times {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .wh-conv-times-label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .wh-conv-step {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(22, 160, 133, 0.12);
+            color: #12876f;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .wh-conv-step:hover {
+            background: #16a085;
+            color: white;
+        }
+
+        .wh-conv-input {
+            width: 56px;
+            height: 28px;
+            text-align: center;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            outline: none;
+        }
+
+        .wh-conv-input:focus {
+            border-color: #16a085;
+        }
+
+        .wh-conv-times-max {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .wh-conv-go {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 22px;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #16a085, #1abc9c);
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(22, 160, 133, 0.35);
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .wh-conv-go:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(22, 160, 133, 0.45);
+        }
+
+        .wh-conv-go:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* 材料转换二次确认弹窗 */
+        .wh-conv-confirm-box {
+            width: 440px;
+        }
+
+        .wh-conv-confirm-content {
+            margin-bottom: 14px;
+        }
+
+        .wh-conv-confirm-flow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 14px 12px;
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: 12px;
+        }
+
+        .wh-conv-confirm-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            min-width: 110px;
+        }
+
+        .wh-conv-confirm-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .wh-conv-confirm-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            text-align: center;
+        }
+
+        .wh-conv-confirm-qty {
+            font-size: 12px;
+            color: #16a085;
+            font-weight: 700;
+        }
+
+        .wh-conv-confirm-arrow {
+            color: #16a085;
+            font-size: 18px;
+        }
+
+        .wh-conv-confirm-warn {
+            margin: 0 0 18px !important;
+            font-size: 12px !important;
+            color: #c0392b !important;
+            line-height: 1.6;
+        }
+
+        .wh-conv-confirm-warn i {
+            margin-right: 4px;
+        }
+
+        #whConvConfirmCancel {
+            background: rgba(0, 0, 0, 0.06);
+            color: #666;
+        }
+
+        #whConvConfirmOk {
+            background: linear-gradient(135deg, #16a085, #1abc9c);
+            color: white;
+        }
+
+        body.dark-mode #materialConvertModal .wh-conv-box {
+            background: #1a1a2e;
+        }
+
+        body.dark-mode .wh-conv-head,
+        body.dark-mode .wh-conv-foot {
+            background: #1a1a2e;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark-mode .wh-conv-title h3 { color: #e0e0e0; }
+        body.dark-mode .wh-conv-tip { color: #888; }
+        body.dark-mode .wh-conv-close {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ccc;
+        }
+        body.dark-mode .wh-conv-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        body.dark-mode .wh-conv-panel-title {
+            color: #ddd;
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        body.dark-mode .wh-conv-panel-title small { color: #888; }
+        body.dark-mode .wh-conv-card {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.09);
+        }
+        body.dark-mode .wh-conv-card-name { color: #e0e0e0; }
+        body.dark-mode .wh-conv-card-meta,
+        body.dark-mode .wh-conv-card-desc { color: #999; }
+        body.dark-mode .wh-conv-card-rate {
+            background: rgba(22, 160, 133, 0.22);
+            color: #6fe3d2;
+        }
+        body.dark-mode .wh-conv-list { scrollbar-color: #1abc9c rgba(255, 255, 255, 0.08); }
+        body.dark-mode .wh-conv-list::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); }
+        body.dark-mode .wh-conv-input {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            color: #e0e0e0;
+        }
+        body.dark-mode .wh-conv-summary { color: #bbb; }
+        body.dark-mode .wh-conv-confirm-flow { background: rgba(255, 255, 255, 0.05); }
+        body.dark-mode .wh-conv-confirm-name { color: #e0e0e0; }
+        body.dark-mode .wh-conv-confirm-warn { color: #ff8a7f !important; }
+        body.dark-mode #whConvConfirmCancel {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ccc;
+        }
+
+        @media (max-width: 820px) {
+            .wh-conv-box { height: 92vh; }
+            .wh-conv-body {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto 1fr;
+                padding: 12px;
+                gap: 8px;
+            }
+            .wh-conv-arrow { transform: rotate(90deg); }
+            .wh-conv-list { grid-template-columns: 1fr; padding: 10px; }
+            .wh-conv-head { padding: 14px 16px; flex-wrap: wrap; gap: 8px; }
+            .wh-conv-tip { order: 3; width: 100%; margin-left: 0; }
+            .wh-conv-foot { flex-wrap: wrap; padding: 12px 16px; gap: 10px; }
+            .wh-conv-summary { flex: 1 1 100%; }
+            .wh-conv-times { flex: 1; }
+            .wh-conv-go { margin-left: auto; }
         }
 
         /* ==================== 经验值补给反馈弹窗 ==================== */

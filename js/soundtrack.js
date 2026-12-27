@@ -457,6 +457,8 @@
         // state.tracks 始终指向当前活动播放列表的曲目数组
         playlists: [],
         activePlaylistId: 'default',
+        // 自定义播放列表的“删除歌曲”模式：开启后曲目最右侧显示删除按钮
+        deleteTrackMode: false,
 
         // 专辑浏览模式：右侧展示专辑网格、侧边栏先显示提示文本
         albumMode: false,
@@ -485,11 +487,15 @@
             songInfo: true    // 歌曲标题+艺人
         },
 
-        // 底部播放控制条行为
+        // 底部播放控制条行为与外观
         miniBar: {
-            showAfterLeave: true,   // 离开音乐播放器后始终显示底部控制条
-            showToggleBtn: true,    // 在控制条内显示收起/展开按钮
-            quickJump: true         // 离开播放器后点击控制条当前播放曲目快速跳回音乐播放器
+            showAfterLeave: true,      // 离开音乐播放器后始终显示底部控制条
+            quickJump: true,           // 离开播放器后点击控制条当前播放曲目快速跳回音乐播放器
+            position: 'bottom-center', // 控制条位置：top-left / top-center / top-right / bottom-left / bottom-center / bottom-right
+            shape: 'pill',             // 控制条样式：pill（胶囊） / rect（长方形） / compact（紧凑）
+            showSongInfo: true,        // 显示歌曲名称与歌手
+            showPrevNext: true,        // 显示上一首 / 下一首按钮
+            showProgress: true         // 显示播放进度条
         },
 
         // 播放样式（随音乐律动的可视化）：'none' | 'bars' | 'ripple' | 'wave'
@@ -644,16 +650,31 @@
                 if (typeof s.components.disc === 'boolean') state.components.disc = s.components.disc;
                 if (typeof s.components.songInfo === 'boolean') state.components.songInfo = s.components.songInfo;
             }
-            // 底部控制条行为
+            // 底部控制条行为与外观
             if (s.miniBar && typeof s.miniBar === 'object') {
+                var MB_POSITIONS = ['top-left', 'top-center', 'top-right',
+                    'bottom-left', 'bottom-center', 'bottom-right'];
+                var MB_SHAPES = ['pill', 'rect', 'compact'];
                 if (typeof s.miniBar.showAfterLeave === 'boolean') {
                     state.miniBar.showAfterLeave = s.miniBar.showAfterLeave;
                 }
-                if (typeof s.miniBar.showToggleBtn === 'boolean') {
-                    state.miniBar.showToggleBtn = s.miniBar.showToggleBtn;
-                }
                 if (typeof s.miniBar.quickJump === 'boolean') {
                     state.miniBar.quickJump = s.miniBar.quickJump;
+                }
+                if (MB_POSITIONS.indexOf(s.miniBar.position) !== -1) {
+                    state.miniBar.position = s.miniBar.position;
+                }
+                if (MB_SHAPES.indexOf(s.miniBar.shape) !== -1) {
+                    state.miniBar.shape = s.miniBar.shape;
+                }
+                if (typeof s.miniBar.showSongInfo === 'boolean') {
+                    state.miniBar.showSongInfo = s.miniBar.showSongInfo;
+                }
+                if (typeof s.miniBar.showPrevNext === 'boolean') {
+                    state.miniBar.showPrevNext = s.miniBar.showPrevNext;
+                }
+                if (typeof s.miniBar.showProgress === 'boolean') {
+                    state.miniBar.showProgress = s.miniBar.showProgress;
                 }
             }
             // 播放样式（律动可视化）
@@ -993,6 +1014,8 @@
         state.activePlaylistId = pl.id;
         state.tracks = pl.tracks;
         state.currentIndex = -1;
+        state.deleteTrackMode = false;
+        syncDeleteTrackButton();
         savePlaylists();
         renderTrackList();
         updatePlaylistHeader();
@@ -1103,8 +1126,11 @@
 
             /* 左侧播放列表 */
             '.stk-sidebar { width: 320px; flex-shrink: 0; background: #fff; border-radius: 18px; border: 1px solid #e8e8ee; box-shadow: 0 6px 24px rgba(0,0,0,0.07); display: flex; flex-direction: column; overflow: hidden; }',
-            '.stk-sidebar-header { padding: 18px 20px; display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, rgba(102,126,234,0.10) 0%, rgba(212,93,121,0.10) 100%); border-bottom: 1px solid rgba(102,126,234,0.12); }',
-            '.stk-sidebar-header > i { font-size: 22px; color: #764ba2; }',
+            '.stk-sidebar-header { padding: 18px 20px 14px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; background: linear-gradient(135deg, rgba(102,126,234,0.10) 0%, rgba(212,93,121,0.10) 100%); border-bottom: 1px solid rgba(102,126,234,0.12); }',
+            '.stk-sidebar-title-row { display: flex; align-items: center; gap: 12px; min-width: 0; }',
+            '.stk-sidebar-title-text { flex: 1; min-width: 0; }',
+            '.stk-sidebar-icon { font-size: 22px; color: #764ba2; flex-shrink: 0; }',
+            '.stk-sidebar-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }',
             '.stk-sidebar-header h3 { margin: 0; font-size: 16px; font-weight: 700; color: #2c2c3a; }',
             '.stk-sidebar-header p { margin: 2px 0 0; font-size: 12px; color: #999; }',
             '.stk-track-list { flex: 1; overflow-y: auto; padding: 10px; }',
@@ -1127,8 +1153,17 @@
             '.stk-track-name { font-size: 14px; font-weight: 600; color: #2c2c3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
             '.stk-track-singer { font-size: 12px; color: #999; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
             '.stk-track-time { font-size: 12px; color: #aaa; flex-shrink: 0; }',
-            '.stk-sidebar-footer { padding: 12px 16px; border-top: 1px solid #eee; font-size: 11px; color: #a0a0b0; display: flex; gap: 8px; align-items: flex-start; line-height: 1.6; }',
-            '.stk-sidebar-footer i { margin-top: 3px; color: #b0b0c0; }',
+            '.stk-track-del-btn { width: 28px; height: 28px; flex-shrink: 0; border: none; border-radius: 50%; background: rgba(214,48,49,0.1); color: #d63031; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all 0.18s ease; padding: 0; }',
+            '.stk-track-del-btn:hover { background: #d63031; color: #fff; transform: scale(1.08); box-shadow: 0 3px 10px rgba(214,48,49,0.32); }',
+            '.stk-sidebar-footer { padding: 12px 16px; border-top: 1px solid #eee; display: none; align-items: center; justify-content: center; gap: 16px; }',
+            '.stk-sidebar-footer.show { display: flex; }',
+            '.stk-footer-circle-btn { width: 42px; height: 42px; border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; transition: all 0.22s ease; flex-shrink: 0; padding: 0; }',
+            '.stk-footer-import-btn { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; box-shadow: 0 4px 12px rgba(118,75,162,0.28); }',
+            '.stk-footer-import-btn:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 6px 16px rgba(118,75,162,0.4); filter: brightness(1.05); }',
+            '.stk-footer-delete-btn { background: rgba(214,48,49,0.1); color: #d63031; }',
+            '.stk-footer-delete-btn:hover { background: #d63031; color: #fff; transform: translateY(-2px) scale(1.05); box-shadow: 0 6px 16px rgba(214,48,49,0.32); }',
+            '.stk-footer-delete-btn.active { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; box-shadow: 0 4px 12px rgba(214,48,49,0.35); }',
+            '.stk-footer-delete-btn.active:hover { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; }',
 
             /* 右侧主播放区 */
             '.stk-main { flex: 1; border-radius: 18px; background: #fff; border: 1px solid #e8e8ee; box-shadow: 0 6px 24px rgba(0,0,0,0.07); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 30px; position: relative; overflow: hidden; transition: align-items 0.35s ease, justify-content 0.35s ease; }',
@@ -1196,7 +1231,11 @@
             'body.dark-mode .stk-track-name { color: #f0f0f5; }',
             'body.dark-mode .stk-track-singer, body.dark-mode .stk-song-artist { color: #888; }',
             'body.dark-mode .stk-track-time, body.dark-mode .stk-time-row, body.dark-mode .stk-track-index { color: #777; }',
-            'body.dark-mode .stk-sidebar-footer { border-top-color: rgba(255,255,255,0.08); color: #777; }',
+            'body.dark-mode .stk-track-del-btn { background: rgba(255,118,117,0.16); color: #ff7675; }',
+            'body.dark-mode .stk-track-del-btn:hover { background: #d63031; color: #fff; }',
+            'body.dark-mode .stk-sidebar-footer { border-top-color: rgba(255,255,255,0.08); }',
+            'body.dark-mode .stk-footer-delete-btn { background: rgba(255,118,117,0.16); color: #ff7675; }',
+            'body.dark-mode .stk-footer-delete-btn:hover, body.dark-mode .stk-footer-delete-btn.active { background: #d63031; color: #fff; }',
             'body.dark-mode .stk-song-title { color: #f0f0f5; }',
             'body.dark-mode .stk-progress-bar { background: rgba(255,255,255,0.12); }',
             'body.dark-mode .stk-btn { color: #9a9ab0; }',
@@ -1216,7 +1255,6 @@
             '.stk-player.sidebar-collapsed .stk-expand-sidebar-btn { display: flex; }',
             '.stk-collapse-sidebar-btn { margin-left: 0; width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(118,75,162,0.08); color: #764ba2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s ease; flex-shrink: 0; }',
             '.stk-header-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }',
-            '.stk-sidebar-header > div:first-of-type { flex: 1; min-width: 0; }',
             '.stk-sidebar-header h3, .stk-sidebar-header p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
             '.stk-expand-full-btn, .stk-arrange-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(118,75,162,0.08); color: #764ba2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.25s ease; flex-shrink: 0; }',
             '.stk-expand-full-btn:hover, .stk-arrange-btn:hover { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; transform: scale(1.08); box-shadow: 0 3px 10px rgba(118,75,162,0.35); }',
@@ -1229,6 +1267,7 @@
             '.stk-player.album-mode .stk-expand-full-btn, .stk-player.album-mode .stk-arrange-btn { display: none; }',
             '.stk-player.sidebar-collapsed .stk-expand-full-btn, .stk-player.sidebar-collapsed .stk-arrange-btn { display: none; }',
             '.stk-player.settings-mode .stk-expand-full-btn, .stk-player.settings-mode .stk-arrange-btn { display: none; }',
+            '.stk-player.album-mode .stk-sidebar-footer { display: none !important; }',
             '.stk-collapse-sidebar-btn:hover { background: rgba(118,75,162,0.2); color: #d45d79; }',
             'body.dark-mode .stk-expand-sidebar-btn { background: rgba(30,30,44,0.92); border-color: rgba(255,255,255,0.1); color: #9a9ab0; }',
             'body.dark-mode .stk-expand-sidebar-btn:hover { background: #1e1e2c; color: #d45d79; }',
@@ -1575,6 +1614,45 @@
             '.stk-mini-volume .stk-volume-slider { width: 96px; }',
             'body.dark-mode .stk-mini-bar { background: rgba(30,30,44,0.94); border-color: rgba(255,255,255,0.1); box-shadow: 0 18px 50px rgba(0,0,0,0.5); }',
             '.stk-mini-hide-btn { margin-right: -10px; flex-shrink: 0; }',
+
+            /* 控制条位置：左上 / 中上 / 右上 / 左下 / 中下 / 右下（圆角与样式保持不变） */
+            '.stk-mini-bar.stk-mini-pos-top-left { left: 16px; right: auto; top: 84px; bottom: auto; transform: translateY(calc(-100% - 90px)); }',
+            '.stk-mini-bar.stk-mini-pos-top-center { left: 50%; right: auto; top: 84px; bottom: auto; transform: translate(-50%, calc(-100% - 90px)); }',
+            '.stk-mini-bar.stk-mini-pos-top-right { left: auto; right: 16px; top: 84px; bottom: auto; transform: translateY(calc(-100% - 90px)); }',
+            '.stk-mini-bar.stk-mini-pos-bottom-left { left: 16px; right: auto; top: auto; bottom: 16px; transform: translateY(calc(100% + 90px)); }',
+            '.stk-mini-bar.stk-mini-pos-bottom-center { left: 50%; right: auto; top: auto; bottom: 16px; transform: translate(-50%, calc(100% + 90px)); }',
+            '.stk-mini-bar.stk-mini-pos-bottom-right { left: auto; right: 16px; top: auto; bottom: 16px; transform: translateY(calc(100% + 90px)); }',
+            '.stk-mini-bar.stk-mini-pos-top-left.show, .stk-mini-bar.stk-mini-pos-top-right.show, .stk-mini-bar.stk-mini-pos-bottom-left.show, .stk-mini-bar.stk-mini-pos-bottom-right.show { transform: translateY(0); }',
+            '.stk-mini-bar.stk-mini-pos-top-center.show { transform: translate(-50%, 0); }',
+            '.stk-mini-bar.stk-mini-pos-bottom-center.show { transform: translate(-50%, 0); }',
+
+            /* 控制条样式：胶囊 / 长方形 / 紧凑（圆角统一保持 26px） */
+            '.stk-mini-bar.stk-mini-shape-pill { width: min(880px, calc(100% - 32px)); }',
+            '.stk-mini-bar.stk-mini-shape-rect { width: min(680px, calc(100% - 32px)); flex-wrap: wrap; row-gap: 6px; padding: 14px 20px; }',
+            '.stk-mini-bar.stk-mini-shape-rect .stk-mini-info { order: 1; }',
+            '.stk-mini-bar.stk-mini-shape-rect .stk-mini-controls { order: 2; }',
+            '.stk-mini-bar.stk-mini-shape-rect .stk-mini-volume { order: 3; margin-left: auto; }',
+            '.stk-mini-bar.stk-mini-shape-rect .stk-mini-hide-btn { order: 4; }',
+            '.stk-mini-bar.stk-mini-shape-rect .stk-mini-progress { order: 5; flex: 1 0 100%; min-width: 0; }',
+            '.stk-mini-bar.stk-mini-shape-compact { width: min(440px, calc(100% - 32px)); padding: 10px 14px; gap: 10px; }',
+            '.stk-mini-bar.stk-mini-shape-compact .stk-mini-info { width: 118px; }',
+            '.stk-mini-bar.stk-mini-shape-compact .stk-mini-volume .stk-volume-slider { display: none; }',
+
+            /* 控制条内功能显隐（隐藏/展开按钮为固定功能，不可隐藏） */
+            '.stk-mini-bar.stk-mini-no-info .stk-mini-info { display: none; }',
+            '.stk-mini-bar.stk-mini-no-prevnext #stkMiniBtnPrev, .stk-mini-bar.stk-mini-no-prevnext #stkMiniBtnNext { display: none; }',
+            '.stk-mini-bar.stk-mini-no-progress .stk-mini-progress { display: none; }',
+
+            /* 控制条设置面板内的子分组 */
+            '.stk-mini-sub { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fafafe; border: 1px solid #eee; transition: opacity 0.2s ease; }',
+            '.stk-mini-extra { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; transition: opacity 0.2s ease; }',
+            '.stk-mini-extra.is-disabled { opacity: 0.45; pointer-events: none; }',
+            '.stk-mini-sub-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #777; margin: 0 0 8px; }',
+            '.stk-mini-sub-title i { color: #764ba2; }',
+            '.stk-mini-sub .stk-layout-grid { margin-bottom: 12px; }',
+            '.stk-mini-sub .stk-layout-grid:last-child { margin-bottom: 0; }',
+            'body.dark-mode .stk-mini-sub { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08); }',
+            'body.dark-mode .stk-mini-sub-title { color: #aaa; }',
 
             /* 底部小凸起图标：控制条被手动隐藏后贴底显示，点击重新弹出控制条 */
             '.stk-mini-bump { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 100%); z-index: 3499; width: 60px; height: 20px; border: none; border-radius: 14px 14px 0 0; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding: 0; box-shadow: 0 -6px 18px rgba(118,75,162,0.4); opacity: 0; pointer-events: none; transition: transform 0.45s cubic-bezier(0.22,1,0.36,1), opacity 0.3s ease, height 0.2s ease; }',
@@ -2020,24 +2098,24 @@
             '<div class="stk-player">' +
                 '<aside class="stk-sidebar">' +
                     '<div class="stk-sidebar-header">' +
-                        '<button class="stk-back-btn" id="stkSettingsBackBtn" title="返回播放列表"><i class="fas fa-arrow-left"></i></button>' +
-                        '<i class="fas fa-list-music stk-sidebar-icon"></i>' +
-                        '<div>' +
-                            '<h3 id="stkSidebarTitle">播放列表</h3>' +
-                            '<p id="stkTrackCount">共 ' + state.tracks.length + ' 首曲目</p>' +
+                        '<div class="stk-sidebar-title-row">' +
+                            '<button class="stk-back-btn" id="stkSettingsBackBtn" title="返回播放列表"><i class="fas fa-arrow-left"></i></button>' +
+                            '<i class="fas fa-list-music stk-sidebar-icon"></i>' +
+                            '<div class="stk-sidebar-title-text">' +
+                                '<h3 id="stkSidebarTitle">播放列表</h3>' +
+                                '<p id="stkTrackCount">共 ' + state.tracks.length + ' 首曲目</p>' +
+                            '</div>' +
                         '</div>' +
-                        '<button class="stk-header-album-btn" id="stkAlbumBtn" title="专辑浏览"><i class="fas fa-compact-disc"></i></button>' +
-                        '<button class="stk-header-more-btn" id="stkMoreBtn" title="更多操作"><i class="fas fa-ellipsis"></i></button>' +
-                        '<button class="stk-header-settings-btn" id="stkSettingsBtn" title="播放器设置"><i class="fas fa-gear"></i></button>' +
-                        '<div class="stk-header-actions">' +
-                            '<button class="stk-arrange-btn" id="stkArrangeBtn" title="设置排列"><i class="fas fa-table-cells"></i></button>' +
-                            '<button class="stk-expand-full-btn" id="stkExpandFullBtn" title="展开侧边栏"><i class="fas fa-angles-right"></i></button>' +
-                            '<button class="stk-collapse-sidebar-btn" id="stkCollapseSidebarBtn" title="收起侧边栏"><i class="fas fa-angle-left"></i></button>' +
+                        '<div class="stk-sidebar-toolbar">' +
+                            '<button class="stk-header-album-btn" id="stkAlbumBtn" title="专辑浏览"><i class="fas fa-compact-disc"></i></button>' +
+                            '<button class="stk-header-more-btn" id="stkMoreBtn" title="更多操作"><i class="fas fa-ellipsis"></i></button>' +
+                            '<button class="stk-header-settings-btn" id="stkSettingsBtn" title="播放器设置"><i class="fas fa-gear"></i></button>' +
+                            '<div class="stk-header-actions">' +
+                                '<button class="stk-arrange-btn" id="stkArrangeBtn" title="设置排列"><i class="fas fa-table-cells"></i></button>' +
+                                '<button class="stk-expand-full-btn" id="stkExpandFullBtn" title="展开侧边栏"><i class="fas fa-angles-right"></i></button>' +
+                                '<button class="stk-collapse-sidebar-btn" id="stkCollapseSidebarBtn" title="收起侧边栏"><i class="fas fa-angle-left"></i></button>' +
+                            '</div>' +
                         '</div>' +
-                    '</div>' +
-                    '<div class="stk-import-bar" id="stkImportBar">' +
-                        '<button class="stk-import-btn" id="stkImportBtn" title="导入本地音频文件"><i class="fas fa-file-import"></i>导入歌曲</button>' +
-                        '<input type="file" class="stk-import-input" id="stkImportInput" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac" multiple hidden>' +
                     '</div>' +
                     '<div class="stk-album-track-bar" id="stkAlbumTrackBar">' +
                         '<button class="stk-import-btn" id="stkAlbumImportBtn" title="从本地导入音频到该专辑"><i class="fas fa-file-import"></i>导入歌曲</button>' +
@@ -2119,9 +2197,10 @@
                             '<i class="fas fa-angle-right stk-settings-entry-chevron"></i>' +
                         '</div>' +
                     '</div>' +
-                    '<div class="stk-sidebar-footer">' +
-                        '<i class="fas fa-circle-info"></i>' +
-                        '<span>音频文件统一存储在 <strong>sounds/</strong> 目录，如需使用完整的代码功能请从 Github 中下载完整项目。</span>' +
+                    '<div class="stk-sidebar-footer" id="stkSidebarFooter">' +
+                        '<button type="button" class="stk-footer-circle-btn stk-footer-import-btn" id="stkImportBtn" title="导入歌曲"><i class="fas fa-file-import"></i></button>' +
+                        '<button type="button" class="stk-footer-circle-btn stk-footer-delete-btn" id="stkDeleteTrackBtn" title="删除歌曲"><i class="fas fa-trash-can"></i></button>' +
+                        '<input type="file" class="stk-import-input" id="stkImportInput" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac" multiple hidden>' +
                     '</div>' +
                 '</aside>' +
                 '<main class="stk-main">' +
@@ -2232,13 +2311,36 @@
                         '</div>' +
                         '<div class="stk-settings-card" id="stkPanelMiniBar">' +
                             '<h4 class="stk-settings-card-title"><i class="fas fa-sliders"></i>播放器控制条设置</h4>' +
-                            '<p class="stk-settings-card-sub">控制底部悬浮控制条在离开播放器后的显示行为，更改即时生效</p>' +
+                            '<p class="stk-settings-card-sub">控制底部悬浮控制条在离开播放器后的显示行为、位置与外观，更改即时生效</p>' +
                             '<div class="stk-comp-toggle-row">' +
                                 '<label class="stk-comp-toggle"><input type="checkbox" id="stkMiniBarShowAfterLeave" checked><span class="stk-comp-switch"></span><span class="stk-comp-label"><i class="fas fa-down-left-and-up-right-to-center"></i>离开音乐播放器后始终显示底部控制条</span></label>' +
-                                '<label class="stk-comp-toggle"><input type="checkbox" id="stkMiniBarShowToggleBtn" checked><span class="stk-comp-switch"></span><span class="stk-comp-label"><i class="fas fa-chevron-down"></i>在控制条内显示收起/展开按钮</span></label>' +
                                 '<label class="stk-comp-toggle"><input type="checkbox" id="stkMiniBarQuickJump" checked><span class="stk-comp-switch"></span><span class="stk-comp-label"><i class="fas fa-location-arrow"></i>离开音乐播放器后点击控制条当前播放曲目快速跳转</span></label>' +
                             '</div>' +
-                            '<div class="stk-comp-hint"><i class="fas fa-circle-info"></i>开启后，正在播放音乐时切换到其他页面仍会显示底部控制条；关闭后，离开播放器将不再显示。点击控制条左侧曲目标题可快速跳回音乐播放器，可通过上方开关关闭。</div>' +
+                            '<div class="stk-mini-extra" id="stkMiniBarExtra">' +
+                                '<div class="stk-mini-sub">' +
+                                    '<div class="stk-mini-sub-title"><i class="fas fa-arrows-up-down-left-right"></i>控制条位置</div>' +
+                                    '<div class="stk-layout-grid" id="stkMiniBarPosGrid">' +
+                                        '<button type="button" data-pos="top-left"><i class="fas fa-arrow-up-left"></i>左上</button>' +
+                                        '<button type="button" data-pos="top-center"><i class="fas fa-arrow-up"></i>中上</button>' +
+                                        '<button type="button" data-pos="top-right"><i class="fas fa-arrow-up-right"></i>右上</button>' +
+                                        '<button type="button" data-pos="bottom-left"><i class="fas fa-arrow-down-left"></i>左下</button>' +
+                                        '<button type="button" data-pos="bottom-center"><i class="fas fa-arrow-down"></i>中下</button>' +
+                                        '<button type="button" data-pos="bottom-right"><i class="fas fa-arrow-down-right"></i>右下</button>' +
+                                    '</div>' +
+                                    '<div class="stk-mini-sub-title"><i class="fas fa-shapes"></i>控制条样式</div>' +
+                                    '<div class="stk-layout-grid" id="stkMiniBarShapeGrid">' +
+                                        '<button type="button" data-shape="pill"><i class="fas fa-capsules"></i>胶囊</button>' +
+                                        '<button type="button" data-shape="rect"><i class="fas fa-square"></i>长方形</button>' +
+                                        '<button type="button" data-shape="compact"><i class="fas fa-compress"></i>紧凑</button>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="stk-comp-toggle-row">' +
+                                    '<label class="stk-comp-toggle"><input type="checkbox" id="stkMiniBarShowSongInfo" checked><span class="stk-comp-switch"></span><span class="stk-comp-label"><i class="fas fa-music"></i>显示歌曲名称与歌手</span></label>' +
+                                    '<label class="stk-comp-toggle"><input type="checkbox" id="stkMiniBarShowPrevNext" checked><span class="stk-comp-switch"></span><span class="stk-comp-label"><i class="fas fa-backward-step"></i>显示上一首 / 下一首按钮</span></label>' +
+                                    '<label class="stk-comp-toggle"><input type="checkbox" id="stkMiniBarShowProgress" checked><span class="stk-comp-switch"></span><span class="stk-comp-label"><i class="fas fa-sliders"></i>显示播放进度条</span></label>' +
+                                '</div>' +
+                                '<div class="stk-comp-hint"><i class="fas fa-circle-info"></i>位置与样式在所有位置下均保持原有圆角；隐藏/展开按钮为控制条固定功能，不可隐藏。离开播放器后将按所选位置、样式与显示项展示控制条，所有设置会自动保存。</div>' +
+                            '</div>' +
                         '</div>' +
                         '<div class="stk-settings-card" id="stkPanelPlayStyle">' +
                             '<h4 class="stk-settings-card-title"><i class="fas fa-wave-square"></i>调整播放器音乐播放样式</h4>' +
@@ -2481,6 +2583,8 @@
 
         state.albumMode = true;
         state.selectedAlbumId = null;
+        state.deleteTrackMode = false;
+        syncDeleteTrackButton();
         if (ui.player) ui.player.classList.add('album-mode');
         if (ui.player) ui.player.classList.remove('selected-album');
         // 专辑浏览时暂不启用“侧边栏完整展开”的网格布局（保留 state.sidebarExpanded，退出后恢复）
@@ -2513,6 +2617,8 @@
         if (!state.albumMode) return;
         state.albumMode = false;
         state.selectedAlbumId = null;
+        state.deleteTrackMode = false;
+        syncDeleteTrackButton();
         // 恢复原播放列表
         var savedId = state._albumSavedPlaylistId;
         if (savedId && getPlaylistById(savedId)) {
@@ -2619,6 +2725,71 @@
         return false;
     }
 
+    // 当前是否处于“可删除歌曲”的自定义播放列表（非内置、非专辑浏览模式）
+    function canDeleteTracksInActivePlaylist() {
+        var pl = getActivePlaylist();
+        return !!(pl && !pl.builtin && !state.albumMode);
+    }
+
+    function syncDeleteTrackButton() {
+        if (!ui.deleteTrackBtn) return;
+        var active = !!state.deleteTrackMode && canDeleteTracksInActivePlaylist();
+        ui.deleteTrackBtn.classList.toggle('active', active);
+        ui.deleteTrackBtn.title = active ? '退出删除模式' : '删除歌曲';
+        ui.deleteTrackBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+
+    function setDeleteTrackMode(on, silent) {
+        state.deleteTrackMode = !!on && canDeleteTracksInActivePlaylist();
+        syncDeleteTrackButton();
+        if (!silent) renderTrackList();
+    }
+
+    function deleteTrackFromPlaylist(index) {
+        var pl = getActivePlaylist();
+        if (!pl || pl.builtin || state.albumMode) return;
+        if (isNaN(index) || index < 0 || index >= pl.tracks.length) return;
+        var track = pl.tracks[index];
+        var wasCurrent = index === state.currentIndex;
+
+        if (wasCurrent) {
+            if (audio) {
+                try {
+                    audio.pause();
+                    audio.removeAttribute('src');
+                    audio.load();
+                } catch (e) { }
+            }
+            state.isPlaying = false;
+            state.playRequested = false;
+            state.currentIndex = -1;
+            if (ui.songTitle) ui.songTitle.textContent = '未在播放';
+            if (ui.songArtist) ui.songArtist.textContent = '从左侧列表选择一首音乐开始聆听';
+            if (ui.miniTitle) ui.miniTitle.textContent = '未在播放';
+            if (ui.miniArtist) ui.miniArtist.textContent = '—';
+            if (ui.discLabel) ui.discLabel.style.background = 'linear-gradient(135deg, #667eea, #764ba2)';
+            applyCurrentTrackBackground();
+            loadLyricsForCurrentTrack();
+        }
+
+        if (track.custom) {
+            idbDeleteAudio(track.id);
+            if (track.src) { try { URL.revokeObjectURL(track.src); } catch (e) { } }
+        }
+        pl.tracks.splice(index, 1);
+        if (!wasCurrent && state.currentIndex > index) {
+            state.currentIndex--;
+        }
+        savePlaylists();
+        renderTrackList();
+        updatePlaylistHeader();
+        updatePlayUI();
+        updateMiniBarVisibility();
+        if (typeof window.showToastSuccess === 'function') {
+            window.showToastSuccess('已删除歌曲「' + track.title + '」', '音乐播放器');
+        }
+    }
+
     function renderTrackList() {
         if (!ui.trackList) return;
         // 专辑模式总览：侧边栏只显示提示文本
@@ -2644,7 +2815,7 @@
                     '<div class="stk-empty-hint">' +
                         '<i class="fas fa-compact-disc"></i>' +
                         '<p>播放列表为空</p>' +
-                        '<span>点击上方"导入歌曲"按钮添加本地音乐</span>' +
+                        '<span>点击下方圆形按钮导入本地音乐</span>' +
                     '</div>';
             }
             ui.trackList.innerHTML = emptyHtml;
@@ -2654,9 +2825,10 @@
         if (!(state.albumMode && state.selectedAlbumId)) {
             applyTrackSorting();
         }
+        var deleting = !!state.deleteTrackMode && canDeleteTracksInActivePlaylist();
         ui.trackList.innerHTML = state.tracks.map(function (t, i) {
             return '' +
-                '<div class="stk-track-item" data-index="' + i + '">' +
+                '<div class="stk-track-item' + (deleting ? ' stk-deleting' : '') + '" data-index="' + i + '">' +
                     '<div class="stk-track-index">' +
                         '<span class="stk-num">' + (i + 1) + '</span>' +
                         '<span class="stk-eq"><i></i><i></i><i></i></span>' +
@@ -2669,6 +2841,9 @@
                         '<div class="stk-track-singer">' + esc(t.artist) + '</div>' +
                     '</div>' +
                     '<div class="stk-track-time" id="stkItemDur-' + i + '">' + (t._preloadedDuration ? formatTime(t._preloadedDuration) : '--:--') + '</div>' +
+                    (deleting
+                        ? '<button type="button" class="stk-track-del-btn" data-del-index="' + i + '" title="删除歌曲"><i class="fas fa-trash-can"></i></button>'
+                        : '') +
                 '</div>';
         }).join('');
         scheduleTitleMarquee();
@@ -3209,9 +3384,11 @@
         ui.albumBackBtn = document.getElementById('stkAlbumBackBtn');
         ui.albumEditBtn = document.getElementById('stkAlbumEditBtn');
 
-        // 导入歌曲栏
+        // 导入歌曲栏（已移至侧边栏底部圆形按钮）
         ui.importBar = document.getElementById('stkImportBar');
         ui.importBtn = document.getElementById('stkImportBtn');
+        ui.sidebarFooter = document.getElementById('stkSidebarFooter');
+        ui.deleteTrackBtn = document.getElementById('stkDeleteTrackBtn');
         ui.albumTrackBar = document.getElementById('stkAlbumTrackBar');
         ui.albumImportBtn = document.getElementById('stkAlbumImportBtn');
         ui.albumImportInput = document.getElementById('stkAlbumImportInput');
@@ -3239,6 +3416,12 @@
         ui.compDisc = document.getElementById('stkCompDisc');
         ui.compSongInfo = document.getElementById('stkCompSongInfo');
         ui.miniBarShowAfterLeave = document.getElementById('stkMiniBarShowAfterLeave');
+        ui.miniBarExtra = document.getElementById('stkMiniBarExtra');
+        ui.miniBarPosGrid = document.getElementById('stkMiniBarPosGrid');
+        ui.miniBarShapeGrid = document.getElementById('stkMiniBarShapeGrid');
+        ui.miniBarShowSongInfo = document.getElementById('stkMiniBarShowSongInfo');
+        ui.miniBarShowPrevNext = document.getElementById('stkMiniBarShowPrevNext');
+        ui.miniBarShowProgress = document.getElementById('stkMiniBarShowProgress');
 
         // 音乐律动可视化（播放样式）
         ui.vizCanvas = document.getElementById('stkVisualizer');
@@ -3285,7 +3468,6 @@
         ui.miniCurrentTime = document.getElementById('stkMiniCurrentTime');
         ui.miniDuration = document.getElementById('stkMiniDuration');
         ui.miniBtnHide = document.getElementById('stkMiniBtnHide');
-        ui.miniBarShowToggleBtn = document.getElementById('stkMiniBarShowToggleBtn');
         ui.miniBarQuickJump = document.getElementById('stkMiniBarQuickJump');
         ui.miniInfo = document.getElementById('stkMiniInfo');
     }
@@ -3641,9 +3823,14 @@
     }
 
     function updateImportBarVisibility() {
-        if (!ui.importBar) return;
         var pl = getActivePlaylist();
-        ui.importBar.classList.toggle('show', !!(pl && !pl.builtin));
+        var isCustom = !!(pl && !pl.builtin);
+        if (ui.importBar) ui.importBar.classList.toggle('show', isCustom);
+        if (ui.sidebarFooter) ui.sidebarFooter.classList.toggle('show', isCustom);
+        if (!isCustom && state.deleteTrackMode) {
+            state.deleteTrackMode = false;
+        }
+        syncDeleteTrackButton();
     }
 
     // ==================== 歌词（LRC 解析与滚动展示） ====================
@@ -4791,7 +4978,15 @@
         if (has('components')) {
             state.layout = { position: 'center', scale: 1 };
             state.components = { disc: true, songInfo: true };
-            state.miniBar = { showAfterLeave: true, showToggleBtn: true, quickJump: true };
+            state.miniBar = {
+                showAfterLeave: true,
+                quickJump: true,
+                position: 'bottom-center',
+                shape: 'pill',
+                showSongInfo: true,
+                showPrevNext: true,
+                showProgress: true
+            };
             state.playStyle = 'none';
             state.sortMode = 'default';
             state.sidebarExpanded = false;
@@ -4810,6 +5005,7 @@
             syncComponentsPanel();
             syncMiniBarPanel();
             miniBarUserHidden = false;
+            applyMiniBarAppearance();
             updateMiniBarVisibility();
             done.push('对播放器组件的功能调整');
         }
@@ -5874,6 +6070,13 @@
     function bindEvents() {
         // 播放列表点击（事件委托）
         ui.trackList.addEventListener('click', function (e) {
+            var delBtn = e.target.closest('.stk-track-del-btn');
+            if (delBtn) {
+                e.stopPropagation();
+                var delIndex = parseInt(delBtn.getAttribute('data-del-index'), 10);
+                if (!isNaN(delIndex)) deleteTrackFromPlaylist(delIndex);
+                return;
+            }
             var item = e.target.closest('.stk-track-item');
             if (!item) return;
             var index = parseInt(item.getAttribute('data-index'), 10);
@@ -6208,7 +6411,7 @@
             }
         });
 
-        // ===== 导入歌曲（仅自定义播放列表显示） =====
+        // ===== 导入歌曲（仅自定义播放列表显示，侧边栏底部圆形按钮） =====
         ui.importBtn.addEventListener('click', function () {
             ui.importInput.click();
         });
@@ -6216,6 +6419,14 @@
             importAudioFiles(ui.importInput.files);
             ui.importInput.value = '';
         });
+
+        // ===== 删除歌曲模式（仅自定义播放列表显示） =====
+        if (ui.deleteTrackBtn) {
+            ui.deleteTrackBtn.addEventListener('click', function () {
+                if (!canDeleteTracksInActivePlaylist()) return;
+                setDeleteTrackMode(!state.deleteTrackMode);
+            });
+        }
 
         // ===== 删除确认弹窗 =====
         ui.confirmOkBtn.addEventListener('click', function () {
@@ -6455,7 +6666,55 @@
         if (ui.miniBarShowAfterLeave) {
             ui.miniBarShowAfterLeave.addEventListener('change', function () {
                 state.miniBar.showAfterLeave = !!ui.miniBarShowAfterLeave.checked;
+                syncMiniBarExtraState();
                 updateMiniBarVisibility();
+                saveSettings();
+            });
+        }
+
+        // ===== 控制条位置 =====
+        if (ui.miniBarPosGrid) {
+            ui.miniBarPosGrid.addEventListener('click', function (e) {
+                var btn = e.target.closest('button[data-pos]');
+                if (!btn) return;
+                state.miniBar.position = btn.getAttribute('data-pos');
+                applyMiniBarAppearance();
+                syncMiniBarPanel();
+                saveSettings();
+            });
+        }
+
+        // ===== 控制条样式 =====
+        if (ui.miniBarShapeGrid) {
+            ui.miniBarShapeGrid.addEventListener('click', function (e) {
+                var btn = e.target.closest('button[data-shape]');
+                if (!btn) return;
+                state.miniBar.shape = btn.getAttribute('data-shape');
+                applyMiniBarAppearance();
+                syncMiniBarPanel();
+                saveSettings();
+            });
+        }
+
+        // ===== 控制条内功能显隐（隐藏/展开按钮固定显示） =====
+        if (ui.miniBarShowSongInfo) {
+            ui.miniBarShowSongInfo.addEventListener('change', function () {
+                state.miniBar.showSongInfo = !!ui.miniBarShowSongInfo.checked;
+                applyMiniBarAppearance();
+                saveSettings();
+            });
+        }
+        if (ui.miniBarShowPrevNext) {
+            ui.miniBarShowPrevNext.addEventListener('change', function () {
+                state.miniBar.showPrevNext = !!ui.miniBarShowPrevNext.checked;
+                applyMiniBarAppearance();
+                saveSettings();
+            });
+        }
+        if (ui.miniBarShowProgress) {
+            ui.miniBarShowProgress.addEventListener('change', function () {
+                state.miniBar.showProgress = !!ui.miniBarShowProgress.checked;
+                applyMiniBarAppearance();
                 saveSettings();
             });
         }
@@ -6495,16 +6754,6 @@
                 updateMiniBarVisibility();
             });
         }
-        if (ui.miniBarShowToggleBtn) {
-            ui.miniBarShowToggleBtn.addEventListener('change', function () {
-                state.miniBar.showToggleBtn = !!ui.miniBarShowToggleBtn.checked;
-                // 关闭开关时同时清除手动隐藏状态，避免控制条既没有按钮也没有凸起导致无法找回
-                if (!state.miniBar.showToggleBtn) miniBarUserHidden = false;
-                updateMiniBarVisibility();
-                saveSettings();
-            });
-        }
-
         if (ui.miniBarQuickJump) {
             ui.miniBarQuickJump.addEventListener('change', function () {
                 state.miniBar.quickJump = !!ui.miniBarQuickJump.checked;
@@ -6552,6 +6801,8 @@
         closeMixerPanel();                      // 与调音器面板互斥
         state.settingsMode = true;
         state.settingsSection = null;
+        state.deleteTrackMode = false;
+        syncDeleteTrackButton();
         closeAllDropdowns();
 
         // 临时收起展开的背景折页（仅移除 CSS class，保留用户持久化的 foldExpanded 状态，退出设置后会自动恢复）
@@ -6676,8 +6927,48 @@
     // 同步控制条设置面板控件状态
     function syncMiniBarPanel() {
         if (ui.miniBarShowAfterLeave) ui.miniBarShowAfterLeave.checked = state.miniBar.showAfterLeave;
-        if (ui.miniBarShowToggleBtn) ui.miniBarShowToggleBtn.checked = state.miniBar.showToggleBtn;
         if (ui.miniBarQuickJump) ui.miniBarQuickJump.checked = state.miniBar.quickJump;
+        if (ui.miniBarShowSongInfo) ui.miniBarShowSongInfo.checked = state.miniBar.showSongInfo;
+        if (ui.miniBarShowPrevNext) ui.miniBarShowPrevNext.checked = state.miniBar.showPrevNext;
+        if (ui.miniBarShowProgress) ui.miniBarShowProgress.checked = state.miniBar.showProgress;
+        if (ui.miniBarPosGrid) {
+            var posButtons = ui.miniBarPosGrid.querySelectorAll('button');
+            for (var i = 0; i < posButtons.length; i++) {
+                posButtons[i].classList.toggle('active', posButtons[i].getAttribute('data-pos') === state.miniBar.position);
+            }
+        }
+        if (ui.miniBarShapeGrid) {
+            var shapeButtons = ui.miniBarShapeGrid.querySelectorAll('button');
+            for (var j = 0; j < shapeButtons.length; j++) {
+                shapeButtons[j].classList.toggle('active', shapeButtons[j].getAttribute('data-shape') === state.miniBar.shape);
+            }
+        }
+        syncMiniBarExtraState();
+    }
+
+    // 「离开播放器后始终显示底部控制条」关闭时，位置 / 样式 / 显示项子设置置灰不可操作
+    function syncMiniBarExtraState() {
+        if (ui.miniBarExtra) {
+            ui.miniBarExtra.classList.toggle('is-disabled', !state.miniBar.showAfterLeave);
+        }
+    }
+
+    var MINI_BAR_POSITIONS = ['top-left', 'top-center', 'top-right',
+        'bottom-left', 'bottom-center', 'bottom-right'];
+    var MINI_BAR_SHAPES = ['pill', 'rect', 'compact'];
+
+    // 应用控制条的位置、样式与功能显隐（设置变更时即时生效）
+    function applyMiniBarAppearance() {
+        if (!ui.miniBar) return;
+        MINI_BAR_POSITIONS.forEach(function (p) {
+            ui.miniBar.classList.toggle('stk-mini-pos-' + p, state.miniBar.position === p);
+        });
+        MINI_BAR_SHAPES.forEach(function (s) {
+            ui.miniBar.classList.toggle('stk-mini-shape-' + s, state.miniBar.shape === s);
+        });
+        ui.miniBar.classList.toggle('stk-mini-no-info', !state.miniBar.showSongInfo);
+        ui.miniBar.classList.toggle('stk-mini-no-prevnext', !state.miniBar.showPrevNext);
+        ui.miniBar.classList.toggle('stk-mini-no-progress', !state.miniBar.showProgress);
     }
 
     // 控制条的手动隐藏状态（"暂时"隐藏，不持久化；刷新后恢复显示）
@@ -6691,8 +6982,6 @@
             (state.settingsMode || (!isPlayerAreaVisible() && state.miniBar.showAfterLeave));
         var show = base && !miniBarUserHidden;
         ui.miniBar.classList.toggle('show', show);
-        // 控制条内收起/展开按钮的显隐（由设置开关控制，默认开启）
-        if (ui.miniBtnHide) ui.miniBtnHide.style.display = state.miniBar.showToggleBtn ? '' : 'none';
         // 快速跳转：开关开启且已加载曲目时，左侧曲目区域可点击跳回播放器
         if (ui.miniInfo) {
             var canJump = state.miniBar.quickJump && state.currentIndex >= 0;
@@ -7032,6 +7321,7 @@
         updateVolumeUI();
         applyLayout();
         applyComponentsVisibility();
+        applyMiniBarAppearance();   // 恢复控制条位置、样式与显示项
         applySidebarCollapse();
         // 侧边栏被收起时不应同时处于“完整展开”状态
         if (state.sidebarCollapsed) state.sidebarExpanded = false;

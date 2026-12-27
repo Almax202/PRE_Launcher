@@ -72,8 +72,32 @@ var eventAnnouncementData = {
         { id: 'ended', name: '已结束', icon: 'fa-flag-checkered' }
     ],
     // 公告侧边栏排序配置：按数组顺序显示
-    sortOrder: ['event_season_s2', 'event_winter_sale_1', 'event_lottery', 'event_season_s1', 'event_level_boost', 'event_autumn_sale', 'event_002', 'event_001', 'event_daily_checkin'],
+    sortOrder: ['event_season_s2', 'event_newyear_2027', 'event_year_review_2026', 'event_winter_sale_1', 'event_lottery', 'event_season_s1', 'event_level_boost', 'event_autumn_sale', 'event_002', 'event_001', 'event_daily_checkin'],
     announcements: [
+        {
+            id: 'event_year_review_2026',
+            category: 'upcoming',
+            title: '2026 年度回顾开启',
+            date: '2026-12-28',
+            endDate: '2027-01-11',
+            startTime: '2026-12-28 04:00:00',
+            endTime: '2027-01-11 04:00:00',
+            description: '一年的签到、游戏、赛季与成长被装订成一封长信。活动时间 2026-12-28 04:00 至 2027-01-11 04:00（UTC+8），统计截至 2026-12-28 04:00。',
+            content: '<h2>2026 年度回顾</h2><p>有些日子在发生的当下并不起眼，可当它们被排成一列，才发现原来已经走了这么远。本次活动中心「特殊活动」新增 <span style="color:#8e7cff;font-weight:600;">2026 年度回顾</span>，把你的这一年做成一段可以翻阅的旅程。</p><h3>活动时间</h3><p>开启时间：2026年12月28日 04:00（UTC+8）<br>结束时间：2027年1月11日 04:00（UTC+8）<br>活动共计 14 天</p><h3>统计范围</h3><ul><li>统计区间：从你的注册日到 2026年12月28日 04:00（UTC+8）为止</li><li>该时间点之后产生的数据不再计入本次年度回顾</li><li>若你在 2026年12月28日 04:00（UTC+8）之后才注册，将不会产生 2026 年度回顾数据，仅展示新用户提示</li></ul><h3>回顾内容</h3><ul><li>你何时加入 PRE Launcher，以及陪伴了多久</li><li>你的第一次签到与这一年的签到记录</li><li>这一年玩过的小游戏、游玩时长最长的游戏与游戏收藏</li><li>第一赛季与第二赛季的通行证完成情况</li><li>账户等级的成长轨迹</li></ul><h3>来自 PRE 的一封信</h3><ul><li>回顾流程的最后一步是来自 PRE 的一封信，信中会根据你的账户情况写下属于你的故事</li><li>信件下方可点击「领取附件」，获得纪念徽章「2026 年度回顾」与「2026 特别感谢」</li><li>「2026 特别感谢」可在仓库中使用，使用后立即获得 2000 PRE Coin</li><li>附件领取后自动归入仓库，每个账户仅可领取一次</li></ul><h3>温馨提示</h3><p>年度回顾为一次性内容，活动结束后入口关闭，请及时查看并领取信件附件。</p><h3>公告发布时间</h3><p>2026年12月24日（UTC+8）</p>',
+            banner: ''
+        },
+        {
+            id: 'event_newyear_2027',
+            category: 'upcoming',
+            title: '2027 新年签到活动开启',
+            date: '2026-12-28',
+            endDate: '2027-01-11',
+            startTime: '2026-12-28 04:00:00',
+            endTime: '2027-01-11 04:00:00',
+            description: '跨岁迎新，七日连签！活动周期两周（2026-12-28 04:00 至 2027-01-11 04:00，UTC+8），七日奖励含限定 3D 动态壁纸、动态名片与纪念徽章。',
+            content: '<h2>2027 新年签到</h2><p>岁末将尽，新年已至。活动中心「精选活动」新增 <span style="color:#d45d79;font-weight:600;">2027 新年签到</span>，连续七日签到即可领取新年限定好礼。</p><h3>活动时间</h3><p>开启时间：2026年12月28日 04:00（UTC+8）<br>结束时间：2027年1月11日 04:00（UTC+8）<br>活动共计 14 天，其中签到奖励共 7 天，活动后半程的 7 天可用于补签</p><h3>签到奖励</h3><ul><li><strong>第 1 天（12月28日）：</strong>自选物品兑换卡 ×1</li><li><strong>第 2 天（12月29日）：</strong>经验值加成卡 Ⅳ ×2</li><li><strong>第 3 天（12月30日）：</strong>经验值补给卡 Ⅳ ×2</li><li><strong>第 4 天（12月31日）：</strong>PRE Coin 补给包 Ⅳ ×1</li><li><strong>第 5 天（1月1日）：</strong>限定 3D 动态壁纸「2027·新元流光」×1、限定动态名片「2027·启岁星河」×1、纪念徽章「2027新年快乐」×1</li><li><strong>第 6 天（1月2日）：</strong>一盒幸运币 · 传说 ×2</li><li><strong>第 7 天（1月3日）：</strong>随机物品箱 · 高级 ×3</li></ul><h3>领取说明</h3><ul><li>每日登录并打开活动中心即可解锁当天奖励，点击奖励卡或「一键领取」领取</li><li>错过的天数可在活动结束前使用补签卡补签，活动结束后无法补领</li><li>3D 动态壁纸与动态名片领取后自动解锁：壁纸可在「系统设置 → 个性化 → 更换默认背景」的特殊获取分类中应用，名片可在用户名片「更改名片样式」的特殊获取分类中应用</li><li>纪念徽章发放至仓库徽章分类，可在用户名片「个人荣勋」中展示</li></ul><h3>温馨提示</h3><p>限定外观仅在本次活动期间可获取，请留意活动结束时间，及时签到并领取全部奖励。</p><h3>公告发布时间</h3><p>2026年12月24日（UTC+8）</p>',
+            banner: ''
+        },
         {
             id: 'event_season_s2',
             category: 'upcoming',
@@ -157,7 +181,7 @@ var eventAnnouncementData = {
         {
             id: 'event_002',
             category: 'upcoming',
-            title: '冬季签到特别活动',
+            title: '冬季签到特别活动 #1',
             date: '2026-10-01',
             endDate: '2026-12-31<p>（第四季度）</p>',
             startTime: '2026-10-01 00:00:00',
@@ -401,7 +425,7 @@ var eventCenterData = {
         { id: 'ended', name: '已结束', icon: 'fa-flag-checkered' }
     ],
     // 活动侧边栏排序配置：按数组顺序显示
-    sortOrder: ['center_season_s2', 'center_season_s1', 'center_winter_sale_1', 'center_005', 'center_004', 'center_003', 'center_002', 'center_001', 'center_lottery'],
+    sortOrder: ['center_season_s2', 'center_season_s1', 'center_newyear_2027', 'center_year_review_2026', 'center_winter_sale_1', 'center_005', 'center_004', 'center_003', 'center_002', 'center_001', 'center_lottery'],
     events: [
         {
             id: 'center_season_s2',
@@ -431,6 +455,37 @@ var eventCenterData = {
             participateAction: 'pass',
             startTime: SEASON_PASS_EVENT.startTime,
             endTime: SEASON_PASS_EVENT.endTime
+        },
+
+        {
+            id: 'center_newyear_2027',
+            category: 'featured',
+            title: '2027 新年签到',
+            subtitle: '元旦限定 · 七日签到',
+            status: 'upcoming',
+            description: '跨岁迎新，七日连签！<p>活动持续两周：2026年12月28日 04:00 - 2027年1月11日 04:00（UTC+8），签到奖励共 7 天，活动后半程留出 7 天补签时间。</p><p>第 5 天（2027年1月1日）可领取限定 3D 动态壁纸「2027·新元流光」、限定动态名片「2027·启岁星河」与纪念徽章「2027新年快乐」。</p><p>其余签到日可领取自选物品兑换卡、经验值加成卡 Ⅳ、经验值补给卡 Ⅳ、PRE Coin 补给包 Ⅳ、一盒幸运币 · 传说与随机物品箱 · 高级。</p><p>所有奖励领取后自动发放至仓库 / 外观库，可在对应系统中直接使用。</p>',
+            icon: 'fa-champagne-glasses',
+            hasCheckin: true,
+            checkinDays: 7,
+            announcementId: 'event_newyear_2027',
+            showParticipate: false,
+            startTime: '2026-12-28 04:00:00',
+            endTime: '2027-01-11 04:00:00'
+        },
+
+        {
+            id: 'center_year_review_2026',
+            category: 'special',
+            title: '2026 年度回顾',
+            subtitle: '这一年的每一步，都值得被记住',
+            status: 'upcoming',
+            description: '你的 2026，被悄悄收进了一封长信里。<p>活动时间：2026年12月28日 04:00 - 2027年1月11日 04:00（UTC+8），共计 14 天。</p><p>统计区间：从你的注册日到 2026年12月28日 04:00（UTC+8）为止，此后产生的数据不再计入本次回顾。</p><p>点击「立即参与」进入全屏年度回顾：加入启动器的日子、第一次签到、这一年的签到记录、玩过的小游戏与最长游玩时长、游戏收藏、第一/第二赛季的完成情况、账户等级成长……最后还有一封来自 PRE 的信。</p><p>信件附件：纪念徽章「2026 年度回顾」与可使用的「2026 特别感谢」（使用后立即获得 2000 PRE Coin），领取后自动归入仓库。</p>',
+            icon: 'fa-clock-rotate-left',
+            announcementId: 'event_year_review_2026',
+            showParticipate: true,
+            participateAction: 'yearReview',
+            startTime: '2026-12-28 04:00:00',
+            endTime: '2027-01-11 04:00:00'
         },
 
         {
@@ -518,7 +573,7 @@ var eventCenterData = {
         {
             id: 'center_005',
             category: 'featured',
-            title: '冬季签到特别活动',
+            title: '冬季签到特别活动 #1',
             subtitle: '第四季度限时活动',
             status: 'upcoming',
             description: '第四季度限时签到活动，共30天，每天签到领取经验值加成卡/补给卡与 PRE Coin 补给包，奖励自动发放至仓库<p>活动时间：2026年10月1日 00:00 - 2026年12月31日 23:59（UTC+8）</p>',
@@ -566,6 +621,197 @@ function getEventStatusText(status) {
     return status === 'active' ? '进行中' : (status === 'upcoming' ? '未开始' : '已结束');
 }
 
+// ==================== 活动中心「开发者调试」 ====================
+// 仅开发者模式显示（与通行证开发者调试一致，读取 devModeData）
+function _isEventDevMode() {
+    try {
+        var currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        var devModeData = JSON.parse(localStorage.getItem('devModeData') || '{}');
+        var key = currentUser.username || '__global__';
+        if (devModeData[key] && devModeData[key].enabled) return true;
+        if (devModeData['__global__'] && devModeData['__global__'].enabled) return true;
+        return false;
+    } catch (e) { return false; }
+}
+
+// 活动原始分类（用于「无视时间限制」结束后归位）
+var _evtBaseCategoryMap = {};
+eventCenterData.events.forEach(function(e) { _evtBaseCategoryMap[e.id] = e.category; });
+
+// 活动时间无视开关：{ eventId: true }
+function _getEventDevIgnoreMap() {
+    try {
+        var raw = localStorage.getItem('event_dev_ignore_time');
+        var m = raw ? JSON.parse(raw) : {};
+        return (m && typeof m === 'object') ? m : {};
+    } catch (e) { return {}; }
+}
+
+function _saveEventDevIgnoreMap(map) {
+    try { localStorage.setItem('event_dev_ignore_time', JSON.stringify(map || {})); } catch (e) {}
+}
+
+function _isEventDevIgnored(eventId) {
+    return !!_getEventDevIgnoreMap()[eventId];
+}
+
+function _isEventDevAnnouncementIgnored(annId) {
+    if (!annId) return false;
+    var map = _getEventDevIgnoreMap();
+    return eventCenterData.events.some(function(e) {
+        return e.announcementId === annId && map[e.id];
+    });
+}
+
+// 切换「无视时间限制开启 / 关闭活动」
+function devToggleEventIgnoreTime(eventId) {
+    var map = _getEventDevIgnoreMap();
+    var on = !map[eventId];
+    if (on) map[eventId] = true; else delete map[eventId];
+    _saveEventDevIgnoreMap(map);
+    // 重新开启时同时取消「已领完自动归档」标记
+    if (on) {
+        var migrated = getMigratedEventIds().filter(function(id) { return id !== eventId; });
+        saveMigratedEventIds(migrated);
+    }
+    applyTimedEventStates();
+    applyMigratedEvents();
+    var activeItem = document.querySelector('#eventCenterList .event-announcement-item.active');
+    var activeId = activeItem ? activeItem.getAttribute('data-id') : eventId;
+    _refreshEventCenterAfterDev(activeId);
+    var evt = eventCenterData.events.find(function(e) { return e.id === eventId; });
+    if (evt) {
+        if (typeof showToast === 'function') {
+            showToast({
+                type: on ? 'success' : 'info',
+                title: '开发者调试',
+                message: '已' + (on ? '开启' : '关闭') + '「' + evt.title + '」的时间限制无视'
+            });
+        }
+    }
+}
+
+// 该活动是否具备可完成 / 可重置的内容（签到类）
+function _eventDevHasCheckinContent(evt) {
+    return !!(evt && evt.hasCheckin && getCheckinRewards(evt.id));
+}
+
+// 开发者操作后刷新活动中心列表与当前详情
+function _refreshEventCenterAfterDev(eventId) {
+    renderEventCenterList();
+    var item = document.querySelector('#eventCenterList .event-announcement-item[data-id="' + eventId + '"]');
+    if (item) item.classList.add('active');
+    var detailEl = document.getElementById('eventCenterDetail');
+    if (detailEl && detailEl.style.display !== 'none') showEventCenterDetail(eventId);
+}
+
+// 一键完成该活动所有内容（签到类：领取全部天数的奖励）
+function devCompleteEventAll(eventId) {
+    var evt = eventCenterData.events.find(function(e) { return e.id === eventId; });
+    var rewards = getCheckinRewards(eventId);
+    if (!_eventDevHasCheckinContent(evt) || !rewards) {
+        if (typeof showToast === 'function') showToast({ type: 'info', title: '开发者调试', message: '该活动没有可完成的签到内容' });
+        return;
+    }
+    var data = getCheckinData(eventId);
+    if (!data.claimedDays) data.claimedDays = [];
+    var granted = 0;
+    rewards.forEach(function(r) {
+        if (data.claimedDays.indexOf(r.day) === -1) {
+            claimCheckinReward(eventId, r.day, r);
+            granted++;
+        }
+    });
+    // 同步解锁全部天数，便于界面展示
+    var finalData = getCheckinData(eventId);
+    finalData.unlockedDays = rewards.length;
+    finalData.lastCheckinDate = getTodayDateStr();
+    saveCheckinData(eventId, finalData);
+    _refreshEventCenterAfterDev(eventId);
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '开发者调试', message: granted > 0 ? ('已一键完成并领取 ' + granted + ' 天奖励') : '该活动内容已全部完成' });
+    }
+}
+
+// 一键重置该活动所有内容至未领取状态
+function devResetEventAll(eventId) {
+    var evt = eventCenterData.events.find(function(e) { return e.id === eventId; });
+    if (!evt) return;
+    if (_eventDevHasCheckinContent(evt)) {
+        var today = getTodayDateStr();
+        saveCheckinData(eventId, {
+            claimedDays: [],
+            makeupDays: [],
+            unlockedDays: 1,
+            firstCheckinDate: today,
+            lastCheckinDate: today
+        });
+    }
+    // 取消「已领完自动归档」
+    var migrated = getMigratedEventIds().filter(function(id) { return id !== eventId; });
+    saveMigratedEventIds(migrated);
+    // 状态按真实时间重新计算（若开启时间无视则保持进行中）
+    var baseCat = _evtBaseCategoryMap[eventId] || evt.category;
+    var state = _isEventDevIgnored(eventId) ? 'active' : getEventTimeState(evt.startTime, evt.endTime);
+    evt.status = state;
+    evt.category = (state === 'ended') ? 'ended' : baseCat;
+    if (evt.announcementId) {
+        var ann = eventAnnouncementData.announcements.find(function(a) { return a.id === evt.announcementId; });
+        if (ann) ann.category = _isEventDevIgnored(eventId) ? 'current' : (state === 'ended' ? 'ended' : (state === 'upcoming' ? 'upcoming' : 'current'));
+    }
+    _refreshEventCenterAfterDev(eventId);
+    if (typeof showToast === 'function') showToast({ type: 'success', title: '开发者调试', message: '已将「' + evt.title + '」重置为未领取状态' });
+}
+
+// 修改该活动签到天数（0 ~ 奖励总天数）
+function _openEventDevCheckinDaysModal(eventId) {
+    var evt = eventCenterData.events.find(function(e) { return e.id === eventId; });
+    var rewards = getCheckinRewards(eventId);
+    if (!_eventDevHasCheckinContent(evt) || !rewards) {
+        if (typeof showToast === 'function') showToast({ type: 'info', title: '开发者调试', message: '该活动没有可修改的签到天数' });
+        return;
+    }
+    var oldModal = document.getElementById('eventDevDaysModal');
+    if (oldModal) oldModal.remove();
+    var data = getCheckinData(eventId);
+    var cur = Math.max(0, Math.min(rewards.length, data.unlockedDays || 0));
+
+    var overlay = document.createElement('div');
+    overlay.id = 'eventDevDaysModal';
+    overlay.className = 'event-dev-days-overlay';
+    overlay.innerHTML = ''
+        + '<div class="event-dev-days-box">'
+        +   '<div class="event-dev-days-title"><i class="fas fa-calendar-days"></i> 修改签到天数</div>'
+        +   '<div class="event-dev-days-sub">' + evt.title + ' · 设置当前已解锁的签到天数（可设置范围 0 ~ ' + rewards.length + ' 天）</div>'
+        +   '<input type="number" class="event-dev-days-input" id="eventDevDaysInput" min="0" max="' + rewards.length + '" value="' + cur + '">'
+        +   '<div class="event-dev-days-actions">'
+        +       '<button type="button" class="event-dev-days-btn" id="eventDevDaysCancel">取消</button>'
+        +       '<button type="button" class="event-dev-days-btn primary" id="eventDevDaysConfirm">确定</button>'
+        +   '</div>'
+        + '</div>';
+    document.body.appendChild(overlay);
+
+    function close() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+    overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+    var cancelBtn = document.getElementById('eventDevDaysCancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', close);
+    var confirmBtn = document.getElementById('eventDevDaysConfirm');
+    if (confirmBtn) confirmBtn.addEventListener('click', function() {
+        var input = document.getElementById('eventDevDaysInput');
+        var val = parseInt(input ? input.value : '0', 10);
+        if (isNaN(val)) val = 0;
+        val = Math.max(0, Math.min(rewards.length, val));
+        var d = getCheckinData(eventId);
+        d.unlockedDays = val;
+        d.lastCheckinDate = getTodayDateStr();
+        if (!d.firstCheckinDate) d.firstCheckinDate = getTodayDateStr();
+        saveCheckinData(eventId, d);
+        close();
+        _refreshEventCenterAfterDev(eventId);
+        if (typeof showToast === 'function') showToast({ type: 'success', title: '开发者调试', message: '签到天数已修改为 ' + val + ' 天' });
+    });
+}
+
 // 依据起止时间自动调整活动/公告的状态与分类（结束后归入已结束类别），返回是否有变化
 function applyTimedEventStates() {
     var changed = false;
@@ -580,6 +826,14 @@ function applyTimedEventStates() {
     var devUnlockActive = (window.pass && typeof window.pass.isDevUnlockAll === 'function' && window.pass.isDevUnlockAll());
 
     eventCenterData.events.forEach(function(evt) {
+        // Dev「无视时间限制」：强制进行中并回到原始分类，且不再受自动归档影响
+        var devIgnored = _isEventDevIgnored(evt.id);
+        if (devIgnored) {
+            if (evt.status !== 'active') { evt.status = 'active'; changed = true; }
+            var baseCat = _evtBaseCategoryMap[evt.id] || evt.category;
+            if (evt.category !== baseCat) { evt.category = baseCat; changed = true; }
+            return;
+        }
         if (migratedIds.indexOf(evt.id) !== -1) {
             if (evt.status !== 'ended') { evt.status = 'ended'; changed = true; }
             if (evt.category !== 'ended') { evt.category = 'ended'; changed = true; }
@@ -600,6 +854,11 @@ function applyTimedEventStates() {
     // 公告分类跟随时间：即将到来 → 当前活动 → 已结束
     var annCatMap = { upcoming: 'upcoming', active: 'current', ended: 'ended' };
     eventAnnouncementData.announcements.forEach(function(ann) {
+        // Dev「无视时间限制」的关联活动：公告同步显示为当前活动
+        if (_isEventDevAnnouncementIgnored(ann.id)) {
+            if (ann.category !== 'current') { ann.category = 'current'; changed = true; }
+            return;
+        }
         if (migratedAnnIds.indexOf(ann.id) !== -1) {
             if (ann.category !== 'ended') { ann.category = 'ended'; changed = true; }
             return;
@@ -635,6 +894,12 @@ setInterval(function() {
 
 // 页面加载时立即应用一次时间状态
 applyTimedEventStates();
+
+// 点击页面其它区域收起活动中心的「开发者调试」菜单
+document.addEventListener('click', function() {
+    document.querySelectorAll('.event-dev-menu.open').forEach(function(m) { m.classList.remove('open'); });
+    document.querySelectorAll('.event-banner-area.event-dev-open').forEach(function(b) { b.classList.remove('event-dev-open'); });
+});
 
 // ==================== 限时等级倍率提速：经验倍率计算（纯时间驱动，不依赖本地存储） ====================
 
@@ -829,52 +1094,58 @@ function hasUnviewedCenterEvents() {
 function generateEventAnnouncementModal() {
     var modal = document.createElement('div');
     modal.id = 'eventAnnouncementModal';
-    modal.className = 'custom-alert';
+    modal.className = 'custom-alert fs-window-modal event-window-modal';
     modal.style.display = 'none';
 
     modal.innerHTML = `
-        <div class="about-fullscreen event-modal-fullscreen">
-            <div class="mail-desktop-header">
-                <div class="mail-desktop-title">
-                    <h2>活动公告</h2>
-                </div>
-                <button class="mail-desktop-close" id="eventAnnouncementCloseBtn">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="mail-desktop-content event-modal-content">
-                <div class="mail-sidebar event-sidebar">
-                    <div class="mail-sidebar-header event-sidebar-header">
-                        <div class="event-sidebar-title">活动分类</div>
+        <div class="alert-content terms-modal-content fs-window-content event-window-content">
+            <header class="fs-window-header">
+                <div class="fs-window-title">
+                    <div class="alert-icon"><i class="fas fa-bullhorn"></i></div>
+                    <div class="fs-window-heading">
+                        <h3>活动公告</h3>
+                        <p>及时掌握每一项活动的规则、奖励与最新动态</p>
                     </div>
-                    <div class="event-sidebar-list" id="eventAnnouncementList">
-                        <div class="event-empty">
-                            <i class="fas fa-calendar-alt"></i>
-                            <p>暂无活动公告</p>
+                </div>
+                <div class="fs-window-actions">
+                    <button class="mark-all-read-btn" id="eventAnnouncementMarkAllBtn">
+                        <i class="fas fa-check-double"></i><span>一键已读</span>
+                    </button>
+                    <button class="about-desktop-close" id="eventAnnouncementCloseBtn" title="关闭">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </header>
+            <div class="fs-window-body">
+                <aside class="fs-sidebar event-sidebar">
+                    <div class="fs-sidebar-head">
+                        <span class="fs-sidebar-eyebrow">公告档案</span>
+                        <div class="fs-sidebar-stat">
+                            <strong id="eventAnnouncementStat">0</strong><span>条活动公告</span>
                         </div>
                     </div>
-                    <div class="mail-sidebar-footer event-sidebar-footer">
-                        <button class="mail-claim-all-btn" id="eventAnnouncementMarkAllBtn">
-                            <i class="fas fa-check-double"></i>
-                            <span>一键已读</span>
-                        </button>
+                    <nav class="fs-sidebar-nav event-sidebar-list" id="eventAnnouncementList">
+                        <div class="event-empty"><i class="fas fa-calendar-alt"></i><p>暂无活动公告</p></div>
+                    </nav>
+                    <div class="fs-sidebar-foot event-sidebar-footer">
+                        <p class="fs-sidebar-tip"><i class="fas fa-circle-info"></i> 点击公告阅读完整规则，未读公告会以粉色标记提示</p>
                     </div>
-                </div>
-                <div class="mail-main event-main">
+                </aside>
+                <main class="fs-main event-main">
+                    <div class="fs-main-top">
+                        <nav class="fs-breadcrumb" id="eventAnnouncementBreadcrumb">
+                            <span class="fs-crumb current">活动公告</span>
+                        </nav>
+                        <div class="fs-main-tools"><span class="event-main-caption" id="eventAnnouncementCaption">最新动态</span></div>
+                    </div>
                     <div class="event-banner-area" id="eventBannerArea" style="display: none;">
-                        <div class="event-banner-placeholder">
-                            <i class="fas fa-image"></i>
-                            <span>头图区域（预留）</span>
-                        </div>
+                        <div class="event-banner-placeholder"><i class="fas fa-image"></i><span>头图区域（预留）</span></div>
                     </div>
                     <div class="event-detail-empty" id="eventAnnouncementEmpty">
-                        <i class="fas fa-bullhorn"></i>
-                        <p>请选择左侧公告查看详情</p>
+                        <i class="fas fa-bullhorn"></i><p>请选择左侧公告查看详情</p>
                     </div>
-                    <div class="event-detail" id="eventAnnouncementDetail" style="display: none;"></div>
-                    <!-- 跳转按钮固定层：位于滚动内容之外，避免随公告内容滚动而移动 -->
-                    <div class="event-jump-btn-host" id="eventAnnouncementJumpHost"></div>
-                </div>
+                    <div class="event-detail fs-main-scroll" id="eventAnnouncementDetail" style="display: none;"></div>
+                </main>
             </div>
         </div>
     `;
@@ -888,7 +1159,15 @@ function generateEventAnnouncementModal() {
     var markAllBtn = document.getElementById('eventAnnouncementMarkAllBtn');
     if (markAllBtn) {
         markAllBtn.addEventListener('click', function() {
-            if (typeof showConfirm === 'function') {
+            if (typeof showLauncherConfirm === 'function') {
+                showLauncherConfirm({
+                    icon: 'fas fa-check-double',
+                    title: '已读全部活动公告',
+                    desc: '确定要将全部活动公告标记为已读吗？已读后将不再显示未读标记。',
+                    confirmText: '确定已读',
+                    onConfirm: markAllEventAnnouncementsAsRead
+                });
+            } else if (typeof showConfirm === 'function') {
                 showConfirm('确认', '确定要已读全部活动公告？', function() {
                     markAllEventAnnouncementsAsRead();
                 });
@@ -904,6 +1183,8 @@ function generateEventAnnouncementModal() {
 function renderEventAnnouncementList() {
     var listContainer = document.getElementById('eventAnnouncementList');
     if (!listContainer) return;
+    var statEl = document.getElementById('eventAnnouncementStat');
+    if (statEl) statEl.textContent = (eventAnnouncementData.announcements || []).length;
 
     var viewedIds = getViewedEventAnnouncementIds();
 
@@ -918,6 +1199,7 @@ function renderEventAnnouncementList() {
     }
 
     var html = '';
+    var itemOrder = 0;
     var categories = orderCategoriesByActivity(eventAnnouncementData.categories, function(catId) {
         return eventAnnouncementData.announcements.filter(function(a) { return a.category === catId; }).length;
     });
@@ -937,11 +1219,14 @@ function renderEventAnnouncementList() {
         catAnnouncements.forEach(function(ann) {
             var isViewed = viewedIds.indexOf(ann.id) !== -1;
             html += `
-                <div class="event-announcement-item ${isViewed ? 'viewed' : ''}" data-id="${ann.id}">
-                    <div class="event-announcement-dot ${isViewed ? 'viewed' : ''}"></div>
+                <div class="event-announcement-item ${isViewed ? 'viewed' : ''}" data-id="${ann.id}" style="--event-order:${itemOrder++};">
+                    <div class="event-announcement-icon">
+                        <i class="fas fa-bullhorn"></i>
+                        <span class="event-announcement-dot ${isViewed ? 'viewed' : ''}"></span>
+                    </div>
                     <div class="event-announcement-info">
                         <div class="event-announcement-title">${ann.title}</div>
-                        <div class="event-announcement-date">${ann.date}</div>
+                        <div class="event-announcement-date"><i class="far fa-calendar"></i>${ann.date}${ann.endDate ? ' 至 ' + ann.endDate : ''}</div>
                     </div>
                     ${isViewed ? '' : '<div class="event-new-tag">最新</div>'}
                 </div>
@@ -950,6 +1235,7 @@ function renderEventAnnouncementList() {
     });
 
     listContainer.innerHTML = html;
+    requestAnimationFrame(function() { _initEventSidebarMarquee(listContainer); });
 
     listContainer.querySelectorAll('.event-announcement-item').forEach(function(item) {
         item.addEventListener('click', function() {
@@ -985,37 +1271,51 @@ function showEventAnnouncementDetail(id) {
 
     if (emptyEl) emptyEl.style.display = 'none';
     if (detailEl) {
+        var categoryInfo = eventAnnouncementData.categories.find(function(cat) { return cat.id === ann.category; });
+        _updateEventWindowMeta('eventAnnouncement', categoryInfo ? categoryInfo.name : '活动公告', ann.title, ann.date + (ann.endDate ? ' 至 ' + ann.endDate : ''));
         detailEl.style.display = 'block';
-        detailEl.innerHTML = ann.content;
+        detailEl.scrollTop = 0;
+        detailEl.innerHTML = '<article class="event-announcement-article">' + ann.content + '</article>';
+        detailEl.classList.remove('event-detail-enter');
+        void detailEl.offsetWidth;
+        detailEl.classList.add('event-detail-enter');
     }
+
+    var centerEvent = eventCenterData.events.find(function(e) { return e.announcementId === id; });
+    // 跳转按钮：位于公告标题大框内右侧中间处，随头图一起重建
+    var jumpBtnHtml = centerEvent
+        ? '<div class="event-announcement-jump-holder">'
+        +   '<button class="event-announcement-jump-btn" type="button">'
+        +     '<i class="fas fa-arrow-right"></i><span>跳转至相应活动</span>'
+        +   '</button>'
+        + '</div>'
+        : '';
 
     if (bannerArea) {
         bannerArea.style.display = '';
         bannerArea.classList.remove('banner-content-enter');
         if (ann.banner) {
-            bannerArea.innerHTML = `<img src="${ann.banner}" alt="${ann.title}" class="event-banner-image">`;
+            bannerArea.innerHTML = `<img src="${ann.banner}" alt="${ann.title}" class="event-banner-image">` + jumpBtnHtml;
         } else {
             bannerArea.innerHTML = `
-                <div class="event-banner-default">
-                    <div class="event-banner-title">${ann.title}</div>
-                    <div class="event-banner-date">${ann.date} ~ ${ann.endDate}</div>
+                <div class="event-banner-default event-announcement-hero">
+                    <span class="event-banner-orb orb-one"></span>
+                    <span class="event-banner-orb orb-two"></span>
+                    <span class="event-banner-grid"></span>
+                    <div class="event-announcement-emblem"><i class="fas fa-bullhorn"></i></div>
+                    <div class="event-banner-copy">
+                        <div class="event-banner-eyebrow">PRE LAUNCHER · EVENT NEWS</div>
+                        <div class="event-banner-title">${ann.title}</div>
+                        <div class="event-banner-date"><i class="fas fa-calendar-days"></i>${ann.date}${ann.endDate ? ' 至 ' + ann.endDate : ''}</div>
+                    </div>
+                    ${jumpBtnHtml}
                 </div>
             `;
         }
         triggerBannerSweep(bannerArea);
-    }
 
-    // 跳转按钮宿主：位于滚动区域之外的固定层（右下角不随公告内容滚动）
-    var jumpHost = document.getElementById('eventAnnouncementJumpHost');
-    if (jumpHost) jumpHost.innerHTML = '';
-
-    if (detailEl) {
-        detailEl.classList.add('event-detail-jump-wrapper');
-        var centerEvent = eventCenterData.events.find(function(e) { return e.announcementId === id; });
-        if (centerEvent && jumpHost) {
-            var jumpBtn = document.createElement('button');
-            jumpBtn.className = 'event-announcement-jump-btn';
-            jumpBtn.innerHTML = '<i class="fas fa-arrow-right"></i><span>跳转至相应活动</span>';
+        var jumpBtn = bannerArea.querySelector('.event-announcement-jump-btn');
+        if (jumpBtn && centerEvent) {
             jumpBtn.addEventListener('click', function() {
                 closeEventAnnouncementModal();
                 setTimeout(function() {
@@ -1038,9 +1338,11 @@ function showEventAnnouncementDetail(id) {
                     }, 150);
                 }, 350);
             });
-            jumpHost.appendChild(jumpBtn);
         }
     }
+
+    // 跳转按钮已移入标题大框内，正文区域不再需要底部留白
+    if (detailEl) detailEl.classList.remove('event-detail-jump-wrapper');
 }
 
 function triggerBannerSweep(bannerArea) {
@@ -1075,6 +1377,9 @@ function showEventAnnouncementModal() {
     }
 
     modal.style.display = 'flex';
+    requestAnimationFrame(function() {
+        _initEventSidebarMarquee(modal.querySelector('.event-sidebar-list'));
+    });
     setTimeout(function() {
         modal.classList.add('show');
     }, 10);
@@ -1095,45 +1400,57 @@ function closeEventAnnouncementModal() {
 function generateEventCenterModal() {
     var modal = document.createElement('div');
     modal.id = 'eventCenterModal';
-    modal.className = 'custom-alert';
+    modal.className = 'custom-alert fs-window-modal event-window-modal';
     modal.style.display = 'none';
 
     modal.innerHTML = `
-        <div class="about-fullscreen event-modal-fullscreen">
-            <div class="mail-desktop-header">
-                <div class="mail-desktop-title">
-                    <h2>活动中心</h2>
-                </div>
-                <button class="mail-desktop-close" id="eventCenterCloseBtn">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="mail-desktop-content event-modal-content">
-                <div class="mail-sidebar event-sidebar">
-                    <div class="mail-sidebar-header event-sidebar-header">
-                        <div class="event-sidebar-title">活动分类</div>
+        <div class="alert-content terms-modal-content fs-window-content event-window-content">
+            <header class="fs-window-header">
+                <div class="fs-window-title">
+                    <div class="alert-icon"><i class="fas fa-fire"></i></div>
+                    <div class="fs-window-heading">
+                        <h3>活动中心</h3>
+                        <p>发现限定活动、赛季旅程与每一份值得领取的惊喜</p>
                     </div>
-                    <div class="event-sidebar-list" id="eventCenterList">
-                        <div class="event-empty">
-                            <i class="fas fa-fire"></i>
-                            <p>暂无活动</p>
+                </div>
+                <div class="fs-window-actions">
+                    <span class="event-header-badge"><i class="fas fa-sparkles"></i> 精彩持续发生</span>
+                    <button class="about-desktop-close" id="eventCenterCloseBtn" title="关闭">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </header>
+            <div class="fs-window-body">
+                <aside class="fs-sidebar event-sidebar">
+                    <div class="fs-sidebar-head">
+                        <span class="fs-sidebar-eyebrow">活动档案</span>
+                        <div class="fs-sidebar-stat">
+                            <strong id="eventCenterStat">0</strong><span>项精选活动</span>
                         </div>
                     </div>
-                </div>
-                <div class="mail-main event-main">
+                    <nav class="fs-sidebar-nav event-sidebar-list" id="eventCenterList">
+                        <div class="event-empty"><i class="fas fa-fire"></i><p>暂无活动</p></div>
+                    </nav>
+                    <div class="fs-sidebar-foot event-sidebar-footer">
+                        <p class="fs-sidebar-tip"><i class="fas fa-circle-info"></i> 选择活动查看详情，签到奖励与参与入口会显示在右侧</p>
+                    </div>
+                </aside>
+                <main class="fs-main event-main">
+                    <div class="fs-main-top">
+                        <nav class="fs-breadcrumb" id="eventCenterBreadcrumb">
+                            <span class="fs-crumb current">活动中心</span>
+                        </nav>
+                        <div class="fs-main-tools"><span class="event-main-caption" id="eventCenterCaption">为你精选</span></div>
+                    </div>
                     <div class="event-banner-area" id="eventCenterBannerArea" style="display: none;">
-                        <div class="event-banner-placeholder">
-                            <i class="fas fa-image"></i>
-                            <span>头图区域（预留）</span>
-                        </div>
+                        <div class="event-banner-placeholder"><i class="fas fa-image"></i><span>头图区域（预留）</span></div>
                     </div>
                     <div class="event-detail-empty" id="eventCenterEmpty">
-                        <i class="fas fa-fire"></i>
-                        <p>请选择左侧活动查看详情</p>
+                        <i class="fas fa-fire"></i><p>请选择左侧活动查看详情</p>
                     </div>
-                    <div class="event-detail" id="eventCenterDetail" style="display: none;"></div>
+                    <div class="event-detail fs-main-scroll" id="eventCenterDetail" style="display: none;"></div>
                     <div id="eventCenterCheckin" class="event-checkin-container" style="display: none;"></div>
-                </div>
+                </main>
             </div>
         </div>
     `;
@@ -1150,6 +1467,8 @@ function generateEventCenterModal() {
 function renderEventCenterList() {
     var listContainer = document.getElementById('eventCenterList');
     if (!listContainer) return;
+    var statEl = document.getElementById('eventCenterStat');
+    if (statEl) statEl.textContent = (eventCenterData.events || []).length;
 
     if (!eventCenterData.events || eventCenterData.events.length === 0) {
         listContainer.innerHTML = `
@@ -1162,6 +1481,7 @@ function renderEventCenterList() {
     }
 
     var html = '';
+    var itemOrder = 0;
     var categories = orderCategoriesByActivity(eventCenterData.categories, function(catId) {
         return eventCenterData.events.filter(function(e) { return e.category === catId; }).length;
     });
@@ -1180,7 +1500,7 @@ function renderEventCenterList() {
 
         catEvents.forEach(function(evt) {
             html += `
-                <div class="event-announcement-item" data-id="${evt.id}">
+                <div class="event-announcement-item" data-id="${evt.id}" style="--event-order:${itemOrder++};">
                     <div class="event-announcement-icon"><i class="fas ${evt.icon}"></i></div>
                     <div class="event-announcement-info">
                         <div class="event-announcement-title">${evt.title}</div>
@@ -1195,6 +1515,7 @@ function renderEventCenterList() {
     });
 
     listContainer.innerHTML = html;
+    requestAnimationFrame(function() { _initEventSidebarMarquee(listContainer); });
 
     listContainer.querySelectorAll('.event-announcement-item').forEach(function(item) {
         item.addEventListener('click', function() {
@@ -1213,6 +1534,42 @@ function renderEventCenterList() {
     });
 }
 
+// 侧栏标题 / 副标题仅在确实被截断时复制为双份轨道，进行无缝横向滚动
+function _initEventSidebarMarquee(listContainer) {
+    if (!listContainer) return;
+    listContainer.querySelectorAll('.event-announcement-title, .event-announcement-subtitle').forEach(function(el) {
+        if (el.querySelector('.event-marquee-track')) return;
+        var text = (el.textContent || '').trim();
+        if (!text || el.clientWidth <= 0 || el.scrollWidth <= el.clientWidth + 2) return;
+
+        var track = document.createElement('span');
+        track.className = 'event-marquee-track';
+        track.style.setProperty('--event-marquee-duration', Math.max(9, Math.min(24, text.length * 0.45)) + 's');
+        for (var i = 0; i < 2; i++) {
+            var copy = document.createElement('span');
+            copy.textContent = text;
+            if (i === 1) copy.setAttribute('aria-hidden', 'true');
+            track.appendChild(copy);
+        }
+        el.textContent = '';
+        el.setAttribute('title', text);
+        el.classList.add('has-event-marquee');
+        el.appendChild(track);
+    });
+}
+
+// 更新活动窗口的面包屑与右侧状态信息，保持与版本更新记录一致的内容层级
+function _updateEventWindowMeta(prefix, categoryName, title, caption) {
+    var breadcrumb = document.getElementById(prefix + 'Breadcrumb');
+    if (breadcrumb) {
+        breadcrumb.innerHTML = '<span class="fs-crumb current">' + (categoryName || '活动详情') + '</span>'
+            + '<i class="fas fa-chevron-right fs-crumb-sep"></i>'
+            + '<span class="fs-crumb current event-breadcrumb-title">' + (title || '') + '</span>';
+    }
+    var captionEl = document.getElementById(prefix + 'Caption');
+    if (captionEl) captionEl.textContent = caption || '';
+}
+
 function showEventCenterDetail(id) {
     var evt = eventCenterData.events.find(function(e) { return e.id === id; });
     if (!evt) return;
@@ -1223,18 +1580,47 @@ function showEventCenterDetail(id) {
     var bannerArea = document.getElementById('eventCenterBannerArea');
 
     if (emptyEl) emptyEl.style.display = 'none';
+    // 切换活动时退出上一活动的签到完整显示模式，避免详情被继续隐藏
+    var centerMain = document.querySelector('#eventCenterModal .event-main');
+    if (centerMain) centerMain.classList.remove('checkin-full-mode');
     if (detailEl) {
         var hasCheckin = evt.hasCheckin === true;
         var showParticipateBtn = evt.showParticipate !== false;
         var hasAnnouncement = !!evt.announcementId;
 
         var actionButtonsHtml = '';
+        // 开发者调试入口：位于「立即参与」/「活动规则」左侧（仅开发者模式显示）
+        if (_isEventDevMode()) {
+            var devIgnored = _isEventDevIgnored(evt.id);
+            var devItem = function(act, icon, label) {
+                return '<div class="event-dev-item" data-dev-action="' + act + '">'
+                    + '<i class="fas ' + icon + '"></i><span>' + label + '</span>'
+                    + '</div>';
+            };
+            var devMenuHtml = '<div class="event-dev-dropdown">'
+                + '<div class="event-dev-item' + (devIgnored ? ' on' : '') + '" data-dev-action="ignoreTime">'
+                +   '<i class="fas fa-clock"></i><span>无视时间限制开启 / 关闭活动</span>'
+                +   '<i class="fas fa-toggle-' + (devIgnored ? 'on' : 'off') + ' event-dev-state"></i>'
+                + '</div>';
+            if (_eventDevHasCheckinContent(evt)) {
+                devMenuHtml += devItem('completeAll', 'fa-circle-check', '一键完成该活动所有内容')
+                    + devItem('resetAll', 'fa-rotate-left', '一键重置该活动所有内容至未领取状态')
+                    + devItem('setDays', 'fa-pen', '修改该活动签到天数');
+            }
+            devMenuHtml += '</div>';
+            actionButtonsHtml += '<div class="event-dev-menu" data-event-id="' + evt.id + '">'
+                + '<button class="event-action-btn event-dev-btn" type="button" title="开发者调试">'
+                +   '<i class="fas fa-bug"></i><span>开发者调试</span>'
+                + '</button>' + devMenuHtml
+                + '</div>';
+        }
         if (showParticipateBtn) {
-            // 活动未开始/已结束时按钮失效（灰色不可点击）
+            // 活动未开始/已结束时按钮失效（灰色不可点击）；已结束的活动按钮文案改为「活动结束」
             var partDisabled = evt.status !== 'active';
+            var partLabel = evt.status === 'ended' ? '活动结束' : '立即参与';
             actionButtonsHtml += `<button class="event-action-btn event-primary-btn" data-action="participate" data-event-id="${evt.id}"${partDisabled ? ' disabled' : ''}>
                 <i class="fas fa-play"></i>
-                <span>立即参与</span>
+                <span>${partLabel}</span>
             </button>`;
         }
         if (hasAnnouncement) {
@@ -1244,18 +1630,40 @@ function showEventCenterDetail(id) {
             </button>`;
         }
 
+        var categoryInfo = eventCenterData.categories.find(function(cat) { return cat.id === evt.category; });
+        _updateEventWindowMeta('eventCenter', categoryInfo ? categoryInfo.name : '活动中心', evt.title, getEventStatusText(evt.status));
+        var eventPeriodText = (evt.startTime && evt.endTime)
+            ? evt.startTime.slice(0, 16) + ' 至 ' + evt.endTime.slice(0, 16) + '（UTC+8）'
+            : '长期开放';
+        var participationText = evt.hasCheckin ? '每日签到领取奖励'
+            : (evt.participateAction === 'pass' ? '前往赛季通行证参与'
+            : (evt.participateAction === 'lottery' ? '前往幸运抽奖机参与'
+            : (evt.participateAction === 'shop' ? '前往活动商店参与'
+            : (evt.participateAction === 'yearReview' ? '开启专属年度回顾' : '查看活动规则并参与'))));
+
         detailEl.style.display = 'block';
+        detailEl.scrollTop = 0;
         detailEl.innerHTML = `
             <div class="event-center-detail">
-                <div class="event-center-icon"><i class="fas ${evt.icon}"></i></div>
-                <h2 class="event-center-title">${evt.title}</h2>
-                <div class="event-center-subtitle">${evt.subtitle}</div>
-                <div class="event-center-status ${evt.status}">
-                    ${getEventStatusText(evt.status)}
+                <div class="event-center-info-grid">
+                    <div class="event-info-card">
+                        <span class="event-info-icon"><i class="fas fa-calendar-days"></i></span>
+                        <div><small>活动时间</small><strong>${eventPeriodText}</strong></div>
+                    </div>
+                    <div class="event-info-card">
+                        <span class="event-info-icon"><i class="fas fa-gift"></i></span>
+                        <div><small>参与方式</small><strong>${participationText}</strong></div>
+                    </div>
                 </div>
-                <div class="event-center-desc">${evt.description}</div>
+                <section class="event-center-desc">
+                    <div class="event-section-label"><i class="fas fa-align-left"></i>活动详情</div>
+                    <div class="event-rich-text">${evt.description}</div>
+                </section>
             </div>
         `;
+        detailEl.classList.remove('event-detail-enter');
+        void detailEl.offsetWidth;
+        detailEl.classList.add('event-detail-enter');
 
         // 操作按钮统一渲染在顶部公告图区最右侧，并在 banner 重建后绑定（见函数末尾）
 
@@ -1277,9 +1685,21 @@ function showEventCenterDetail(id) {
             ? '<div class="event-banner-actions">' + actionButtonsHtml + '</div>'
             : '';
         bannerArea.innerHTML = `
-            <div class="event-banner-default event-banner-center">
+            <div class="event-banner-default event-banner-center event-banner-${evt.status}">
+                <div class="event-banner-decor" aria-hidden="true">
+                    <span class="event-banner-orb orb-one"></span>
+                    <span class="event-banner-orb orb-two"></span>
+                    <span class="event-banner-grid"></span>
+                </div>
                 <div class="event-banner-icon"><i class="fas ${evt.icon}"></i></div>
-                <div class="event-banner-title">${evt.title}</div>
+                <div class="event-banner-copy">
+                    <div class="event-banner-eyebrow">PRE LAUNCHER · ACTIVITY</div>
+                    <div class="event-banner-title-row">
+                        <div class="event-banner-title">${evt.title}</div>
+                        <div class="event-banner-status ${evt.status}"><i class="fas fa-circle"></i>${getEventStatusText(evt.status)}</div>
+                    </div>
+                    <div class="event-banner-subtitle">${evt.subtitle}</div>
+                </div>
                 ${bannerActionsHtml}
             </div>
         `;
@@ -1342,6 +1762,12 @@ function showEventCenterDetail(id) {
                         setTimeout(function() {
                             if (typeof window.showLotteryModal === 'function') window.showLotteryModal();
                         }, 350);
+                    } else if (targetEvt && targetEvt.participateAction === 'yearReview') {
+                        // 直接打开 2026 年度回顾全屏弹窗
+                        closeEventCenterModal();
+                        setTimeout(function() {
+                            openYearReviewModal();
+                        }, 350);
                     } else if (targetEvt && targetEvt.id === 'center_001') {
                         closeEventCenterModal();
                         setTimeout(function() {
@@ -1362,6 +1788,41 @@ function showEventCenterDetail(id) {
                         }
                     }
                 }
+            });
+        });
+
+        // 开发者调试按钮：点击展开多级菜单，菜单内条目直接执行对应调试操作
+        (centerModalForBtns || document).querySelectorAll('.event-dev-menu').forEach(function(menu) {
+            if (menu.getAttribute('data-dev-bound') === '1') return;
+            menu.setAttribute('data-dev-bound', '1');
+            var devBtn = menu.querySelector('.event-dev-btn');
+            if (devBtn) {
+                devBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var willOpen = !menu.classList.contains('open');
+                    document.querySelectorAll('.event-dev-menu.open').forEach(function(m) { m.classList.remove('open'); });
+                    document.querySelectorAll('.event-banner-area.event-dev-open').forEach(function(b) { b.classList.remove('event-dev-open'); });
+                    if (willOpen) {
+                        menu.classList.add('open');
+                        // 展开时允许菜单溢出头图区域（头图默认 overflow:hidden 会裁剪下拉菜单）
+                        var banner = menu.closest('.event-banner-area');
+                        if (banner) banner.classList.add('event-dev-open');
+                    }
+                });
+            }
+            menu.querySelectorAll('.event-dev-item').forEach(function(item) {
+                item.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var act = this.getAttribute('data-dev-action');
+                    var id = menu.getAttribute('data-event-id');
+                    menu.classList.remove('open');
+                    var bannerEl = menu.closest('.event-banner-area');
+                    if (bannerEl) bannerEl.classList.remove('event-dev-open');
+                    if (act === 'ignoreTime') devToggleEventIgnoreTime(id);
+                    else if (act === 'completeAll') devCompleteEventAll(id);
+                    else if (act === 'resetAll') devResetEventAll(id);
+                    else if (act === 'setDays') _openEventDevCheckinDaysModal(id);
+                });
             });
         });
         triggerBannerSweep(bannerArea);
@@ -1418,6 +1879,25 @@ var CHECKIN_REWARDS = {
         { day: 28, type: 'warehouse', itemId: 'exp_boost_premium',count: 1, label: '经验值加成卡 Ⅳ',  icon: 'fa-fire',       color: '#c0392b', isGold: false },
         { day: 29, type: 'warehouse', itemId: 'exp_supply_4',     count: 1, label: '经验值补给卡 Ⅳ',  icon: 'fa-sun',        color: '#e74c3c', isGold: false },
         { day: 30, type: 'warehouse', itemId: 'precoin_supply_4', count: 1, label: 'PRE Coin 补给包 Ⅳ', icon: 'fa-box-open', color: '#e74c3c', isGold: true }
+    ],
+    // 2027 新年签到：共 7 天奖励，活动周期 14 天（后 7 天为补签时间）
+    center_newyear_2027: [
+        { day: 1, type: 'warehouse', itemId: 'exchange_card', count: 1, label: '自选物品兑换卡', icon: 'fa-gift', color: '#16a085', isGold: true },
+        { day: 2, type: 'warehouse', itemId: 'exp_boost_premium', count: 2, label: '经验值加成卡 Ⅳ', icon: 'fa-fire', color: '#c0392b', isGold: false },
+        { day: 3, type: 'warehouse', itemId: 'exp_supply_4', count: 2, label: '经验值补给卡 Ⅳ', icon: 'fa-sun', color: '#e74c3c', isGold: false },
+        { day: 4, type: 'warehouse', itemId: 'precoin_supply_4', count: 1, label: 'PRE Coin 补给包 Ⅳ', icon: 'fa-box-open', color: '#e74c3c', isGold: true },
+        {
+            day: 5, type: 'multi', isGold: true,
+            label: '限定 3D 壁纸 + 动态名片 + 纪念徽章',
+            icon: 'fa-wand-magic-sparkles',
+            items: [
+                { type: 'background3d', value: 'bg-3d-newyear-2027', label: '3D 动态壁纸「2027·新元流光」' },
+                { type: 'cardStyle', value: 'card-style-newyear-2027', label: '动态名片「2027·启岁星河」' },
+                { type: 'warehouse', itemId: 'badge_2027_newyear', count: 1, label: '纪念徽章「2027新年快乐」' }
+            ]
+        },
+        { day: 6, type: 'warehouse', itemId: 'luck_box_legend', count: 2, label: '一盒幸运币 · 传说', icon: 'fa-box', color: '#e67e22', isGold: true },
+        { day: 7, type: 'warehouse', itemId: 'rand_box_3', count: 3, label: '随机物品箱 · 高级', icon: 'fa-gifts', color: '#f39c12', isGold: true }
     ]
 };
 
@@ -1537,6 +2017,8 @@ function getCheckinAvailableDays(eventId) {
     var evt = eventCenterData.events.find(function(e) { return e.id === eventId; });
     var rewards = getCheckinRewards(eventId);
     var maxDays = rewards ? rewards.length : 0;
+    // 开发者「无视时间限制」：直接视为活动全程已过，全部天数可补签
+    if (_isEventDevIgnored(eventId)) return maxDays;
     var startTs = evt ? parseEventTimeUtc8(evt.startTime) : null;
     if (startTs === null) {
         var data = getCheckinData(eventId);
@@ -1561,9 +2043,10 @@ function generateCheckinSection(eventId) {
     var rewards = getCheckinRewards(eventId);
     if (!rewards || rewards.length === 0) return '';
 
-    // 活动已结束：签到区不显示任何奖励卡片，改为居中提示文本
+    // 活动已结束：签到区不显示任何奖励卡片，改为居中提示文本（开发者「无视时间限制」时照常展示）
     var centerEvt = eventCenterData.events.find(function(e) { return e.id === eventId; });
-    if (centerEvt && getEventTimeState(centerEvt.startTime, centerEvt.endTime) === 'ended') {
+    var devIgnored = _isEventDevIgnored(eventId);
+    if (centerEvt && !devIgnored && getEventTimeState(centerEvt.startTime, centerEvt.endTime) === 'ended') {
         return `
             <div class="checkin-section" id="checkinSection_${eventId}">
                 <div class="checkin-section-header">
@@ -1574,8 +2057,8 @@ function generateCheckinSection(eventId) {
         `;
     }
 
-    // 活动未开始：签到区不显示奖励卡片，改为居中提示文本
-    if (centerEvt && getEventTimeState(centerEvt.startTime, centerEvt.endTime) === 'upcoming') {
+    // 活动未开始：签到区不显示奖励卡片，改为居中提示文本（开发者「无视时间限制」时照常展示）
+    if (centerEvt && !devIgnored && getEventTimeState(centerEvt.startTime, centerEvt.endTime) === 'upcoming') {
         return `
             <div class="checkin-section" id="checkinSection_${eventId}">
                 <div class="checkin-section-header">
@@ -1624,6 +2107,8 @@ function generateCheckinSection(eventId) {
             var wColor = reward.color || '#d45d79';
             var wCountBadge = reward.count > 1 ? '<span class="evt-reward-card-count">×' + reward.count + '</span>' : '';
             innerContent = '<div class="evt-reward-card-icon" style="background: ' + wColor + '22;">' + _evtItemIconHtml('fas ' + reward.icon, wColor) + wCountBadge + '</div><div class="evt-reward-card-label">' + reward.label + '</div>';
+        } else if (reward.type === 'multi') {
+            innerContent = '<div class="evt-reward-card-icon" style="background: rgba(243, 156, 18, 0.16);">' + _evtItemIconHtml('fas fa-wand-magic-sparkles', '#f39c12') + '</div><div class="evt-reward-card-label">' + reward.label + '</div>';
         } else {
             innerContent = '<div class="evt-reward-card-icon">' + _evtItemIconHtml('fas ' + reward.icon) + '</div><div class="evt-reward-card-label">' + reward.label + '</div>';
         }
@@ -1781,7 +2266,7 @@ function bindCheckinInteractions(eventId) {
 
     // 完整显示：签到区上移覆盖头图区域，卡片改为每行7张网格布局
     var fullDisplayBtn = document.getElementById('checkinFullDisplayBtn_' + eventId);
-    var eventMainEl = document.querySelector('.event-main');
+    var eventMainEl = document.querySelector('#eventCenterModal .event-main');
     if (fullDisplayBtn && section && eventMainEl) {
         fullDisplayBtn.addEventListener('click', function() {
             var isFull = fullDisplayBtn.getAttribute('data-full') === 'true';
@@ -1792,6 +2277,13 @@ function bindCheckinInteractions(eventId) {
                 fullDisplayBtn.querySelector('span').textContent = '完整显示';
                 fullDisplayBtn.querySelector('i').className = 'fas fa-expand';
             } else {
+                // 进入完整显示时自动展开签到卡片（收起按钮在完整显示下隐藏，避免内容区为空）
+                if (toggleBtn) {
+                    section.classList.remove('collapsed');
+                    toggleBtn.setAttribute('data-collapsed', 'false');
+                    toggleBtn.querySelector('span').textContent = '收起';
+                    toggleBtn.querySelector('i').className = 'fas fa-chevron-up';
+                }
                 eventMainEl.classList.add('checkin-full-mode');
                 section.classList.add('full-display');
                 fullDisplayBtn.setAttribute('data-full', 'true');
@@ -1859,6 +2351,25 @@ function claimCheckinReward(eventId, day, reward) {
         } else {
             showToast({ type: 'error', title: '领取失败', message: '仓库系统未就绪，请稍后重试' });
         }
+    } else if (reward.type === 'multi' && Array.isArray(reward.items)) {
+        // 多件组合奖励：外观解锁与仓库物品依次发放
+        var gotList = [];
+        reward.items.forEach(function(sub) {
+            if (sub.type === 'cardStyle') {
+                unlockCardStyle(sub.value);
+                gotList.push(sub.label);
+            } else if (sub.type === 'background3d') {
+                unlock3DBackground(sub.value);
+                gotList.push(sub.label);
+            } else if (sub.type === 'warehouse' && typeof warehouseAddItem === 'function') {
+                var subQty = sub.count || 1;
+                warehouseAddItem(sub.itemId, subQty, '活动中心第' + day + '天奖励', true);
+                gotList.push(sub.label + (subQty > 1 ? ' ×' + subQty : ''));
+            }
+        });
+        if (gotList.length) {
+            showToast({ type: 'success', title: '奖励领取', message: '获得：' + gotList.join('、') });
+        }
     }
 }
 
@@ -1894,7 +2405,7 @@ function updateCheckinUI(eventId) {
     if (wasFullDisplay) {
         var newSection2 = checkinEl.querySelector('.checkin-section');
         var newFullBtn = document.getElementById('checkinFullDisplayBtn_' + eventId);
-        var eventMainEl2 = document.querySelector('.event-main');
+        var eventMainEl2 = document.querySelector('#eventCenterModal .event-main');
         if (newSection2 && newFullBtn && eventMainEl2) {
             newSection2.classList.add('full-display');
             eventMainEl2.classList.add('checkin-full-mode');
@@ -2103,6 +2614,9 @@ function showEventCenterModal() {
     }
 
     modal.style.display = 'flex';
+    requestAnimationFrame(function() {
+        _initEventSidebarMarquee(modal.querySelector('.event-sidebar-list'));
+    });
     setTimeout(function() {
         modal.classList.add('show');
     }, 10);
@@ -2117,6 +2631,650 @@ function closeEventCenterModal() {
         }, 300);
     }
 }
+
+// ==================== 2026 年度回顾 ====================
+// 统计截止时间：2026-12-28 04:00（UTC+8）
+var YEAR_REVIEW_CUTOFF = new Date('2026-12-27T20:00:00Z').getTime();
+var YEAR_REVIEW_CUTOFF_DATE_STR = '2026-12-28';
+
+var YEAR_REVIEW_GAME_INFO = {
+    game_fk: { name: '点击方块', icon: 'fa-hand-pointer', color: '#667eea' },
+    game_wzq: { name: '五子连珠', icon: 'fa-circle', color: '#7fdcd8' },
+    game_fxq: { name: '飞行器', icon: 'fa-plane', color: '#7b4afe' },
+    game_snake: { name: '贪吃蛇', icon: 'fa-dragon', color: '#4caf50' },
+    game_memory: { name: '记忆卡牌', icon: 'fa-images', color: '#f48fb1' },
+    game_color: { name: '颜色匹配', icon: 'fa-palette', color: '#ff9800' },
+    game_cube3d: { name: '光影冲刺', icon: 'fa-cube', color: '#f0a050' },
+    game_dino: { name: '光影恐龙', icon: 'fa-bone', color: '#22c55e' },
+    game_abyss: { name: '深渊回响', icon: 'fa-moon', color: '#5a3b8c' },
+    game_starlit: { name: '星灯小镇', icon: 'fa-star', color: '#ff9a3d' }
+};
+
+function _yrPad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+function _yrDateStrFromTs(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + _yrPad2(d.getMonth() + 1) + '-' + _yrPad2(d.getDate());
+}
+
+function _yrFormatDate(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+
+function _yrFormatDuration(seconds) {
+    var s = Math.max(0, Number(seconds) || 0);
+    if (!s) return '0 分钟';
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    if (h > 0) return h + ' 小时' + (m > 0 ? ' ' + m + ' 分钟' : '');
+    if (m > 0) return m + ' 分钟';
+    return Math.max(1, Math.round(s / 60)) + ' 分钟';
+}
+
+function _yrGetUser() {
+    try {
+        var cu = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+        for (var i = 0; i < users.length; i++) {
+            if (users[i].username === cu.username) return users[i];
+        }
+        return null;
+    } catch (e) { return null; }
+}
+
+// 将每日签到中的任意日期写法（toDateString / ISO / 时间戳 / YYYY-MM-DD）统一为 YYYY-MM-DD
+function _yrNormalizeDateKey(value) {
+    if (!value) return null;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    var d = (typeof value === 'number') ? new Date(value) : new Date(value);
+    if (isNaN(d.getTime())) return null;
+    return _yrDateStrFromTs(d.getTime());
+}
+
+// 汇总签到记录：直接读取每日签到的 checkinStats（history 真实签到 + makeupDays 补签）
+// 注意：每日签到的 date 使用 toDateString() 格式（如 Wed Nov 04 2026），必须用 Date 解析后再比较
+function _yrCollectCheckins(user) {
+    var checkinSet = {};
+    var makeupSet = {};
+    var uname = user && user.username;
+    if (uname) {
+        for (var y = 2024; y <= 2027; y++) {
+            for (var m = 1; m <= 12; m++) {
+                var raw = null;
+                try { raw = localStorage.getItem('checkin_' + uname + '_' + y + '_' + m); } catch (e) { raw = null; }
+                if (!raw) continue;
+                var monthData = null;
+                try { monthData = JSON.parse(raw); } catch (e) { monthData = null; }
+                if (!monthData) continue;
+                Object.keys(monthData).forEach(function(day) {
+                    var dd = parseInt(day, 10);
+                    if (!dd) return;
+                    checkinSet[y + '-' + _yrPad2(m) + '-' + _yrPad2(dd)] = true;
+                });
+            }
+        }
+    }
+
+    var stats = (user && user.userProfile && user.userProfile.checkinStats) || {};
+    var hist = stats.history || [];
+    hist.forEach(function(h) {
+        if (!h) return;
+        var key = _yrNormalizeDateKey(h.date || h.timestamp);
+        if (key) checkinSet[key] = true;
+    });
+    (stats.makeupDays || []).forEach(function(v) {
+        var key = _yrNormalizeDateKey(v);
+        if (key) makeupSet[key] = true;
+    });
+
+    // 补签同样计入签到记录（与签到日历一致）
+    var union = {};
+    Object.keys(checkinSet).forEach(function(k) { union[k] = true; });
+    Object.keys(makeupSet).forEach(function(k) { union[k] = true; });
+
+    var all = Object.keys(union).sort();
+    var before = all.filter(function(d) { return d < YEAR_REVIEW_CUTOFF_DATE_STR; });
+    var yearDates = before.filter(function(d) { return d.indexOf('2026-') === 0; });
+    var months = [];
+    for (var mi = 0; mi < 12; mi++) {
+        months.push(yearDates.filter(function(d) { return parseInt(d.slice(5, 7), 10) === mi + 1; }).length);
+    }
+    var maxStreak = 0, curStreak = 0, prevTs = null;
+    before.forEach(function(d) {
+        var t = new Date(d + 'T00:00:00+08:00').getTime();
+        if (prevTs !== null && Math.round((t - prevTs) / 86400000) === 1) curStreak++;
+        else curStreak = 1;
+        if (curStreak > maxStreak) maxStreak = curStreak;
+        prevTs = t;
+    });
+    var yearCheckin = yearDates.filter(function(d) { return !!checkinSet[d]; }).length;
+    var yearMakeup = yearDates.filter(function(d) { return !checkinSet[d] && !!makeupSet[d]; }).length;
+    return {
+        first: before[0] || null,
+        total: before.length,
+        yearCount: yearDates.length,
+        yearCheckin: yearCheckin,
+        yearMakeup: yearMakeup,
+        maxStreak: maxStreak,
+        months: months
+    };
+}
+
+function _yrCollectGames(user) {
+    var gd = (user && user.gameData) || {};
+    var list = [];
+    Object.keys(YEAR_REVIEW_GAME_INFO).forEach(function(id) {
+        var info = YEAR_REVIEW_GAME_INFO[id];
+        var s = gd[id] || {};
+        var launch = Math.max(0, Number(s.launchCount) || 0);
+        if (!launch) {
+            if (id === 'game_abyss') launch = Math.max(0, Number(gd.abyssGamesPlayed) || 0);
+            else if (id === 'game_starlit') launch = Math.max(0, Number(gd.starlitGamesPlayed) || 0);
+        }
+        var play = Math.max(0, Number(s.totalPlayTime) || 0);
+        list.push({ id: id, name: info.name, icon: info.icon, color: info.color, launch: launch, play: play });
+    });
+    var played = list.filter(function(g) { return g.launch > 0 || g.play > 0; });
+    played.sort(function(a, b) { return (b.play - a.play) || (b.launch - a.launch); });
+    var favorites = (gd.favorites || []).map(function(id) {
+        return YEAR_REVIEW_GAME_INFO[id] ? YEAR_REVIEW_GAME_INFO[id].name : null;
+    }).filter(Boolean);
+    var totalPlay = played.reduce(function(s, g) { return s + g.play; }, 0);
+    return {
+        played: played,
+        longest: played.length ? played[0] : null,
+        favorites: favorites,
+        totalPlay: totalPlay
+    };
+}
+
+function _yrCollectPass() {
+    var res = { s1: null, s2: null };
+    try {
+        if (typeof _passBuildSeason1Stats === 'function') {
+            var a1 = null;
+            if (typeof _passEnsureSeasonArchive === 'function') a1 = _passEnsureSeasonArchive(1);
+            else if (typeof getPassArchivedSeasonData === 'function') a1 = getPassArchivedSeasonData(1);
+            if (a1) {
+                var st1 = _passBuildSeason1Stats(a1);
+                res.s1 = { pct: _yrClampPct(st1.overallPct), level: Math.max(0, Number(a1.level) || 0) };
+            }
+        }
+        if (typeof _passBuildProgressStats === 'function') {
+            var live = _passBuildProgressStats();
+            var pd = (typeof getPassData === 'function') ? getPassData() : null;
+            if (live) res.s2 = { pct: _yrClampPct(live.overallPct), level: pd ? Math.max(0, Number(pd.level) || 0) : 0 };
+        }
+    } catch (e) {}
+    return res;
+}
+
+function _yrClampPct(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return 0;
+    return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function _yrBuildData() {
+    var user = _yrGetUser();
+    var regTs = (user && user.createdAt) ? new Date(user.createdAt).getTime() : null;
+    var isNewUser = !regTs || regTs >= YEAR_REVIEW_CUTOFF;
+    var gd = (user && user.gameData) || {};
+    return {
+        user: user,
+        username: (user && user.username) || '',
+        userId: (user && user.userId) || '',
+        isNewUser: isNewUser,
+        regTs: regTs,
+        joinDays: regTs ? Math.max(0, Math.floor((YEAR_REVIEW_CUTOFF - regTs) / 86400000)) : 0,
+        checkin: _yrCollectCheckins(user),
+        games: _yrCollectGames(user),
+        pass: _yrCollectPass(),
+        level: Math.max(1, Number(gd.level) || 1),
+        exp: Math.max(0, Number(gd.exp) || 0),
+        expToNext: Math.max(0, Number(gd.expToNext) || 0),
+        totalExp: Math.max(0, Number(gd.totalExp) || 0)
+    };
+}
+
+// 通用回顾页外壳
+function _yrShell(opt) {
+    return ''
+        + '<div class="yr-page">'
+        +   '<div class="yr-tag">' + (opt.tag || '') + '</div>'
+        +   '<h2 class="yr-title">' + (opt.title || '') + '</h2>'
+        +   (opt.big ? '<div class="yr-big">' + opt.big + '</div>' : '')
+        +   (opt.sub ? '<div class="yr-sub">' + opt.sub + '</div>' : '')
+        +   (opt.extra || '')
+        +   (opt.desc ? '<p class="yr-desc">' + opt.desc + '</p>' : '')
+        +   (opt.comment ? '<div class="yr-comment"><i class="fas fa-quote-left"></i><span>' + opt.comment + '</span></div>' : '')
+        +   (opt.flavor ? '<div class="yr-flavor">' + opt.flavor + '</div>' : '')
+        + '</div>';
+}
+
+function _yrGameChips(games, limit) {
+    if (!games.length) return '';
+    var arr = games.slice(0, limit || 5);
+    var html = '<div class="yr-chips">';
+    arr.forEach(function(g) {
+        html += '<div class="yr-chip" style="--chip-color:' + g.color + ';">'
+            + '<i class="fas ' + g.icon + '"></i><span>' + g.name + '</span>'
+            + (g.play > 0 ? '<em>' + _yrFormatDuration(g.play) + '</em>' : '')
+            + '</div>';
+    });
+    if (games.length > arr.length) {
+        html += '<div class="yr-chip more"><span>+' + (games.length - arr.length) + ' 款</span></div>';
+    }
+    html += '</div>';
+    return html;
+}
+
+// 构建全部回顾步骤
+function _yrBuildSteps(data) {
+    var steps = [];
+    var ck = data.checkin, gm = data.games, ps = data.pass;
+
+    // 0 · 封面
+    steps.push({
+        type: 'cover',
+        html: ''
+            + '<div class="yr-cover">'
+            +   '<div class="yr-cover-kicker">PRE LAUNCHER · 2026 YEAR IN REVIEW</div>'
+            +   '<h1 class="yr-cover-title">2026<span>年度回顾</span></h1>'
+            +   '<div class="yr-cover-user"><i class="fas fa-user-astronaut"></i> @' + (data.username || 'traveler') + '</div>'
+            +   '<p class="yr-cover-sub">从你注册的那天，到 2026.12.28 04:00，<br>我们把这一年重新读了一遍。</p>'
+            +   '<button class="yr-start-btn" type="button" id="yrStartBtn">开始回顾<i class="fas fa-arrow-right"></i></button>'
+            + '</div>'
+    });
+
+    // 1 · 加入
+    var joinComment = data.joinDays >= 300 ? '几乎整整一年，你已经把这里当成了日常。'
+        : (data.joinDays >= 100 ? '一百多天的相处，足够让陌生慢慢变成熟悉。'
+        : '不算长，但足够让一些东西开始生长。');
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '01 · 相遇',
+            title: '故事开始的地方',
+            big: _yrFormatDate(data.regTs),
+            sub: '到今天，你已经和 PRE 一起走过 <b data-count="' + data.joinDays + '">0</b> 天',
+            desc: '账号 ID：' + (data.userId || '—'),
+            comment: joinComment,
+            flavor: '那一天你点下「注册」，并不知道后来会在这里遇到什么。'
+        })
+    });
+
+    // 2 · 第一次签到
+    if (ck.first) {
+        steps.push({
+            type: 'simple',
+            html: _yrShell({
+                tag: '02 · 第一次',
+                title: '你第一次签到的那天',
+                big: _yrFormatDate(ck.first + 'T00:00:00+08:00'),
+                sub: '那是你在这个启动器里，留下的第一个日常',
+                comment: '所有的坚持，都是从这样普通的一天开始的。',
+                flavor: '像在一张空白日历上落下第一个墨点——从那一刻起，日子开始有了痕迹。'
+            })
+        });
+    } else {
+        steps.push({
+            type: 'simple',
+            html: _yrShell({
+                tag: '02 · 第一次',
+                title: '你第一次签到的那天',
+                big: '还没有记录',
+                sub: '属于你的第一次签到，还在前面等着',
+                comment: '有些故事开局慢一点，但依然值得期待。',
+                flavor: '日历还是空的——空白本身，也是一种开始。'
+            })
+        });
+    }
+
+    // 3 · 年度签到记录
+    var monthsHtml = '<div class="yr-months">';
+    for (var mi = 0; mi < 12; mi++) {
+        var cnt = ck.months[mi] || 0;
+        var lv = cnt >= 20 ? 4 : (cnt >= 12 ? 3 : (cnt >= 5 ? 2 : (cnt >= 1 ? 1 : 0)));
+        monthsHtml += '<div class="yr-month lv' + lv + '" title="' + (mi + 1) + '月 · ' + cnt + ' 次"><span>' + (mi + 1) + '</span></div>';
+    }
+    monthsHtml += '</div>';
+    var ckComment = ck.yearCount >= 200 ? '你几乎把每一天都折进了签到日历。'
+        : (ck.yearCount >= 100 ? '一年里有一多半的日子，你都来过。'
+        : (ck.yearCount >= 30 ? '不算频繁，但每一次都算数。'
+        : '你的出现总是轻描淡写，却从未真正缺席。'));
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '03 · 日常',
+            title: '这一年的签到记录',
+            big: '<b data-count="' + ck.yearCount + '">0</b> 天',
+            sub: '实际签到 ' + ck.yearCheckin + ' 天 · 补签 ' + ck.yearMakeup + ' 天 · 最长连续 <b data-count="' + ck.maxStreak + '">0</b> 天',
+            extra: monthsHtml,
+            comment: ckComment,
+            flavor: '数字不会说话，但它记得你每一次点下「签到」时的心情。'
+        })
+    });
+
+    // 4 · 游戏足迹
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '04 · 足迹',
+            title: '这一年，你玩过的小游戏',
+            big: gm.played.length ? '<b data-count="' + gm.played.length + '">0</b> 款' : '还没有足迹',
+            sub: gm.played.length ? '总共留下了 ' + _yrFormatDuration(gm.totalPlay) + ' 的游玩时光' : '大厅里的游戏还在等你去试第一局',
+            extra: _yrGameChips(gm.played, 5),
+            comment: gm.played.length >= 6 ? '你几乎把大厅里的每一款小游戏都尝了个遍。'
+                : (gm.played.length >= 3 ? '你在几款游戏之间来回穿梭，乐此不疲。'
+                : '你更像个安静的旁观者，偶尔下场玩一局。'),
+            flavor: '那些短暂的对局，也是一年里真实存在过的快乐。'
+        })
+    });
+
+    // 5 · 最长游玩
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '05 · 偏爱',
+            title: '停留最久的那款游戏',
+            big: gm.longest ? _yrFormatDuration(gm.longest.play) : '—',
+            sub: gm.longest ? '《' + gm.longest.name + '》 · 启动 ' + gm.longest.launch + ' 次' : '还没有哪款游戏让你停留太久',
+            comment: gm.longest ? '原来你把最多的时间，留给了它。' : '也许真正让你着迷的东西，还在未来的某个入口后面。',
+            flavor: '时间花在哪里，热爱就藏在哪里。'
+        })
+    });
+
+    // 6 · 游戏收藏
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '06 · 收藏',
+            title: '被你放进收藏夹的游戏',
+            big: '<b data-count="' + gm.favorites.length + '">0</b> 个',
+            sub: gm.favorites.length ? '它们是你反复回头的地方' : '收藏夹还空着',
+            extra: gm.favorites.length ? '<div class="yr-chips">' + gm.favorites.map(function(n) {
+                return '<div class="yr-chip"><i class="fas fa-heart"></i><span>' + n + '</span></div>';
+            }).join('') + '</div>' : '',
+            comment: gm.favorites.length ? '你把它们放进收藏夹，像把喜欢的东西摆在书桌最显眼的位置。'
+                : '收藏夹还是空的，也许你喜欢的东西还在路上。',
+            flavor: '收藏是一种无声的偏爱。'
+        })
+    });
+
+    // 7 · 赛季
+    var s1Html = ps.s1 ? ('<div class="yr-season-card s1"><div class="yr-season-name">第一赛季「初始化」</div><div class="yr-season-pct">' + ps.s1.pct + '%</div><div class="yr-season-meta">通行证等级 ' + ps.s1.level + ' 级</div></div>')
+        : '<div class="yr-season-card empty"><div class="yr-season-name">第一赛季「初始化」</div><div class="yr-season-pct">—</div><div class="yr-season-meta">暂无赛季记录</div></div>';
+    var s2Html = ps.s2 ? ('<div class="yr-season-card s2"><div class="yr-season-name">第二赛季「锚点」</div><div class="yr-season-pct">' + ps.s2.pct + '%</div><div class="yr-season-meta">通行证等级 ' + ps.s2.level + ' 级</div></div>')
+        : '<div class="yr-season-card empty"><div class="yr-season-name">第二赛季「锚点」</div><div class="yr-season-pct">—</div><div class="yr-season-meta">暂无赛季记录</div></div>';
+    var maxPct = Math.max(ps.s1 ? ps.s1.pct : 0, ps.s2 ? ps.s2.pct : 0);
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '07 · 赛季',
+            title: '你在赛季里走过的路',
+            big: maxPct >= 100 ? '全部完成' : (maxPct >= 80 ? '几乎圆满' : '还在路上'),
+            sub: maxPct > 0 ? '最高完成度 ' + maxPct + '%' : '新赛季的故事才刚刚翻开',
+            extra: '<div class="yr-seasons">' + s1Html + s2Html + '</div>',
+            comment: maxPct >= 80 ? '你在赛季里投入的认真，藏都藏不住。'
+                : (maxPct >= 40 ? '不疾不徐，但你确实一直在往前走。'
+                : '赛季很长，你有自己的节奏。'),
+            flavor: '每一级经验，都是一段不能跳过的路。'
+        })
+    });
+
+    // 8 · 等级
+    steps.push({
+        type: 'simple',
+        html: _yrShell({
+            tag: '08 · 成长',
+            title: '账户等级的成长',
+            big: 'Lv.<b data-count="' + data.level + '">0</b>',
+            sub: '累计经验 ' + data.totalExp + ' EXP',
+            extra: '<div class="yr-level-bar"><i style="width:' + Math.max(4, Math.min(100, data.expToNext > 0 ? Math.round(data.exp / data.expToNext * 100) : 100)) + '%"></i></div>',
+            comment: data.level >= 50 ? '账户等级的数字，是你一次次登录积累出来的勋章。'
+                : (data.level >= 20 ? '成长不喧哗，却在每一次登录里悄悄发生。'
+                : '路还长，数字会慢慢长成你想要的样子。'),
+            flavor: '等级不会替你说谎，它只是把你做过的事数了一遍。'
+        })
+    });
+
+    // 9 · 信件
+    steps.push({
+        type: 'letter',
+        html: _yrLetterHtml(data)
+    });
+
+    return steps;
+}
+
+function _yrLetterHtml(data) {
+    var name = data.username || '旅人';
+    var gm = data.games, ck = data.checkin;
+    var paragraphs = [];
+    paragraphs.push('亲爱的 ' + name + '：');
+    paragraphs.push('写下这封信的时候，启动器里还留着你在 ' + _yrFormatDate(data.regTs) + ' 留下的第一行记录。从那天到 2026 年的最后一段日子，你一共在这里出现了 ' + data.joinDays + ' 天。');
+    paragraphs.push(ck.yearCount > 0
+        ? '这一年你累计签到了 ' + ck.yearCount + ' 天（其中实际签到 ' + ck.yearCheckin + ' 天、补签 ' + ck.yearMakeup + ' 天），最长一次连续坚持了 ' + ck.maxStreak + ' 天。这些数字看起来不起眼，可它们是由一个个具体的清晨和深夜拼起来的。'
+        : '这一年你的签到记录还很安静。没关系，有些习惯不需要从年初开始，随时都可以。');
+    paragraphs.push(gm.played.length > 0
+        ? '你玩过 ' + gm.played.length + ' 款小游戏' + (gm.longest ? '，其中在《' + gm.longest.name + '》里停留了 ' + _yrFormatDuration(gm.longest.play) : '') + '。我们不知道那些时刻你心情如何，但希望至少有几局，是笑着结束的。'
+        : '大厅里的游戏，你大多只是路过。我们并不着急，入口会一直在那里。');
+    paragraphs.push('账户升到了 Lv.' + data.level + '，第一赛季' + (data.pass.s1 ? '完成度 ' + data.pass.s1.pct + '%' : '的故事你没有留下太多记录') + '，第二赛季' + (data.pass.s2 ? '完成度 ' + data.pass.s2.pct + '%' : '才刚翻开第一页') + '。这些进度条不会评判你，它们只是替时间做了记号。');
+    paragraphs.push('谢谢你愿意在这一年里，一次又一次地打开 PRE Launcher。愿新的一年里，你仍有心情为一场小小的胜利开心，也仍有耐心陪自己慢慢变好。');
+    paragraphs.push('—— PRE Launcher 全体');
+
+    var claimedKey = 'year_review_2026_claimed_' + (data.username || 'guest');
+    var claimed = false;
+    try { claimed = localStorage.getItem(claimedKey) === '1'; } catch (e) { claimed = false; }
+
+    return ''
+        + '<div class="yr-letter">'
+        +   '<div class="yr-letter-head"><i class="fas fa-envelope-open-text"></i><span>来自 PRE 的一封信</span></div>'
+        +   '<div class="yr-letter-body">' + paragraphs.map(function(p, i) {
+                return '<p class="' + (i === 0 ? 'salute' : (i === paragraphs.length - 1 ? 'sign' : '')) + '">' + p + '</p>';
+            }).join('') + '</div>'
+        +   '<div class="yr-attachment">'
+        +       '<div class="yr-attach-title"><i class="fas fa-paperclip"></i> 信件附件</div>'
+        +       '<div class="yr-attach-list">'
+        +           '<div class="yr-attach-item"><div class="yr-attach-icon" style="background:rgba(142,124,255,.16);color:#b6a8ff;"><i class="fas fa-clock-rotate-left"></i></div><div><div class="yr-attach-name">2026 年度回顾</div><div class="yr-attach-type">纪念徽章</div></div></div>'
+        +           '<div class="yr-attach-item"><div class="yr-attach-icon" style="background:rgba(255,157,92,.16);color:#ffb37a;"><i class="fas fa-envelope-open-text"></i></div><div><div class="yr-attach-name">2026 特别感谢</div><div class="yr-attach-type">可使用 · 使用后获得 2000 PRE Coin</div></div></div>'
+        +       '</div>'
+        +       '<button class="yr-claim-btn' + (claimed ? ' claimed' : '') + '" type="button" id="yrClaimBtn"' + (claimed ? ' disabled' : '') + '>'
+        +           (claimed ? '<i class="fas fa-check"></i> 附件已领取' : '<i class="fas fa-gift"></i> 领取附件')
+        +       '</button>'
+        +       '<div class="yr-claim-tip">领取后自动归入仓库，每个账户仅可领取一次</div>'
+        +   '</div>'
+        + '</div>';
+}
+
+// 打开 2026 年度回顾全屏弹窗
+function openYearReviewModal() {
+    var old = document.getElementById('yearReviewModal');
+    if (old) old.remove();
+    document.removeEventListener('keydown', _yrKeyHandler);
+
+    var data = _yrBuildData();
+    var overlay = document.createElement('div');
+    overlay.id = 'yearReviewModal';
+    overlay.className = 'yr-overlay';
+
+    if (data.isNewUser) {
+        overlay.innerHTML = ''
+            + '<div class="yr-bg"></div><div class="yr-glow g1"></div><div class="yr-glow g2"></div><div class="yr-glow g3"></div><div class="yr-stars"></div>'
+            + '<div class="yr-newuser">'
+            +   '<div class="yr-newuser-icon"><i class="fas fa-seedling"></i></div>'
+            +   '<div class="yr-newuser-title">2026 年度回顾</div>'
+            +   '<p class="yr-newuser-text">看起来是新用户呢，只能来年再查看新数据啦<br>检测到您是新用户，故未产生 2026 年度回顾数据</p>'
+            +   '<button class="yr-nav-btn primary" type="button" id="yrNewUserClose">关闭活动</button>'
+            + '</div>';
+        document.body.appendChild(overlay);
+        requestAnimationFrame(function() { overlay.classList.add('show'); });
+        var closeBtn = document.getElementById('yrNewUserClose');
+        if (closeBtn) closeBtn.addEventListener('click', closeYearReviewModal);
+        return;
+    }
+
+    var steps = _yrBuildSteps(data);
+    overlay.innerHTML = ''
+        + '<div class="yr-bg"></div><div class="yr-glow g1"></div><div class="yr-glow g2"></div><div class="yr-glow g3"></div><div class="yr-stars"></div>'
+        + '<button class="yr-close" type="button" id="yrCloseBtn" title="关闭"><i class="fas fa-times"></i></button>'
+        + '<div class="yr-progress"><i id="yrProgressFill"></i></div>'
+        + '<div class="yr-stage" id="yrStage"></div>'
+        + '<div class="yr-footer">'
+        +   '<button class="yr-nav-btn ghost" type="button" id="yrPrevBtn"><i class="fas fa-chevron-left"></i> 上一页</button>'
+        +   '<div class="yr-dots" id="yrDots"></div>'
+        +   '<button class="yr-nav-btn primary" type="button" id="yrNextBtn">继续 <i class="fas fa-arrow-right"></i></button>'
+        + '</div>';
+    document.body.appendChild(overlay);
+
+    var state = { data: data, steps: steps, step: 0 };
+
+    function render() {
+        var stage = document.getElementById('yrStage');
+        if (!stage) return;
+        stage.innerHTML = '<div class="yr-step-wrap">' + state.steps[state.step].html + '</div>';
+        stage.classList.remove('yr-anim');
+        void stage.offsetWidth;
+        stage.classList.add('yr-anim');
+
+        var fill = document.getElementById('yrProgressFill');
+        if (fill) fill.style.width = (state.step / (state.steps.length - 1) * 100) + '%';
+
+        var dots = document.getElementById('yrDots');
+        if (dots) {
+            dots.innerHTML = state.steps.map(function(s, i) {
+                return '<i class="yr-dot' + (i === state.step ? ' active' : '') + (i < state.step ? ' done' : '') + '" data-step="' + i + '"></i>';
+            }).join('');
+        }
+        var prevBtn = document.getElementById('yrPrevBtn');
+        if (prevBtn) prevBtn.disabled = state.step === 0;
+        var nextBtn = document.getElementById('yrNextBtn');
+        if (nextBtn) {
+            if (state.step >= state.steps.length - 1) {
+                nextBtn.innerHTML = '完成回顾 <i class="fas fa-check"></i>';
+            } else {
+                nextBtn.innerHTML = '继续 <i class="fas fa-arrow-right"></i>';
+            }
+        }
+        _yrAnimateNumbers(stage);
+
+        var startBtn = document.getElementById('yrStartBtn');
+        if (startBtn) {
+            startBtn.addEventListener('click', function() {
+                state.step = 1;
+                render();
+            });
+        }
+        var claimBtn = document.getElementById('yrClaimBtn');
+        if (claimBtn) claimBtn.addEventListener('click', _yrClaimAttachment);
+    }
+
+    function next() {
+        if (state.step < state.steps.length - 1) {
+            state.step++;
+            render();
+        } else {
+            closeYearReviewModal();
+        }
+    }
+    function prev() {
+        if (state.step > 0) {
+            state.step--;
+            render();
+        }
+    }
+
+    overlay.addEventListener('click', function(e) {
+        var dot = e.target.closest('.yr-dot');
+        if (dot) {
+            state.step = parseInt(dot.getAttribute('data-step'), 10) || 0;
+            render();
+        }
+    });
+    var closeBtn2 = document.getElementById('yrCloseBtn');
+    if (closeBtn2) closeBtn2.addEventListener('click', closeYearReviewModal);
+    var prevBtn2 = document.getElementById('yrPrevBtn');
+    if (prevBtn2) prevBtn2.addEventListener('click', prev);
+    var nextBtn2 = document.getElementById('yrNextBtn');
+    if (nextBtn2) nextBtn2.addEventListener('click', next);
+
+    document.addEventListener('keydown', _yrKeyHandler);
+    render();
+    requestAnimationFrame(function() { overlay.classList.add('show'); });
+}
+
+function _yrKeyHandler(e) {
+    if (!document.getElementById('yearReviewModal')) {
+        document.removeEventListener('keydown', _yrKeyHandler);
+        return;
+    }
+    if (e.key === 'Escape') closeYearReviewModal();
+}
+
+function closeYearReviewModal() {
+    var modal = document.getElementById('yearReviewModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    setTimeout(function() {
+        if (modal.parentNode) modal.parentNode.removeChild(modal);
+    }, 320);
+    document.removeEventListener('keydown', _yrKeyHandler);
+}
+
+// 数字滚动动效
+function _yrAnimateNumbers(root) {
+    var items = root.querySelectorAll('[data-count]');
+    items.forEach(function(el) {
+        var target = parseInt(el.getAttribute('data-count'), 10);
+        if (isNaN(target)) return;
+        var start = 0;
+        var dur = 900;
+        var t0 = null;
+        function tick(ts) {
+            if (!t0) t0 = ts;
+            var p = Math.min(1, (ts - t0) / dur);
+            var eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(start + (target - start) * eased);
+            if (p < 1) requestAnimationFrame(tick);
+            else el.textContent = target;
+        }
+        requestAnimationFrame(tick);
+    });
+}
+
+// 领取信件附件
+function _yrClaimAttachment() {
+    var data = _yrBuildData();
+    var key = 'year_review_2026_claimed_' + (data.username || 'guest');
+    var claimed = false;
+    try { claimed = localStorage.getItem(key) === '1'; } catch (e) { claimed = false; }
+    if (claimed) {
+        if (typeof showToast === 'function') showToast({ type: 'info', title: '已领取', message: '该信件附件已经领取过了' });
+        return;
+    }
+    if (typeof warehouseAddItem !== 'function') {
+        if (typeof showToast === 'function') showToast({ type: 'error', title: '领取失败', message: '仓库系统未就绪，请稍后重试' });
+        return;
+    }
+    warehouseAddItem('badge_2026_review', 1, '2026 年度回顾信件附件', true);
+    warehouseAddItem('year2026_thanks', 1, '2026 年度回顾信件附件', true);
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+    var btn = document.getElementById('yrClaimBtn');
+    if (btn) {
+        btn.classList.add('claimed');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-check"></i> 附件已领取';
+    }
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '领取成功', message: '已获得纪念徽章「2026 年度回顾」与「2026 特别感谢」，可在仓库中使用后者获得 2000 PRE Coin' });
+    }
+}
+
+window.openYearReviewModal = openYearReviewModal;
+window.closeYearReviewModal = closeYearReviewModal;
 
 window.eventAnnouncementData = eventAnnouncementData;
 window.passAnnouncementData = passAnnouncementData;

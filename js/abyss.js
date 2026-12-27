@@ -2669,6 +2669,7 @@ function renderHub() {
   if (hubTab === 'challenge' && !challengeOpen) hubTab = 'sanctum';
   const tabs = [
     ['sanctum', '⚒️ 圣所'],
+    ['upgrade', '🔨 强化'],
     ['challenge', challengeOpen ? '🏆 挑战' : '🔒 挑战', !challengeOpen],
     ['ach', '🏆 成就'], ['codex', '📖 图鉴'],
     ['weapon', '⚔️ 武器'], ['skill', '✨ 技能'], ['stats', '📊 统计'], ['settings', '⚙️ 设置'],
@@ -2676,59 +2677,6 @@ function renderHub() {
   let content = '';
 
   if (hubTab === 'sanctum') {
-    // 科技树渲染：按层分组，每层横向排列节点，层间用连接线相连
-    const tierNames = { 1: '基础三围', 2: '次级属性', 3: '功能强化', 4: '终极能力' };
-    const tierHtml = UPGRADE_TIERS.map((tier, idx) => {
-      const unlocked = tierUnlocked(tier);
-      const maxed = tierMaxed(tier);
-      const nodes = UPGRADES.filter(up => up.tier === tier).map(up => {
-        const lv = u[up.id] || 0;
-        const upMaxed = lv >= up.max;
-        const cost = up.cost(lv);
-        const can = unlocked && !upMaxed && S.meta.soulDust >= cost;
-        const pct = Math.round(lv / up.max * 100);
-        return `<div class="tech-node ${upMaxed ? 'maxed' : ''} ${unlocked ? '' : 'locked'}" ${unlocked ? '' : 'data-locked="1"'}>
-          <div class="tech-node-ico">${up.i}</div>
-          <div class="tech-node-name">${up.n} <span class="tech-node-lv">Lv.${lv}/${up.max}</span></div>
-          <div class="tech-node-desc">${up.d}</div>
-          <div class="bar slim" style="margin-top:7px"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#ffcb5c,#ff8a3d)"></div></div>
-          <div class="tech-node-foot">
-            ${upMaxed
-              ? `<span class="pill tag-gold">已满级</span>`
-              : unlocked
-                ? `<span class="cost">✨ ${fmt(cost)}</span>
-                   <button class="btn btn-sm ${can ? 'btn-arcane' : 'btn-ghost'}" ${can ? '' : 'disabled'} onclick="buyUpgrade('${up.id}')">升级</button>`
-                : `<span class="pill" style="color:var(--dim)">🔒 未解锁</span>`}
-          </div>
-        </div>`;
-      }).join('');
-      const connector = idx < UPGRADE_TIERS.length - 1
-        ? `<div class="tech-connector ${maxed ? 'done' : ''}"><div class="tech-connector-line"></div><div class="tech-connector-label">${maxed ? '✦ 已解锁下一层' : '↑ 满级后解锁下一层'}</div></div>`
-        : '';
-      return `<div class="tech-tier" data-tier="${tier}">
-        <div class="tech-tier-head">
-          <span class="tech-tier-badge">F${['1','2','3','4'][idx]}</span>
-          <span class="tech-tier-name">${tierNames[tier]}</span>
-          ${maxed ? '<span class="pill tag-jade" style="margin-left:auto">已完成</span>' : unlocked ? '<span class="pill" style="margin-left:auto">进行中</span>' : '<span class="pill" style="margin-left:auto">🔒 锁定</span>'}
-        </div>
-        <div class="tech-nodes">${nodes}</div>
-      </div>${connector}`;
-    }).join('');
-    const upgHtml = `<div class="tech-tree">${tierHtml}</div>`;
-
-    const boonUnlocked = allUpgradesMaxed();
-    const boonMaxedCnt = UPGRADES.filter(up => (u[up.id] || 0) >= up.max).length;
-    const boonCard = `<div class="card" style="margin-top:16px">
-      <div class="card-h"><span>🌠</span><div><div class="card-t">开局增益</div><div class="card-sub">PRE-RUN BOONS · ${boonUnlocked ? '已解锁' : '完成全部魂尘强化后解锁'}</div></div>
-        <div style="margin-left:auto" class="pill ${boonUnlocked ? 'tag-jade' : ''}">${boonUnlocked ? '已解锁' : boonMaxedCnt + ' / ' + UPGRADES.length + ' 项满级'}</div>
-      </div>
-      <div class="small dim" style="line-height:1.9">
-        ${boonUnlocked
-          ? '踏入深渊前可配置开局增益：最多选择 <b>3</b> 个技能与 <b>2</b> 项属性增益，并使用魂尘购买。属性增益可点击「+ / ++」突破，消耗魂尘大幅提升，两者互斥。<br>若本局选择「放弃冒险」，结算时选择「放弃领取」会把开局增益消耗的魂尘<b style="color:var(--jade)">全额退还</b>，但本局魂尘奖励一并放弃；选择「领取奖励」则保留魂尘奖励，开局增益花费不退还。'
-          : '将全部魂尘强化升至满级后解锁：进入游戏前可用魂尘购买技能与属性增益（最多 3 个技能 + 2 项属性增益，可突破）。'}
-      </div>
-    </div>`;
-
     // 深渊叠加 · 玩法说明卡片（通关第 5 层时触发，无需预先开启）
     const stackUnlocked = (S.meta.ngPlus || 0) >= STACK_UNLOCK_NG;
     const runActive = !!S.runSave;
@@ -2846,15 +2794,72 @@ function renderHub() {
       </div>
       ${stackCard}
       ${weeklyCard}
-    </div>
-    <div class="card" style="margin-top:16px">
+    </div>`;
+    startPwRefreshTimer();
+  }
+
+  if (hubTab === 'upgrade') {
+    // 科技树渲染：按层分组，每层横向排列节点，层间用连接线相连
+    const tierNames = { 1: '基础三围', 2: '次级属性', 3: '功能强化', 4: '终极能力' };
+    const tierHtml = UPGRADE_TIERS.map((tier, idx) => {
+      const unlocked = tierUnlocked(tier);
+      const maxed = tierMaxed(tier);
+      const nodes = UPGRADES.filter(up => up.tier === tier).map(up => {
+        const lv = u[up.id] || 0;
+        const upMaxed = lv >= up.max;
+        const cost = up.cost(lv);
+        const can = unlocked && !upMaxed && S.meta.soulDust >= cost;
+        const pct = Math.round(lv / up.max * 100);
+        return `<div class="tech-node ${upMaxed ? 'maxed' : ''} ${unlocked ? '' : 'locked'}" ${unlocked ? '' : 'data-locked="1"'}>
+          <div class="tech-node-ico">${up.i}</div>
+          <div class="tech-node-name">${up.n} <span class="tech-node-lv">Lv.${lv}/${up.max}</span></div>
+          <div class="tech-node-desc">${up.d}</div>
+          <div class="bar slim" style="margin-top:7px"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#ffcb5c,#ff8a3d)"></div></div>
+          <div class="tech-node-foot">
+            ${upMaxed
+              ? `<span class="pill tag-gold">已满级</span>`
+              : unlocked
+                ? `<span class="cost">✨ ${fmt(cost)}</span>
+                   <button class="btn btn-sm ${can ? 'btn-arcane' : 'btn-ghost'}" ${can ? '' : 'disabled'} onclick="buyUpgrade('${up.id}')">升级</button>`
+                : `<span class="pill" style="color:var(--dim)">🔒 未解锁</span>`}
+          </div>
+        </div>`;
+      }).join('');
+      const connector = idx < UPGRADE_TIERS.length - 1
+        ? `<div class="tech-connector ${maxed ? 'done' : ''}"><div class="tech-connector-line"></div><div class="tech-connector-label">${maxed ? '✦ 已解锁下一层' : '↑ 满级后解锁下一层'}</div></div>`
+        : '';
+      return `<div class="tech-tier" data-tier="${tier}">
+        <div class="tech-tier-head">
+          <span class="tech-tier-badge">F${['1','2','3','4'][idx]}</span>
+          <span class="tech-tier-name">${tierNames[tier]}</span>
+          ${maxed ? '<span class="pill tag-jade" style="margin-left:auto">已完成</span>' : unlocked ? '<span class="pill" style="margin-left:auto">进行中</span>' : '<span class="pill" style="margin-left:auto">🔒 锁定</span>'}
+        </div>
+        <div class="tech-nodes">${nodes}</div>
+      </div>${connector}`;
+    }).join('');
+    const upgHtml = `<div class="tech-tree">${tierHtml}</div>`;
+
+    const boonUnlocked = allUpgradesMaxed();
+    const boonMaxedCnt = UPGRADES.filter(up => (u[up.id] || 0) >= up.max).length;
+    const boonCard = `<div class="card" style="margin-top:16px">
+      <div class="card-h"><span>🌠</span><div><div class="card-t">开局增益</div><div class="card-sub">PRE-RUN BOONS · ${boonUnlocked ? '已解锁' : '完成全部魂尘强化后解锁'}</div></div>
+        <div style="margin-left:auto" class="pill ${boonUnlocked ? 'tag-jade' : ''}">${boonUnlocked ? '已解锁' : boonMaxedCnt + ' / ' + UPGRADES.length + ' 项满级'}</div>
+      </div>
+      <div class="small dim" style="line-height:1.9">
+        ${boonUnlocked
+          ? '踏入深渊前可配置开局增益：最多选择 <b>3</b> 个技能与 <b>2</b> 项属性增益，并使用魂尘购买。属性增益可点击「+ / ++」突破，消耗魂尘大幅提升，两者互斥。<br>若本局选择「放弃冒险」，结算时选择「放弃领取」会把开局增益消耗的魂尘<b style="color:var(--jade)">全额退还</b>，但本局魂尘奖励一并放弃；选择「领取奖励」则保留魂尘奖励，开局增益花费不退还。'
+          : '将全部魂尘强化升至满级后解锁：进入游戏前可用魂尘购买技能与属性增益（最多 3 个技能 + 2 项属性增益，可突破）。'}
+      </div>
+    </div>`;
+
+    content = `
+    <div class="card">
       <div class="card-h"><span>⚒️</span><div><div class="card-t">魂尘强化</div><div class="card-sub">PERMANENT UPGRADES · 永久生效 · 逐层解锁</div></div>
         <div style="margin-left:auto" class="pill tag-gold">✨ ${fmt(S.meta.soulDust)} 可用</div>
       </div>
       ${upgHtml}
     </div>
     ${boonCard}`;
-    startPwRefreshTimer();
   }
 
   if (hubTab === 'challenge') {

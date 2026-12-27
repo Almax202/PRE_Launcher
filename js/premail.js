@@ -4,6 +4,19 @@ function _mailItemIconHtml(icon, color) {
     return '<i class="' + icon + '"' + (color ? ' style="color:' + color + ';"' : '') + '></i>';
 }
 
+// 邮件系统二次确认：统一使用启动器默认确认弹窗样式，旧弹窗与浏览器原生弹窗作为兜底
+function mailConfirm(opts) {
+    if (typeof window.showLauncherConfirm === 'function') {
+        window.showLauncherConfirm(opts);
+        return;
+    }
+    if (typeof showConfirm === 'function') {
+        showConfirm(opts.title, opts.desc, opts.onConfirm);
+        return;
+    }
+    if (window.confirm && window.confirm(opts.desc)) opts.onConfirm();
+}
+
 var mailSystem = {
     MAX_MAILS: 200,
     MAX_HISTORY: 200,
@@ -1681,6 +1694,40 @@ var mailSystem = {
                 }
             ]
         },
+        {
+            version: 44,
+            date: "2026-12-27",
+            mails: [
+                {
+                    id: 'compensation_mail_20261227',
+                    title: '2026-12-27 版本更新补偿',
+                    sender: 'PRE Launcher',
+                    content: '亲爱的用户，您好！\n\n感谢您一直以来对 PRE Launcher 的支持与厚爱。GrainOS 1.0.0.0 重大版本更新现已发布：启动器版本号体系自本版本起全面升级为 GrainOS X.X.X.X，不再以 RC 开头；「关于启动器」「版本更新记录」与「开发者公告」统一为白底标题栏、粉色竖条标题的设置页风格，「关于启动器」内部改为左侧边栏 + 右侧内容区，并新增账户资料管理、密码 + 验证码双重安全验证与「系统更新」条目。\n\n每日任务新增日常 / 周常独立计算的「活跃度」系统与层级奖励侧边栏，每日签到固定获得 10 点日常活跃度并支持补领；同时上线「2027 新年签到」限时活动与「2026 年度回顾」特殊活动，活动中心与活动公告重构为全屏框架并新增「开发者调试」菜单。此外，音乐播放器新增删除歌曲，大厅搜索新增清空最近搜索，仓库新增材料转换弹窗与 lottery 奖池开关，并集中修复了版本更新记录、赛季完成度、活动中心与幸运抽奖机等多项问题。\n\n为感谢您在本次版本更新前已完成账户注册，我们特为您奉上经验值补给卡 Ⅰ ×1、经验值加成卡 Ⅰ ×1 与 300 PRE Coin 作为版本更新补偿。经验值补给卡 Ⅰ 使用后获得 300 点经验值，将立即对您的账户等级生效；经验值加成卡 Ⅰ 使用后 30 分钟内经验获取提升 5%（可与不同类型加成卡叠加，同类型不可叠加，最多同时 5 张）；300 PRE Coin 将在领取后直接计入您的 PRE Coin 账户。领取后物品将发放至您的仓库。\n\n本邮件发放对象为 2026-12-27 15:30:00 (UTC+8) 之前完成注册的账户；\n领取有效期截至 2027-01-04 04:00:00 (UTC+8)，逾期未领取将无法补发，请及时领取。\n\n祝您使用愉快！',
+                    attachments: [
+                        {
+                            name: '经验值补给卡 Ⅰ',
+                            type: 'warehouse',
+                            itemId: 'exp_supply_1',
+                            count: 1
+                        },
+                        {
+                            name: '经验值加成卡 Ⅰ',
+                            type: 'warehouse',
+                            itemId: 'exp_boost_small',
+                            count: 1
+                        },
+                        {
+                            name: 'PRE Coin',
+                            type: 'precoin',
+                            count: 300
+                        }
+                    ],
+                    startTime: "2026-12-27 15:30:00",
+                    endTime: "2027-01-04 04:00:00",
+                    requireRegisteredBefore: "2026-12-27 15:30:00"
+                }
+            ]
+        },
     ],
     
     applyMailUpdates: function() {
@@ -2720,14 +2767,20 @@ function claimSelectedMail() {
         return;
     }
     
-    showConfirm('确认领取', '确定要领取这封邮件的奖励吗？', function() {
-        mailSystem.claimMail(currentMailId);
+    mailConfirm({
+        icon: 'fas fa-gift',
+        title: '领取邮件奖励',
+        desc: '确定要领取这封邮件的奖励吗？领取后将自动存入对应位置。',
+        confirmText: '确定领取',
+        onConfirm: function() {
+            mailSystem.claimMail(currentMailId);
         
-        showAlert('领取成功！');
+            showAlert('领取成功！');
         
-        selectMail(currentMailId);
-        renderMailList();
-        updateClaimAllButton();
+            selectMail(currentMailId);
+            renderMailList();
+            updateClaimAllButton();
+        }
     });
 }
 
@@ -2757,12 +2810,18 @@ function deleteSelectedMail() {
         return;
     }
     
-    showConfirm('确认删除', '确定要删除这封邮件吗？', function() {
-        mailSystem.removeMail(currentMailId);
+    mailConfirm({
+        icon: 'fas fa-trash-can',
+        title: '删除邮件',
+        desc: '确定要删除这封邮件吗？删除后邮件及其附件将无法恢复。',
+        confirmText: '确定删除',
+        onConfirm: function() {
+            mailSystem.removeMail(currentMailId);
         
-        clearMailDetail();
-        renderMailList();
-        updateClaimAllButton();
+            clearMailDetail();
+            renderMailList();
+            updateClaimAllButton();
+        }
     });
 }
 
@@ -2793,7 +2852,12 @@ function claimAllMails() {
         return;
     }
     
-    showConfirm('确认一键领取', '是否要全部领取邮件？', function() {
+    mailConfirm({
+        icon: 'fas fa-box-open',
+        title: '一键领取邮件',
+        desc: '确定要领取当前全部可领取邮件吗？领取后奖励将自动发放。',
+        confirmText: '全部领取',
+        onConfirm: function() {
         var allRewards = [];
         
         unclaimedMails.forEach(function(mail) {
@@ -2818,6 +2882,7 @@ function claimAllMails() {
         rewardText += '</span>';
         
         showAlert(rewardText);
+        }
     });
 }
 
@@ -2908,14 +2973,20 @@ function closeMailHistoryModal() {
 }
 
 function clearMailHistory() {
-    showConfirm('确认清空', '确定要全部清空吗？清空后不可恢复', function() {
-        localStorage.removeItem(mailSystem.getStorageKey(mailSystem.MAIL_STORAGE_KEYS.MAIL_HISTORY));
-        // 重置筛选状态
-        currentHistoryFilter = null;
-        updateHistoryFilterBtn();
-        closeHistoryFilterDropdown();
-        renderMailHistoryList();
-        showAlert('领取记录已清空');
+    mailConfirm({
+        icon: 'fas fa-broom',
+        title: '清空领取记录',
+        desc: '确定要清空全部领取记录吗？清空后不可恢复。',
+        confirmText: '确定清空',
+        onConfirm: function() {
+            localStorage.removeItem(mailSystem.getStorageKey(mailSystem.MAIL_STORAGE_KEYS.MAIL_HISTORY));
+            // 重置筛选状态
+            currentHistoryFilter = null;
+            updateHistoryFilterBtn();
+            closeHistoryFilterDropdown();
+            renderMailHistoryList();
+            showAlert('领取记录已清空');
+        }
     });
 }
 
@@ -3249,13 +3320,19 @@ function renderMailHistoryList() {
 }
 
 function deleteMailHistoryItem(itemId) {
-    showConfirm('确认删除', '是否要删除该条领取记录？', function() {
-        var history = mailSystem.getMailHistory();
-        history = history.filter(function(item) {
-            return item.id !== itemId;
-        });
-        mailSystem.saveMailHistory(history);
-        renderMailHistoryList();
+    mailConfirm({
+        icon: 'fas fa-trash-can',
+        title: '删除领取记录',
+        desc: '确定要删除该条领取记录吗？删除后不可恢复。',
+        confirmText: '确定删除',
+        onConfirm: function() {
+            var history = mailSystem.getMailHistory();
+            history = history.filter(function(item) {
+                return item.id !== itemId;
+            });
+            mailSystem.saveMailHistory(history);
+            renderMailHistoryList();
+        }
     });
 }
 

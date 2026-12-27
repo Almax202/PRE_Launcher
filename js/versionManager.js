@@ -1,7 +1,7 @@
 // 版本管理文件，统一管理所有页面的版本号
 const versionInfo = {
-    // 登录页版本号
-    login: "RC 3.0.5.0 (c6)",
+    // 登录页版本号（GrainOS 系统版本号：GrainOS X.X.X.X）
+    login: "GrainOS 1.0.0.0",
 
     // 点击方块游戏版本号
     fkgame: "RC 1.3.1",
@@ -22,14 +22,15 @@ const versionInfo = {
     colormatchgame: "RC 1.2.0",
 
     // 深渊回响（回合制 Roguelike）版本号
-    abyss: "RC 1.1.3",
+    abyss: "RC 1.1.5",
 
     // 星灯小镇（JRPG · 剧情向卡牌）版本号
     starlit: "Beta 0.1.0.3a",
 
     // 内部版本号
-    // 格式：年月日.版本号四位数.补丁批次.累积更新次数.组件版本
-    launcher: "20261214.3050.c6.157.l7",
+    // 格式：PL + 年月日(六位) + 更新类型(M 重大 / I 重要 / N 常规 / P 补丁) + GrainOS 版本号 + 补丁批次 + 累积更新批次 + 组件版本
+    // 示例：PL261221_N_G1.0.0.0.D1.159.L7
+    launcher: "PL261221_N_G1.0.0.0_D1_159_L7",
     
     // 主题版本信息
     // status字段可选值说明：
@@ -62,7 +63,7 @@ const versionInfo = {
             updateDate: "2026-07-22",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "便捷的桌面便签组件，支持多条便签管理、全屏显示、自定义排序等功能",
             features: [
                 "支持创建多条便签，每条便签独立编辑",
@@ -82,7 +83,7 @@ const versionInfo = {
             updateDate: "2026-10-03",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "多功能页面时钟组件，支持数字时钟、天气显示、侧边栏模式等功能",
             features: [
                 "数字时钟实时显示",
@@ -102,7 +103,7 @@ const versionInfo = {
             updateDate: "2026-07-14",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "基于Open-Meteo的天气查询组件，支持实时天气、24小时预报、7天预报等功能",
             features: [
                 "实时天气数据，基于Open-Meteo API",
@@ -125,7 +126,7 @@ const versionInfo = {
             updateDate: "2026-07-25",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "专用图片查看器，支持查看版本更新记录和邮件内图片的查看器，可支持图片缩放、旋转、翻转和组件信息查看功能",
             features: [
                 "支持图片放大缩小，最大可放大至500%",
@@ -146,7 +147,7 @@ const versionInfo = {
             updateDate: "2026-07-22",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "功能完整的日历组件，支持月视图日历、待办事项、日程管理和课程表功能",
             features: [
                 "月视图日历，支持月份切换和日期选择",
@@ -167,7 +168,7 @@ const versionInfo = {
         //     updateDate: "2026-07-30",
         //     status: "停用优化中",
         //     developer: "PREAlmax",
-        //     copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+        //     copyright: "© 2014-2027 PREAlmax, All rights reserved.",
         //     description: "界面风格切换组件，支持在系统默认UI与简约设计UI之间切换，UI设计采用简约风格顶部导航栏布局",
         //     features: [
         //         "支持系统默认UI（侧边栏布局）和简约设计UI（顶部导航栏布局）切换",
@@ -182,12 +183,12 @@ const versionInfo = {
             icon: "fas fa-music",
             iconBg: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
             iconColor: "#ffffff",
-            version: "RC 1.1.0",
+            version: "RC 1.1.1",
             releaseDate: "2026-09-04",
-            updateDate: "2026-12-09",
+            updateDate: "2026-12-22",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "PRE Launcher 内置音乐播放器组件，双栏布局独立播放界面，支持多播放列表管理、本地音频导入、专辑浏览、自定义曲目背景与随音乐律动的播放样式可视化，全部设置本地持久化保存",
             features: [
                 "双栏播放界面：左侧播放列表，右侧主播放区",
@@ -209,7 +210,7 @@ const versionInfo = {
             updateDate: "2026-12-06",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "Windows CMD 风格的开发者命令提示符，支持脚本自动化测试，可对启动器全部页面及 JS 运行逻辑进行完整功能检查并输出测试结论，输入 /exit 可返回正常页面",
             features: [
                 "输入 /help 查看全部可执行命令",
@@ -229,7 +230,7 @@ const versionInfo = {
             updateDate: "2026-10-30",
             status: "公开正式版",
             developer: "PREAlmax",
-            copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+            copyright: "© 2014-2027 PREAlmax, All rights reserved.",
             description: "通过 Cloudflare 全球测速节点测量网络 Ping 延迟、下载速度与上传速度，每个阶段持续不少于 10 秒，并以仪表盘实时展示测速数据",
             features: [
                 "Ping 延迟测试：连续采样不少于 10 秒，给出平均延迟、最小延迟与抖动数据",
@@ -247,9 +248,9 @@ const launcherInfo = {
     name: "PRE Launcher",
     version: getVersion('login'),
     internalVersion: getVersion('launcher'),    
-    buildDate: "2026-12-14",
-    patchDate: "2026-12-14",
-    copyright: "© 2014-2026 PREAlmax, All rights reserved.",
+    buildDate: "2026-12-22",
+    patchDate: "2026-12-22",
+    copyright: "© 2014-2027 PREAlmax, All rights reserved.",
     developer: "PREAlmax",
     fontUsage: "",
     description: "集休闲小游戏、实用组件与个性化主题于一体的网页启动器",

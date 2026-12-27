@@ -165,6 +165,48 @@ var WEEKLY_TASK_TEMPLATES = [
     { id:'w_all5',       taskKey:'weekly_all5', name:'五面出击',       icon:'fas fa-rocket',       color:'#9b59b6', coinReward:100,progressMax:20, desc:'本周签到 4 次 + 小游戏 4 次 + 抽卡 4 次 + 仓库 4 次 + 商店 4 次。' },
 ];
 
+// ==================== 活跃度系统 ====================
+// 每日 / 每周活跃度各自独立计算，互不互通
+var DT_DAILY_ACTIVITY_CAP = 100;
+var DT_WEEKLY_ACTIVITY_CAP = 1000;
+
+// 每日活跃度层级（合计 350 PRE Coin、330 账户等级经验）
+var DT_DAILY_ACTIVITY_TIERS = [
+    { value: 10,  coin: 50,  exp: 50  },
+    { value: 30,  coin: 50,  exp: 50  },
+    { value: 50,  coin: 75,  exp: 50  },
+    { value: 80,  coin: 75,  exp: 80  },
+    { value: 100, coin: 100, exp: 100 }
+];
+
+// 每周活跃度层级（合计 1000 PRE Coin、1000 账户等级经验）
+var DT_WEEKLY_ACTIVITY_TIERS = [
+    { value: 100,  coin: 100, exp: 150 },
+    { value: 200,  coin: 150, exp: 150 },
+    { value: 500,  coin: 150, exp: 150 },
+    { value: 800,  coin: 300, exp: 200 },
+    { value: 1000, coin: 300, exp: 350 }
+];
+
+// 单个任务可获得的活跃度：按任务难度（奖励值 + 目标次数）换算
+// 日常：13-30，保证 8 个任务全部完成可达到每日上限 100
+// 周常：63-100，保证 16 个任务全部完成可达到每周上限 1000（周常高难度任务允许给得更多）
+function _dtTaskActivity(tpl, pool) {
+    var coin = tpl.coinReward || 20;
+    var pm = tpl.progressMax || 1;
+    if (pool === 'weekly') {
+        return Math.min(100, Math.max(63, Math.round(coin / 2 + pm * 1.2 + 30)));
+    }
+    return Math.min(30, Math.max(13, Math.round(coin / 7 + pm / 2 + 8)));
+}
+
+function _dtGetActivityConfig(pool) {
+    if (pool === 'weekly') {
+        return { tiers: DT_WEEKLY_ACTIVITY_TIERS, cap: DT_WEEKLY_ACTIVITY_CAP, label: '本周活跃度' };
+    }
+    return { tiers: DT_DAILY_ACTIVITY_TIERS, cap: DT_DAILY_ACTIVITY_CAP, label: '今日活跃度' };
+}
+
 // ==================== 辅助工具 ====================
 function _dtGetNow() { return new Date(); }
 // 刷新时间统一规则：日常每日凌晨 4 点（UTC+8），周常每周一凌晨 4 点（UTC+8）
@@ -222,38 +264,37 @@ function _dtSaveData(data) {
     localStorage.setItem(_dtGetStorageKey(), JSON.stringify(data));
 }
 
+function _dtCreateTaskEntry(tpl, pool) {
+    var isMaster = (pool === 'weekly')
+        ? (tpl.taskKey === 'weeklytaskmaster')
+        : (tpl.taskKey === 'taskmaster');
+    return {
+        id: tpl.id,
+        template: tpl,
+        progress: 0,
+        completed: false,
+        claimed: false,
+        dynamicProgressMax: isMaster,
+        activity: _dtTaskActivity(tpl, pool)
+    };
+}
+
 function _dtInitData() {
     var todayKey = _dtUtc8DayKey();
     var weekKey = _dtGetMondayKey();
     var dailyPool = _dtSeededPick(DAILY_TASK_TEMPLATES, todayKey, DT_DAILY_POOL_SIZE);
     var weeklyPool = _dtSeededPick(WEEKLY_TASK_TEMPLATES, weekKey, DT_WEEKLY_POOL_SIZE);
-    // 自动把 task_master 类放在最后，progressMax 为「其他已完成数」
     return {
         version: DAILYTASK_DATA_VERSION,
         date: todayKey,
         weekKey: weekKey,
-        dailyPool: dailyPool.map(function(t) {
-            var isMaster = t.taskKey === 'taskmaster';
-            return {
-                id: t.id,
-                template: t,
-                progress: 0,
-                completed: false,
-                claimed: false,
-                dynamicProgressMax: isMaster
-            };
-        }),
-        weeklyPool: weeklyPool.map(function(t) {
-            var isMaster = t.taskKey === 'weeklytaskmaster';
-            return {
-                id: t.id,
-                template: t,
-                progress: 0,
-                completed: false,
-                claimed: false,
-                dynamicProgressMax: isMaster
-            };
-        }),
+        dailyPool: dailyPool.map(function(t) { return _dtCreateTaskEntry(t, 'daily'); }),
+        weeklyPool: weeklyPool.map(function(t) { return _dtCreateTaskEntry(t, 'weekly'); }),
+        dailyActivity: 0,
+        weeklyActivity: 0,
+        dailyClaimedTiers: [],
+        weeklyClaimedTiers: [],
+        checkinActivityDate: null,
         activeTab: 'daily'
     };
 }
@@ -267,23 +308,50 @@ function getDailyTaskData() {
         data = _dtInitData();
         needsSave = true;
     } else {
-        // 每日刷新
+        // 每日刷新（活跃度与层级领取记录随之重置）
         if (data.date !== todayKey) {
             data.date = todayKey;
             data.dailyPool = _dtSeededPick(DAILY_TASK_TEMPLATES, todayKey, DT_DAILY_POOL_SIZE).map(function(t) {
-                var isMaster = t.taskKey === 'taskmaster';
-                return { id:t.id, template:t, progress:0, completed:false, claimed:false, dynamicProgressMax:isMaster };
+                return _dtCreateTaskEntry(t, 'daily');
             });
+            data.dailyActivity = 0;
+            data.dailyClaimedTiers = [];
+            data.checkinActivityDate = null;
             needsSave = true;
         }
-        // 每周刷新
+        // 每周刷新（活跃度与层级领取记录随之重置）
         if (data.weekKey !== weekKey) {
             data.weekKey = weekKey;
             data.weeklyPool = _dtSeededPick(WEEKLY_TASK_TEMPLATES, weekKey, DT_WEEKLY_POOL_SIZE).map(function(t) {
-                var isMaster = t.taskKey === 'weeklytaskmaster';
-                return { id:t.id, template:t, progress:0, completed:false, claimed:false, dynamicProgressMax:isMaster };
+                return _dtCreateTaskEntry(t, 'weekly');
             });
+            data.weeklyActivity = 0;
+            data.weeklyClaimedTiers = [];
             needsSave = true;
+        }
+        // 旧数据兼容：补齐活跃度字段与任务活跃度数值
+        var firstActivityInit = (typeof data.dailyActivity !== 'number');
+        if (firstActivityInit) { data.dailyActivity = 0; needsSave = true; }
+        if (typeof data.weeklyActivity !== 'number') { data.weeklyActivity = 0; needsSave = true; }
+        if (!Array.isArray(data.dailyClaimedTiers)) { data.dailyClaimedTiers = []; needsSave = true; }
+        if (!Array.isArray(data.weeklyClaimedTiers)) { data.weeklyClaimedTiers = []; needsSave = true; }
+        if (typeof data.checkinActivityDate === 'undefined') { data.checkinActivityDate = null; needsSave = true; }
+        data.dailyPool.forEach(function(t) {
+            if (typeof t.activity !== 'number') {
+                t.activity = _dtTaskActivity(t.template, 'daily');
+                needsSave = true;
+            }
+        });
+        data.weeklyPool.forEach(function(t) {
+            if (typeof t.activity !== 'number') {
+                t.activity = _dtTaskActivity(t.template, 'weekly');
+                needsSave = true;
+            }
+        });
+        // 首次接入活跃度系统时，已领取的任务恢复为可领取，便于用活跃度重新结算
+        if (firstActivityInit) {
+            data.dailyPool.forEach(function(t) { t.claimed = false; });
+            data.weeklyPool.forEach(function(t) { t.claimed = false; });
         }
     }
     if (needsSave) _dtSaveData(data);
@@ -391,24 +459,121 @@ function dailyTaskMarkProgress(taskKey, pool) {
     };
 })();
 
-// ==================== 领取奖励 ====================
+// ==================== 领取任务活跃度 ====================
+var _dtQuietClaim = false; // 一键领取时静默单条提示，只汇总一次
 function dtClaimReward(taskId, pool) {
     var data = getDailyTaskData();
-    var list = pool === 'weekly' ? data.weeklyPool : data.dailyPool;
+    var isWeekly = pool === 'weekly';
+    var list = isWeekly ? data.weeklyPool : data.dailyPool;
     var t = list.find(function(x) { return x.id === taskId; });
     if (!t) return false;
     if (!t.completed || t.claimed) return false;
-    var tpl = t.template;
-    var reward = tpl.coinReward || 0;
-    // 发奖
-    if (typeof addPreCoin === 'function') {
-        addPreCoin(reward, (pool === 'weekly' ? '每周任务:' : '每日任务:') + tpl.name);
-    }
+    var gain = t.activity || 0;
+    var cap = isWeekly ? DT_WEEKLY_ACTIVITY_CAP : DT_DAILY_ACTIVITY_CAP;
+    var cur = isWeekly ? (data.weeklyActivity || 0) : (data.dailyActivity || 0);
+    var next = Math.min(cap, cur + gain);
+    var added = next - cur;
+    if (isWeekly) data.weeklyActivity = next;
+    else data.dailyActivity = next;
     t.claimed = true;
     _dtSaveData(data);
     // 刷新
     if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+    if (typeof showToast === 'function' && !_dtQuietClaim) {
+        if (added > 0) {
+            showToast({
+                type: 'success',
+                title: '活跃度 +' + added,
+                message: '已完成「' + t.template.name + '」，当前' + (isWeekly ? '本周' : '今日') + '活跃度 ' + next + ' / ' + cap
+            });
+        } else {
+            showToast({
+                type: 'info',
+                title: '活跃度已达上限',
+                message: (isWeekly ? '本周' : '今日') + '活跃度已达到 ' + cap + ' 上限'
+            });
+        }
+    }
     return true;
+}
+
+// 领取活跃度层级奖励（PRE Coin + 账户等级经验，经验值不受任何倍率加成影响）
+function dtClaimActivityTier(tierValue, pool) {
+    var data = getDailyTaskData();
+    var isWeekly = pool === 'weekly';
+    var cfg = _dtGetActivityConfig(pool);
+    var tier = cfg.tiers.find(function(x) { return x.value === tierValue; });
+    if (!tier) return false;
+    var claimedList = isWeekly ? (data.weeklyClaimedTiers || []) : (data.dailyClaimedTiers || []);
+    if (claimedList.indexOf(tierValue) !== -1) return false;
+    var cur = isWeekly ? (data.weeklyActivity || 0) : (data.dailyActivity || 0);
+    if (cur < tier.value) return false;
+
+    if (typeof addPreCoin === 'function') {
+        addPreCoin(tier.coin, (isWeekly ? '每周活跃度 ' : '每日活跃度 ') + tier.value + ' 层级奖励');
+    }
+    _dtAddAccountExpNoBoost(tier.exp);
+
+    claimedList.push(tierValue);
+    if (isWeekly) data.weeklyClaimedTiers = claimedList;
+    else data.dailyClaimedTiers = claimedList;
+    _dtSaveData(data);
+    if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+    if (typeof showToast === 'function') {
+        showToast({
+            type: 'success',
+            title: '活跃度奖励已领取',
+            message: '获得 ' + tier.coin + ' PRE Coin、' + tier.exp + ' 账户等级经验（经验值不受倍率加成影响）'
+        });
+    }
+    return true;
+}
+
+// 账户等级经验（固定值发放，不经过经验倍率 / 加成卡结算）
+function _dtAddAccountExpNoBoost(amount) {
+    amount = Math.round(amount || 0);
+    if (amount <= 0) return;
+    var currentUser = null;
+    try { currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}'); } catch (e) { currentUser = {}; }
+    var username = currentUser && currentUser.username;
+    if (!username) return;
+    var users = [];
+    try { users = JSON.parse(localStorage.getItem('registeredUsers') || '[]'); } catch (e) { users = []; }
+    var foundUser = users.find(function(u) { return u.username === username; });
+    if (!foundUser) return;
+
+    if (!foundUser.gameData) foundUser.gameData = {};
+    if (foundUser.gameData.level === undefined) foundUser.gameData.level = 1;
+    if (foundUser.gameData.totalExp === undefined) foundUser.gameData.totalExp = 0;
+    if (foundUser.gameData.exp === undefined) foundUser.gameData.exp = 0;
+
+    var level = foundUser.gameData.level;
+    var totalExp = foundUser.gameData.totalExp + amount;
+    var expInLevel = foundUser.gameData.exp + amount;
+    var maxLevel = (typeof window.MAX_LEVEL === 'number') ? window.MAX_LEVEL : 60;
+
+    function _expNeed(lv) {
+        if (typeof window.getExpRequiredForLevel === 'function') return window.getExpRequiredForLevel(lv);
+        if (lv >= maxLevel) return 0;
+        if (lv >= 50) return 2000 + (lv + 5) * 80;
+        if (lv >= 20) return 1500 + (lv + 5) * 60;
+        return 1000 + (lv + 3) * 50;
+    }
+    while (level < maxLevel && expInLevel >= _expNeed(level)) {
+        expInLevel -= _expNeed(level);
+        level++;
+    }
+
+    foundUser.gameData.level = level;
+    foundUser.gameData.totalExp = totalExp;
+    foundUser.gameData.exp = expInLevel;
+    foundUser.gameData.expToNext = _expNeed(level);
+    localStorage.setItem('registeredUsers', JSON.stringify(users));
+
+    if (typeof window.updateLevelCard === 'function') {
+        var fresh = users.find(function(u) { return u.username === username; });
+        if (fresh) window.updateLevelCard(fresh);
+    }
 }
 
 function dtClaimAll() {
@@ -416,13 +581,39 @@ function dtClaimAll() {
     var pool = data.activeTab || 'daily';
     var list = pool === 'weekly' ? data.weeklyPool : data.dailyPool;
     var count = 0;
+    _dtQuietClaim = true;
     list.forEach(function(t) {
         if (t.completed && !t.claimed) {
             dtClaimReward(t.id, pool);
             count++;
         }
     });
+    _dtQuietClaim = false;
     return count;
+}
+
+// ==================== 每日签到活跃度（固定每日 +10，仅计入日常活跃度） ====================
+var DT_CHECKIN_ACTIVITY_REWARD = 10;
+
+// 今日签到活跃度是否已领取
+function hasClaimedCheckinActivityToday() {
+    var data = getDailyTaskData();
+    return data.checkinActivityDate === data.date;
+}
+
+// 领取今日签到活跃度：固定 +10，不受连签/断签/活动影响，不计入周常活跃度
+// 返回本次实际增加的活跃度（达到每日上限时为 0）
+function claimCheckinActivityReward() {
+    var data = getDailyTaskData();
+    if (data.checkinActivityDate === data.date) return 0;
+    var cur = data.dailyActivity || 0;
+    var next = Math.min(DT_DAILY_ACTIVITY_CAP, cur + DT_CHECKIN_ACTIVITY_REWARD);
+    var added = next - cur;
+    data.dailyActivity = next;
+    data.checkinActivityDate = data.date;
+    _dtSaveData(data);
+    if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+    return added;
 }
 
 // ==================== 开发者工具 ====================
@@ -437,16 +628,77 @@ function isDailyTaskDevMode() {
     } catch (e) { return false; }
 }
 
+// 一键完成每日/每周任务所有活跃度：任务全部完成，活跃度直接拉满到对应上限
 function dtDevComplete(pool) {
     var data = getDailyTaskData();
-    var list = pool === 'weekly' ? data.weeklyPool : data.dailyPool;
+    var isWeekly = pool === 'weekly';
+    var list = isWeekly ? data.weeklyPool : data.dailyPool;
     list.forEach(function(t) {
-        var tpl = t.template;
-        t.progress = tpl.progressMax;
+        t.progress = t.template.progressMax;
         t.completed = true;
+        t.claimed = true;
+    });
+    if (isWeekly) data.weeklyActivity = DT_WEEKLY_ACTIVITY_CAP;
+    else data.dailyActivity = DT_DAILY_ACTIVITY_CAP;
+    _dtSaveData(data);
+    if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+}
+
+// 重置每日/每周任务所有活跃度：活跃度归零，所有活跃度层级恢复为未领取状态
+function dtDevResetActivity(pool) {
+    var data = getDailyTaskData();
+    var isWeekly = pool === 'weekly';
+    var list = isWeekly ? data.weeklyPool : data.dailyPool;
+    list.forEach(function(t) { t.claimed = false; });
+    if (isWeekly) {
+        data.weeklyActivity = 0;
+        data.weeklyClaimedTiers = [];
+    } else {
+        data.dailyActivity = 0;
+        data.dailyClaimedTiers = [];
+    }
+    _dtSaveData(data);
+    if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+    if (typeof showToast === 'function') {
+        showToast({
+            type: 'success',
+            title: '活跃度已重置',
+            message: (isWeekly ? '每周' : '每日') + '活跃度已归零，所有活跃度层级已恢复为未领取状态'
+        });
+    }
+}
+
+// 一键完成所有每日/每周任务（不直接发放活跃度，活跃度仍按任务领取）
+function dtDevCompleteAllTasks() {
+    var data = getDailyTaskData();
+    [data.dailyPool, data.weeklyPool].forEach(function(list) {
+        list.forEach(function(t) {
+            t.progress = t.template.progressMax;
+            t.completed = true;
+        });
     });
     _dtSaveData(data);
     if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '任务已全部完成', message: '所有每日/每周任务已标记为已完成' });
+    }
+}
+
+// 重置所有每日/每周任务完成状态（进度、完成、领取状态全部归零，活跃度不受影响）
+function dtDevResetAllTaskStates() {
+    var data = getDailyTaskData();
+    [data.dailyPool, data.weeklyPool].forEach(function(list) {
+        list.forEach(function(t) {
+            t.progress = 0;
+            t.completed = false;
+            t.claimed = false;
+        });
+    });
+    _dtSaveData(data);
+    if (document.getElementById('dailyTaskModal')) renderDailyTasksUI();
+    if (typeof showToast === 'function') {
+        showToast({ type: 'success', title: '任务状态已重置', message: '所有每日/每周任务已恢复为未完成状态' });
+    }
 }
 
 // ==================== 弹窗样式（自包含，复制自仓库并作用域化）====================
@@ -477,7 +729,7 @@ function _dtInjectCSS() {
         #dailyTaskModal .wh-title { display: flex; align-items: center; gap: 12px; }
         #dailyTaskModal .wh-title i { font-size: 22px; color: #667eea; }
         #dailyTaskModal .wh-title h2 { margin: 0; font-size: 20px; color: #333; }
-        #dailyTaskModal .wh-stats { display: flex; align-items: center; gap: 16px; margin-left: auto; }
+        #dailyTaskModal .wh-stats { display: flex; align-items: center; gap: 16px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
         #dailyTaskModal .wh-stat { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #888; }
         #dailyTaskModal .wh-stat b { color: #667eea; }
         #dailyTaskModal .wh-close {
@@ -507,6 +759,138 @@ function _dtInjectCSS() {
             flex: 1; overflow-y: auto; padding: 24px 40px;
             display: grid; gap: 16px; align-content: start;
             grid-template-columns: repeat(4, 1fr);
+        }
+
+        /* ====== 活跃度侧边栏 ====== */
+        #dailyTaskModal .dt-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+        #dailyTaskModal .dt-activity-sidebar {
+            width: 276px; flex-shrink: 0; box-sizing: border-box;
+            padding: 22px 18px 26px; background: white;
+            border-right: 1px solid rgba(0, 0, 0, 0.06);
+            overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+            scrollbar-width: thin; scrollbar-color: rgba(102,126,234,0.5) transparent;
+        }
+        #dailyTaskModal .dt-activity-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        #dailyTaskModal .dt-activity-title {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-size: 15px; font-weight: bold; color: #333;
+        }
+        #dailyTaskModal .dt-activity-title i { color: #f39c12; }
+        #dailyTaskModal .dt-activity-number { font-size: 12px; color: #999; }
+        #dailyTaskModal .dt-activity-number b { font-size: 18px; color: #f39c12; margin-right: 3px; }
+        #dailyTaskModal .dt-activity-bar {
+            height: 7px; border-radius: 6px; background: #f0f0f4; overflow: hidden;
+        }
+        #dailyTaskModal .dt-activity-bar-fill {
+            height: 100%; border-radius: 6px;
+            background: linear-gradient(90deg, #f7b733 0%, #f39c12 60%, #e67e22 100%);
+            transition: width 0.35s ease;
+        }
+        #dailyTaskModal .dt-activity-note {
+            font-size: 11px; color: #999; line-height: 1.6;
+            background: rgba(243, 156, 18, 0.08); border-radius: 10px;
+            padding: 8px 10px;
+        }
+        #dailyTaskModal .dt-activity-note i { color: #f39c12; margin-right: 4px; }
+        #dailyTaskModal .dt-activity-list {
+            flex: 1 1 auto; min-height: 0;
+            display: flex; flex-direction: column;
+        }
+        #dailyTaskModal .dt-activity-node {
+            position: relative; display: flex; align-items: flex-start; gap: 12px;
+            flex: 1 1 0; min-height: 58px; padding: 0;
+        }
+        /* 层级之间的竖向连接线 */
+        #dailyTaskModal .dt-activity-node:not(:last-child)::after {
+            content: ''; position: absolute; left: 17px; top: 38px; bottom: 0;
+            width: 2px; border-radius: 2px; background: #e9eaf2;
+        }
+        #dailyTaskModal .dt-activity-node.reached:not(:last-child)::after,
+        #dailyTaskModal .dt-activity-node.claimed:not(:last-child)::after {
+            background: linear-gradient(180deg, #f7b733 0%, #f39c12 100%);
+        }
+        #dailyTaskModal .dt-activity-circle {
+            position: relative; z-index: 1; flex-shrink: 0;
+            width: 36px; height: 36px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            border: 2px solid #e2e3ee; background: white; color: #b8bacb;
+            font-size: 14px; cursor: pointer; transition: all 0.25s ease;
+            padding: 0;
+        }
+        #dailyTaskModal .dt-activity-node.reached .dt-activity-circle {
+            border-color: transparent; color: white;
+            background: linear-gradient(135deg, #f7b733 0%, #f39c12 100%);
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.35);
+            animation: dtActivityPulse 2s ease-in-out infinite;
+        }
+        #dailyTaskModal .dt-activity-node.reached .dt-activity-circle:hover { transform: scale(1.08); }
+        #dailyTaskModal .dt-activity-node.claimed .dt-activity-circle {
+            border-color: transparent; color: white;
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            box-shadow: 0 4px 12px rgba(46, 204, 113, 0.28);
+            animation: none;
+        }
+        #dailyTaskModal .dt-activity-node.locked .dt-activity-circle:hover {
+            border-color: rgba(243, 156, 18, 0.5); color: #f39c12;
+        }
+        @keyframes dtActivityPulse {
+            0%, 100% { box-shadow: 0 4px 12px rgba(243, 156, 18, 0.3); }
+            50% { box-shadow: 0 4px 18px rgba(243, 156, 18, 0.55); }
+        }
+        #dailyTaskModal .dt-activity-info { flex: 1; min-width: 0; padding-top: 2px; }
+        #dailyTaskModal .dt-activity-value {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 13px; font-weight: bold; color: #444;
+        }
+        #dailyTaskModal .dt-activity-state {
+            font-size: 10px; font-weight: normal; color: #aaa;
+        }
+        #dailyTaskModal .dt-activity-state.ready { color: #e67e22; }
+        #dailyTaskModal .dt-activity-reward { font-size: 11px; color: #999; margin-top: 3px; }
+        #dailyTaskModal .dt-activity-reward i { font-size: 10px; margin-right: 2px; }
+        #dailyTaskModal .dt-activity-reward i.fa-coins { color: #f1c40f; }
+        #dailyTaskModal .dt-activity-reward i.fa-star { color: #8fa0ff; margin-left: 6px; }
+        /* 点击未达成层级时的奖励预览气泡 */
+        #dailyTaskModal .dt-activity-bubble {
+            position: absolute; right: 0; left: auto; top: 42px; z-index: 20;
+            width: 200px; max-width: 100%; box-sizing: border-box; padding: 10px 12px;
+            background: white; border: 1px solid rgba(243, 156, 18, 0.35);
+            border-radius: 12px; box-shadow: 0 10px 26px rgba(93, 49, 70, 0.16);
+            opacity: 0; visibility: hidden; transform: translateY(-4px);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+            pointer-events: none;
+        }
+        #dailyTaskModal .dt-activity-node.show-bubble .dt-activity-bubble {
+            opacity: 1; visibility: visible; transform: translateY(0);
+        }
+        #dailyTaskModal .dt-activity-bubble-title {
+            font-size: 12px; font-weight: bold; color: #d35400; margin-bottom: 6px;
+        }
+        #dailyTaskModal .dt-activity-bubble-row {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 11px; color: #777; line-height: 1.7;
+        }
+        #dailyTaskModal .dt-activity-bubble-row i { color: #f39c12; font-size: 10px; }
+        #dailyTaskModal .dt-activity-bubble-row b { color: #333; font-size: 12px; }
+        #dailyTaskModal .dt-activity-bubble-tip {
+            margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(0,0,0,0.08);
+            font-size: 11px; color: #999;
+        }
+        #dailyTaskModal .dt-activity-foot {
+            margin-top: 0; font-size: 11px; color: #a08a5a; line-height: 1.6;
+            background: rgba(243, 156, 18, 0.08); border-radius: 10px; padding: 8px 10px;
+        }
+        #dailyTaskModal .dt-activity-foot i { color: #f39c12; margin-right: 4px; }
+        /* 侧边栏底部的一键领取按钮 */
+        #dailyTaskModal .dt-sidebar-claimall {
+            width: 100%; justify-content: center; margin: 0;
+            padding: 9px 12px; font-size: 12px;
+        }
+        /* 侧边栏底部区域（一键领取 + 提示） */
+        #dailyTaskModal .dt-activity-bottom {
+            margin-top: 2px; display: flex; flex-direction: column; gap: 10px;
         }
         #dailyTaskModal .wh-empty {
             grid-column: 1 / -1; display: flex; flex-direction: column;
@@ -545,7 +929,7 @@ function _dtInjectCSS() {
         }
         #dailyTaskModal .dt-claimall-btn:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(46,204,113,0.35); }
 
-        /* dev 按钮 */
+        /* dev 按钮与多级调试菜单 */
         #dailyTaskModal .dt-dev-btn {
             margin-left: auto; padding: 7px 14px;
             border: 1.5px dashed #9b59b6; border-radius: 20px;
@@ -554,6 +938,29 @@ function _dtInjectCSS() {
             display: inline-flex; align-items: center; gap: 5px;
         }
         #dailyTaskModal .dt-dev-btn:hover { background: #9b59b6; color: white; }
+        #dailyTaskModal .dt-dev-menu-wrap { position: relative; display: inline-flex; }
+        #dailyTaskModal .dt-dev-menu-wrap .dt-dev-btn { margin-left: 0; }
+        #dailyTaskModal .dt-dev-dropdown {
+            position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
+            min-width: 248px; padding: 8px; display: none;
+            background: white; border: 1px solid rgba(155, 89, 182, 0.28);
+            border-radius: 12px; box-shadow: 0 16px 36px rgba(80, 40, 90, 0.2);
+        }
+        #dailyTaskModal .dt-dev-menu-wrap.open .dt-dev-dropdown { display: block; }
+        #dailyTaskModal .dt-dev-group-label {
+            padding: 6px 10px 4px; font-size: 10px; font-weight: bold;
+            letter-spacing: 1px; color: #b08ac4;
+        }
+        #dailyTaskModal .dt-dev-group + .dt-dev-group {
+            margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(155, 89, 182, 0.18);
+        }
+        #dailyTaskModal .dt-dev-item {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 10px; border-radius: 8px; cursor: pointer;
+            font-size: 12px; color: #555; transition: all 0.2s ease;
+        }
+        #dailyTaskModal .dt-dev-item i { width: 14px; text-align: center; color: #9b59b6; font-size: 11px; }
+        #dailyTaskModal .dt-dev-item:hover { background: rgba(155, 89, 182, 0.1); color: #8e44ad; }
 
         /* 任务卡片（覆盖 warehouse 卡片样式） */
         #dailyTaskModal .dt-task-card {
@@ -672,6 +1079,39 @@ function _dtInjectCSS() {
         body.dark-mode #dailyTaskModal .dt-dev-btn {
             border-color: #bd8fd0; background: rgba(155, 89, 182, 0.15); color: #d9b3e8;
         }
+        body.dark-mode #dailyTaskModal .dt-dev-dropdown {
+            background: #24243a; border-color: rgba(155, 89, 182, 0.4);
+            box-shadow: 0 16px 36px rgba(0,0,0,0.55);
+        }
+        body.dark-mode #dailyTaskModal .dt-dev-group-label { color: #b08ac4; }
+        body.dark-mode #dailyTaskModal .dt-dev-item { color: #ccc; }
+        body.dark-mode #dailyTaskModal .dt-dev-item:hover { background: rgba(155, 89, 182, 0.18); color: #e6ccf2; }
+        body.dark-mode #dailyTaskModal .dt-dev-group + .dt-dev-group { border-top-color: rgba(155, 89, 182, 0.25); }
+        body.dark-mode #dailyTaskModal .dt-activity-sidebar {
+            background: #1f1f33; border-right-color: rgba(255,255,255,0.08);
+        }
+        body.dark-mode #dailyTaskModal .dt-activity-title { color: #e0e0e0; }
+        body.dark-mode #dailyTaskModal .dt-activity-number { color: #9a9ab0; }
+        body.dark-mode #dailyTaskModal .dt-activity-bar { background: rgba(255,255,255,0.08); }
+        body.dark-mode #dailyTaskModal .dt-activity-note {
+            background: rgba(243, 156, 18, 0.14); color: #c9b28a;
+        }
+        body.dark-mode #dailyTaskModal .dt-activity-node:not(:last-child)::after { background: rgba(255,255,255,0.12); }
+        body.dark-mode #dailyTaskModal .dt-activity-circle {
+            background: #1a1a2e; border-color: rgba(255,255,255,0.18); color: #8b8ba3;
+        }
+        body.dark-mode #dailyTaskModal .dt-activity-value { color: #e0e0e0; }
+        body.dark-mode #dailyTaskModal .dt-activity-reward { color: #9a9ab0; }
+        body.dark-mode #dailyTaskModal .dt-activity-bubble {
+            background: #24243a; border-color: rgba(243, 156, 18, 0.4);
+            box-shadow: 0 10px 26px rgba(0,0,0,0.5);
+        }
+        body.dark-mode #dailyTaskModal .dt-activity-bubble-row { color: #bbb; }
+        body.dark-mode #dailyTaskModal .dt-activity-bubble-row b { color: #f0f0f0; }
+        body.dark-mode #dailyTaskModal .dt-activity-bubble-tip { color: #999; border-top-color: rgba(255,255,255,0.1); }
+        body.dark-mode #dailyTaskModal .dt-activity-foot {
+            background: rgba(243, 156, 18, 0.14); color: #c9b28a;
+        }
         body.dark-mode #dtDevCompleteModal .dt-devbox { background: #24243a; }
         body.dark-mode #dtDevCompleteModal .dt-devbox-title { color: #e0e0e0; }
         body.dark-mode #dtDevCompleteModal .dt-devbox-info { color: #ccc; }
@@ -689,7 +1129,7 @@ function _dtInjectCSS() {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 7px 14px; border-radius: 20px;
             background: rgba(46, 204, 113, 0.12); color: #1e8449;
-            font-size: 12px; font-weight: bold;
+            font-size: 12px; font-weight: bold; white-space: nowrap;
         }
         #dailyTaskModal .dt-refresh-tag i { font-size: 11px; }
 
@@ -713,6 +1153,7 @@ function _dtInjectCSS() {
 
         /* ====== 响应式 ====== */
         @media (max-width: 1400px) { #dailyTaskModal .wh-content { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 1200px) { #dailyTaskModal .dt-activity-sidebar { width: 240px; padding: 18px 14px 22px; } }
         @media (max-width: 1000px) { #dailyTaskModal .wh-content { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 700px) {
             #dailyTaskModal .wh-header,
@@ -720,6 +1161,11 @@ function _dtInjectCSS() {
             #dailyTaskModal .wh-footer { padding: 14px 16px; }
             #dailyTaskModal .wh-stats { display: none; }
             #dailyTaskModal .wh-content { padding: 16px; grid-template-columns: repeat(1, 1fr); }
+            #dailyTaskModal .dt-body { flex-direction: column; }
+            #dailyTaskModal .dt-activity-sidebar {
+                width: 100%; max-height: 42vh; border-right: none;
+                border-bottom: 1px solid rgba(0,0,0,0.06);
+            }
         }
     `;
     var style = document.createElement('style');
@@ -738,12 +1184,15 @@ function ensureDailyTaskModal() {
     modal.innerHTML = `
         <div class="wh-fullscreen">
             <div class="wh-header">
-                <div class="wh-title"><i class="fas fa-tasks"></i><h2>每日任务</h2><span class="dt-title-tags" id="dtTitleTags"></span></div>
+                <div class="wh-title"><i class="fas fa-tasks"></i><h2>每日任务</h2></div>
                 <div class="wh-stats" id="dtHeaderStats"></div>
                 <button class="wh-close" id="dtModalClose" title="关闭"><i class="fas fa-times"></i></button>
             </div>
             <div class="wh-toolbar" id="dtToolbar"></div>
-            <div class="wh-content" id="dtContent"></div>
+            <div class="dt-body">
+                <aside class="dt-activity-sidebar" id="dtActivitySidebar"></aside>
+                <div class="wh-content" id="dtContent"></div>
+            </div>
             <div class="wh-footer" id="dtFooter"></div>
         </div>
     `;
@@ -753,14 +1202,11 @@ function ensureDailyTaskModal() {
     devModal.id = 'dtDevCompleteModal';
     devModal.innerHTML = `
         <div class="dt-devbox">
-            <div class="dt-devbox-title"><i class="fas fa-bolt"></i>一键完成 <span id="dtDevPoolLabel">每日</span> 任务（dev）</div>
-            <div class="dt-devbox-info">
-                即将把 <b id="dtDevPoolLabel2">每日</b> 任务的所有进度直接填满并标记为已完成。<br>
-                <span style="color:#999;font-size:11px">本操作只会作用于当前选中的任务池，不会影响另一池。</span>
-            </div>
+            <div class="dt-devbox-title"><i class="fas fa-bolt"></i> <span id="dtDevActionTitle">一键完成</span></div>
+            <div class="dt-devbox-info" id="dtDevActionDesc"></div>
             <div class="dt-devbox-actions">
                 <button id="dtDevCancel"><i class="fas fa-times"></i> 取消</button>
-                <button id="dtDevOk"><i class="fas fa-check"></i> 一键完成</button>
+                <button id="dtDevOk"><i class="fas fa-check"></i> <span id="dtDevOkLabel">确定</span></button>
             </div>
         </div>
     `;
@@ -771,6 +1217,17 @@ function ensureDailyTaskModal() {
     });
     document.getElementById('dtDevCancel').addEventListener('click', function() {
         document.getElementById('dtDevCompleteModal').classList.remove('show');
+    });
+    // 点击外部收起活跃度预览气泡与开发者调试菜单
+    document.addEventListener('click', function(e) {
+        var devWrap = document.getElementById('dtDevMenuWrap');
+        if (devWrap && devWrap.classList.contains('open') && (!e.target.closest || !e.target.closest('#dtDevMenuWrap'))) {
+            devWrap.classList.remove('open');
+        }
+        if (e.target.closest && e.target.closest('#dtActivitySidebar')) return;
+        document.querySelectorAll('#dtActivitySidebar .dt-activity-node.show-bubble').forEach(function(n) {
+            n.classList.remove('show-bubble');
+        });
     });
     // ESC 关闭
     document.addEventListener('keydown', function(e) {
@@ -852,6 +1309,150 @@ function _dtStartCountdownTimer() {
     }, 30000);
 }
 
+// ==================== 活跃度侧边栏渲染 ====================
+function _dtRenderActivitySidebar(data) {
+    var sidebarEl = document.getElementById('dtActivitySidebar');
+    if (!sidebarEl) return;
+    var pool = data.activeTab === 'weekly' ? 'weekly' : 'daily';
+    var cfg = _dtGetActivityConfig(pool);
+    var value = pool === 'weekly' ? (data.weeklyActivity || 0) : (data.dailyActivity || 0);
+    var claimedTiers = pool === 'weekly' ? (data.weeklyClaimedTiers || []) : (data.dailyClaimedTiers || []);
+    var pct = Math.min(100, Math.round(value / cfg.cap * 100));
+    var poolList = pool === 'weekly' ? data.weeklyPool : data.dailyPool;
+    var claimableCount = poolList.filter(function(t) { return t.completed && !t.claimed; }).length;
+
+    var html = '' +
+        '<div class="dt-activity-head">' +
+            '<div class="dt-activity-title"><i class="fas fa-bolt"></i> 活跃度</div>' +
+            '<div class="dt-activity-number"><b>' + value + '</b>/ ' + cfg.cap + '</div>' +
+        '</div>' +
+        '<div class="dt-activity-bar"><div class="dt-activity-bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="dt-activity-note"><i class="fas fa-circle-info"></i> '
+            + (pool === 'weekly'
+                ? '完成周常任务累计活跃度，点击圆圈手动领取层级奖励'
+                : '完成日常任务或每日签到（固定 +10）累计活跃度，点击圆圈手动领取层级奖励')
+            + '</div>' +
+        '<div class="dt-activity-list">';
+
+    cfg.tiers.forEach(function(tier) {
+        var claimed = claimedTiers.indexOf(tier.value) !== -1;
+        var reached = value >= tier.value;
+        var stateCls = claimed ? ' claimed' : (reached ? ' reached' : ' locked');
+        var icon = claimed ? 'fa-check' : (reached ? 'fa-gift' : 'fa-lock');
+        var stateText = claimed
+            ? '<span class="dt-activity-state">已领取</span>'
+            : (reached ? '<span class="dt-activity-state ready">可领取</span>' : '');
+        html += '' +
+            '<div class="dt-activity-node' + stateCls + '" data-tier="' + tier.value + '">' +
+                '<button class="dt-activity-circle" type="button" data-tier="' + tier.value + '" title="' + tier.value + ' 活跃度层级">' +
+                    '<i class="fas ' + icon + '"></i>' +
+                '</button>' +
+                '<div class="dt-activity-info">' +
+                    '<div class="dt-activity-value">' + tier.value + ' 活跃度' + stateText + '</div>' +
+                    '<div class="dt-activity-reward"><i class="fas fa-coins"></i>' + tier.coin + ' PRE<i class="fas fa-star"></i>' + tier.exp + ' 经验</div>' +
+                '</div>' +
+                '<div class="dt-activity-bubble" role="tooltip">' +
+                    '<div class="dt-activity-bubble-title">' + tier.value + ' 活跃度奖励预览</div>' +
+                    '<div class="dt-activity-bubble-row"><i class="fas fa-coins"></i> PRE Coin <b>' + tier.coin + '</b></div>' +
+                    '<div class="dt-activity-bubble-row"><i class="fas fa-star"></i> 账户等级经验 <b>' + tier.exp + '</b></div>' +
+                    '<div class="dt-activity-bubble-tip">当前活跃度 ' + value + '，还差 ' + Math.max(0, tier.value - value) + ' 点<br>经验值固定发放，不受倍率加成影响</div>' +
+                '</div>' +
+            '</div>';
+    });
+    html += '</div>' +
+        '<div class="dt-activity-bottom">' +
+            (claimableCount > 0
+                ? '<button class="dt-claimall-btn dt-sidebar-claimall" id="dtClaimAllBtn"><i class="fas fa-gift"></i> '
+                    + (pool === 'weekly' ? '一键领取周常 (' + claimableCount + ')' : '一键领取 (' + claimableCount + ')') + '</button>'
+                : '') +
+            '<div class="dt-activity-foot"><i class="fas fa-triangle-exclamation"></i> 活跃度层级奖励的经验值为固定值，不受经验倍率加成影响</div>' +
+        '</div>';
+
+    sidebarEl.innerHTML = html;
+
+    sidebarEl.querySelectorAll('.dt-activity-circle').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            var tierValue = parseInt(btn.getAttribute('data-tier'), 10);
+            _dtHandleActivityCircleClick(tierValue, pool);
+        });
+    });
+}
+
+function _dtHandleActivityCircleClick(tierValue, pool) {
+    var data = getDailyTaskData();
+    var isWeekly = pool === 'weekly';
+    var cfg = _dtGetActivityConfig(pool);
+    var tier = cfg.tiers.find(function(t) { return t.value === tierValue; });
+    if (!tier) return;
+    var claimedTiers = isWeekly ? (data.weeklyClaimedTiers || []) : (data.dailyClaimedTiers || []);
+    var value = isWeekly ? (data.weeklyActivity || 0) : (data.dailyActivity || 0);
+    var node = document.querySelector('#dtActivitySidebar .dt-activity-node[data-tier="' + tierValue + '"]');
+
+    // 已领取
+    if (claimedTiers.indexOf(tierValue) !== -1) {
+        if (typeof showToast === 'function') {
+            showToast({ type: 'info', title: '已领取', message: tierValue + ' 活跃度层级奖励已领取' });
+        }
+        return;
+    }
+    // 未达成：弹出奖励预览气泡
+    if (value < tierValue) {
+        var wasShown = node && node.classList.contains('show-bubble');
+        document.querySelectorAll('#dtActivitySidebar .dt-activity-node.show-bubble').forEach(function(n) {
+            n.classList.remove('show-bubble');
+        });
+        if (node && !wasShown) node.classList.add('show-bubble');
+        return;
+    }
+    // 已达成：手动点击领取
+    document.querySelectorAll('#dtActivitySidebar .dt-activity-node.show-bubble').forEach(function(n) {
+        n.classList.remove('show-bubble');
+    });
+    dtClaimActivityTier(tierValue, pool);
+}
+
+// ==================== 开发者调试确认弹窗 ====================
+var _dtDevMode = 'complete';
+function _dtOpenDevConfirm(mode, pool) {
+    var isWeekly = pool === 'weekly';
+    var poolLabel = isWeekly ? '每周' : '每日';
+    _dtDevMode = mode;
+    var titleEl = document.getElementById('dtDevActionTitle');
+    var descEl = document.getElementById('dtDevActionDesc');
+    var okLabel = document.getElementById('dtDevOkLabel');
+    if (mode === 'reset') {
+        titleEl.textContent = '重置' + poolLabel + '任务所有活跃度（dev）';
+        descEl.innerHTML = '即将把 <b>' + poolLabel + '</b> 活跃度归零，所有活跃度层级恢复为未领取状态。<br>'
+            + '<span style="color:#999;font-size:11px">本操作只会作用于当前选中的活跃度，不会影响另一侧。</span>';
+        okLabel.textContent = '重置活跃度';
+    } else if (mode === 'completeAllTasks') {
+        titleEl.textContent = '一键完成所有每日/每周任务（dev）';
+        descEl.innerHTML = '即将把 <b>所有每日与每周任务</b> 的进度直接填满并标记为已完成（活跃度需手动领取）。<br>'
+            + '<span style="color:#999;font-size:11px">本操作会同时作用于每日与每周两个任务池。</span>';
+        okLabel.textContent = '一键完成';
+    } else if (mode === 'resetAllTaskStates') {
+        titleEl.textContent = '重置所有每日/每周任务完成状态（dev）';
+        descEl.innerHTML = '即将把 <b>所有每日与每周任务</b> 的进度、完成状态与领取状态全部重置为初始值。<br>'
+            + '<span style="color:#999;font-size:11px">活跃度与活跃度层级领取记录不受影响。</span>';
+        okLabel.textContent = '重置状态';
+    } else {
+        titleEl.textContent = '一键完成' + poolLabel + '任务所有活跃度（dev）';
+        descEl.innerHTML = '即将把 <b>' + poolLabel + '</b> 任务全部标记为完成，并直接把活跃度拉满到上限（'
+            + (isWeekly ? DT_WEEKLY_ACTIVITY_CAP : DT_DAILY_ACTIVITY_CAP) + '）。<br>'
+            + '<span style="color:#999;font-size:11px">本操作只会作用于当前选中的活跃度，不会影响另一侧。</span>';
+        okLabel.textContent = '一键完成';
+    }
+    document.getElementById('dtDevOk').onclick = function() {
+        if (_dtDevMode === 'reset') dtDevResetActivity(pool);
+        else if (_dtDevMode === 'completeAllTasks') dtDevCompleteAllTasks();
+        else if (_dtDevMode === 'resetAllTaskStates') dtDevResetAllTaskStates();
+        else dtDevComplete(pool);
+        document.getElementById('dtDevCompleteModal').classList.remove('show');
+    };
+    document.getElementById('dtDevCompleteModal').classList.add('show');
+}
+
 // ==================== UI 渲染 ====================
 function renderDailyTasksUI() {
     ensureDailyTaskModal();
@@ -864,33 +1465,43 @@ function renderDailyTasksUI() {
     var claimed = list.filter(function(t) { return t.claimed; }).length;
     var claimable = list.filter(function(t) { return t.completed && !t.claimed; }).length;
     var poolSize = list.length;
-    var canClaimAll = claimable > 0;
 
-    // header 统计（可领数量必须显示数字，而不是 true/false）
+    // header 统计：开发者调试菜单 + 完成数 + 活跃度 + 可领 + 余额 + 刷新倒计时（最右侧）
     var balance = typeof getPreCoinBalance === 'function' ? getPreCoinBalance() : 0;
-    var todayLabel = data.activeTab === 'weekly' ? ('本周：' + data.weekKey) : ('今日：' + data.date);
-    var claimableLabel = data.activeTab === 'weekly' ? ('一键领取周常 (' + claimable + ')') : ('一键领取 (' + claimable + ')');
+    var activityCfg = _dtGetActivityConfig(data.activeTab === 'weekly' ? 'weekly' : 'daily');
+    var activityValue = data.activeTab === 'weekly' ? (data.weeklyActivity || 0) : (data.dailyActivity || 0);
+    var devMode = isDailyTaskDevMode();
+    var devMenuHtml = devMode
+        ? '<div class="dt-dev-menu-wrap" id="dtDevMenuWrap">'
+            + '<button class="dt-dev-btn" id="dtDevMenuBtn" type="button"><i class="fas fa-bug"></i> 开发者调试</button>'
+            + '<div class="dt-dev-dropdown" id="dtDevDropdown">'
+            +   '<div class="dt-dev-group">'
+            +     '<div class="dt-dev-group-label">任务完成状态</div>'
+            +     '<div class="dt-dev-item" data-dev-mode="completeAllTasks"><i class="fas fa-list-check"></i>一键完成所有每日/每周任务</div>'
+            +     '<div class="dt-dev-item" data-dev-mode="resetAllTaskStates"><i class="fas fa-arrows-rotate"></i>重置所有每日/每周任务完成状态</div>'
+            +   '</div>'
+            +   '<div class="dt-dev-group">'
+            +     '<div class="dt-dev-group-label">当前任务池活跃度</div>'
+            +     '<div class="dt-dev-item" data-dev-mode="complete"><i class="fas fa-bolt"></i>一键完成' + (data.activeTab === 'weekly' ? '每周' : '每日') + '任务所有活跃度</div>'
+            +     '<div class="dt-dev-item" data-dev-mode="reset"><i class="fas fa-rotate-left"></i>重置' + (data.activeTab === 'weekly' ? '每周' : '每日') + '任务所有活跃度</div>'
+            +   '</div>'
+            + '</div>'
+          + '</div>'
+        : '';
     document.getElementById('dtHeaderStats').innerHTML =
+        devMenuHtml +
         '<span class="wh-stat"><i class="fas fa-check-circle"></i><b>' + done + '/' + poolSize + '</b> 完成</span>' +
-        '<span class="wh-stat"><i class="fas fa-coins"></i><b>' + claimable + '</b> 可领</span>' +
+        '<span class="wh-stat"><i class="fas fa-bolt"></i><b>' + activityValue + '/' + activityCfg.cap + '</b> 活跃度</span>' +
+        '<span class="wh-stat"><i class="fas fa-gift"></i><b>' + claimable + '</b> 可领</span>' +
         '<span class="wh-stat"><i class="fas fa-wallet"></i>余额 <b>' + balance + ' PRE</b></span>' +
-        (canClaimAll ? '<button class="dt-claimall-btn" id="dtClaimAllBtn"><i class="fas fa-gift"></i> ' + claimableLabel + '</button>' : '');
+        '<span class="dt-refresh-tag" id="dtRefreshTag"><i class="fas fa-hourglass-half"></i> ' + _dtRefreshCountdownText() + '</span>';
 
-    // 标题右侧 tags：今日/本周 tag + 刷新倒计时 tag
-    var titleTagsEl = document.getElementById('dtTitleTags');
-    if (titleTagsEl) {
-        titleTagsEl.innerHTML =
-            '<span class="dt-date-tag ' + (data.activeTab === 'weekly' ? 'weekly' : '') + '"><i class="fas fa-calendar-alt"></i> ' + todayLabel + ' 任务</span>' +
-            '<span class="dt-refresh-tag" id="dtRefreshTag"><i class="fas fa-hourglass-half"></i> ' + _dtRefreshCountdownText() + '</span>';
-    }
-
-    // toolbar（仅保留日常/周常切换按钮与开发者按钮）
+    // toolbar（仅保留日常/周常切换按钮）
     var weeklyTabCls = data.activeTab === 'weekly' ? ' active' : '';
     var dailyTabCls = data.activeTab === 'daily' ? ' active' : '';
     var toolbarHTML =
         '<button class="wh-tab' + dailyTabCls + '" data-pool="daily"><i class="fas fa-sun"></i> 日常任务</button>' +
-        '<button class="wh-tab' + weeklyTabCls + '" data-pool="weekly"><i class="fas fa-calendar-week"></i> 周常任务</button>' +
-        (isDailyTaskDevMode() ? '<button class="dt-dev-btn" id="dtDevCompleteBtn"><i class="fas fa-bolt"></i> 一键完成' + (data.activeTab === 'weekly' ? '每周' : '每日') + '任务（dev）</button>' : '');
+        '<button class="wh-tab' + weeklyTabCls + '" data-pool="weekly"><i class="fas fa-calendar-week"></i> 周常任务</button>';
     document.getElementById('dtToolbar').innerHTML = toolbarHTML;
     document.getElementById('dtToolbar').querySelectorAll('[data-pool]').forEach(function(btn) {
         btn.addEventListener('click', function() {
@@ -899,19 +1510,38 @@ function renderDailyTasksUI() {
             renderDailyTasksUI();
         });
     });
+
+    // 开发者调试多级菜单
+    var devWrap = document.getElementById('dtDevMenuWrap');
+    var devMenuBtn = document.getElementById('dtDevMenuBtn');
+    if (devWrap && devMenuBtn) {
+        devMenuBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            devWrap.classList.toggle('open');
+        });
+        devWrap.querySelectorAll('.dt-dev-item').forEach(function(item) {
+            item.addEventListener('click', function(e) {
+                e.stopPropagation();
+                devWrap.classList.remove('open');
+                _dtOpenDevConfirm(item.getAttribute('data-dev-mode'), data.activeTab);
+            });
+        });
+    }
+
+    // 活跃度侧边栏（含侧边栏底部一键领取按钮）
+    _dtRenderActivitySidebar(data);
+
     var claimAllBtn = document.getElementById('dtClaimAllBtn');
-    if (claimAllBtn) claimAllBtn.addEventListener('click', function() { dtClaimAll(); });
-    var devBtn = document.getElementById('dtDevCompleteBtn');
-    if (devBtn) devBtn.addEventListener('click', function() {
-        var poolLabel = data.activeTab === 'weekly' ? '每周' : '每日';
-        document.getElementById('dtDevPoolLabel').textContent = poolLabel;
-        document.getElementById('dtDevPoolLabel2').textContent = poolLabel;
-        document.getElementById('dtDevCompleteModal').classList.add('show');
+    if (claimAllBtn) claimAllBtn.addEventListener('click', function() {
+        var isWeekly = data.activeTab === 'weekly';
+        var before = isWeekly ? (data.weeklyActivity || 0) : (data.dailyActivity || 0);
+        var count = dtClaimAll();
+        var freshData = getDailyTaskData();
+        var after = isWeekly ? (freshData.weeklyActivity || 0) : (freshData.dailyActivity || 0);
+        if (count > 0 && typeof showToast === 'function') {
+            showToast({ type: 'success', title: '活跃度 +' + (after - before), message: '已领取 ' + count + ' 个任务的活跃度' });
+        }
     });
-    document.getElementById('dtDevOk').onclick = function() {
-        dtDevComplete(data.activeTab);
-        document.getElementById('dtDevCompleteModal').classList.remove('show');
-    };
 
     // content
     var contentEl = document.getElementById('dtContent');
@@ -930,17 +1560,18 @@ function renderDailyTasksUI() {
             var claimed = t.claimed;
             var cardCls = 'dt-task-card' + (claimed ? ' dt-card-done' : '');
             var progressColor = tpl.color;
+            var activityGain = (typeof t.activity === 'number') ? t.activity : 0;
             var action = '';
             if (claimed) {
                 action = '<div class="dt-status dt-status-claimed"><i class="fas fa-check-double"></i> 已领取</div>';
             } else if (completed) {
-                action = '<div class="dt-action-row"><button class="dt-claim-btn" data-id="' + t.id + '"><i class="fas fa-gift"></i> 领取 ' + tpl.coinReward + ' PRE</button></div>';
+                action = '<div class="dt-action-row"><button class="dt-claim-btn" data-id="' + t.id + '"><i class="fas fa-bolt"></i> 领取 +' + activityGain + ' 活跃度</button></div>';
             } else {
                 action = '<div class="dt-status dt-status-progress"><i class="fas fa-clock"></i> 进度 ' + progVal + '/' + progressMax + '</div>';
             }
             return '' +
                 '<div class="' + cardCls + '">' +
-                    '<div class="dt-coin-badge"><i class="fas fa-coins"></i> ' + tpl.coinReward + '</div>' +
+                    '<div class="dt-coin-badge"><i class="fas fa-bolt"></i> +' + activityGain + '</div>' +
                     '<div class="dt-type-tag ' + cls + '">' + labelText + '</div>' +
                     '<div class="dt-task-icon" style="background:' + tpl.color + '1a;color:' + tpl.color + '"><i class="' + tpl.icon + '"></i></div>' +
                     '<div class="dt-task-name">' + tpl.name + '</div>' +
@@ -959,7 +1590,7 @@ function renderDailyTasksUI() {
 
     // footer
     var footerTip = data.activeTab === 'weekly'
-        ? '每周任务将于 UTC+8 每周一 04:00:00 重置，单个任务奖励 PRE 硬币 20-100'
-        : '每日任务将于 UTC+8 每日 04:00:00 重置，单个任务奖励 PRE 硬币上限 100';
+        ? '每周任务将于 UTC+8 每周一 04:00:00 重置；完成任务获得活跃度，活跃度奖励的账户等级经验不受经验倍率加成影响'
+        : '每日任务将于 UTC+8 每日 04:00:00 重置；完成任务获得活跃度，活跃度奖励的账户等级经验不受经验倍率加成影响';
     document.getElementById('dtFooter').innerHTML = '<i class="fas fa-info-circle"></i> ' + footerTip;
 }

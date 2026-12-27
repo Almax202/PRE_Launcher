@@ -217,10 +217,109 @@ function updateVersionNotificationDot() {
 const versionHistoryData = {
     launcherUpdateContent: [
         {
-            version: "RC 3.0.5.0 (c6)",
-            date: "2026-12-14",
+            version: "GrainOS 1.0.0.0",
+            date: "2026-12-21",
             tag: "major",
             tagText: "重大更新",
+            images: [],
+            features: [
+                "新增功能",
+                "- 启动器版本号体系升级为 GrainOS X.X.X.X：自本版本起版本号不再以 RC 开头，首个版本为 GrainOS 1.0.0.0",
+                "- 内部版本号格式现已调整为「PL + 年月日 + 更新类型 + GrainOS 版本号 + 补丁批次 + 累积更新批次 + 组件版本」",
+                "- 「版本更新记录」与「开发者公告」窗口样式统一为「关于启动器」设置窗口风格：白底标题栏、粉色竖条标题、中性灰内容区与扁平侧边导航",
+                "- 未登录状态下「关于启动器」弹窗仅显示系统与运行、关于启动器、更多信息与系统更新四项，登录进入大厅后展示全部条目",
+                "- 登录页「检查更新」按钮改为直接跳转至「关于启动器 → 系统更新」并在该条目内检查更新",
+                "- 「版本更新记录」将 RC 3.0 全部版本归档至「过时版本 · 启动器」并统一标记为已过时",
+                "- 「版本更新记录」移除「小游戏更新」侧边栏条目，不再展示小游戏历史版本内容",
+                "- 音乐播放器自建播放列表新增「删除歌曲」功能，可将单首歌曲从当前播放列表中移除",
+                "- 大厅搜索新增「清空最近搜索」按钮，并加入二次确认弹窗，避免误清空搜索历史",
+                "- 仓库材料新增「材料转换」大弹窗，支持按转换规则进行材料转换，并带有二次确认提示",
+                "- 「关于启动器」弹窗全面改版：保留启动器默认全屏顶部栏（粉色竖条、标题与圆形关闭按钮），内部采用左侧边栏 + 右侧内容区布局",
+                "- 设置页左侧边栏新增用户账户信息、搜索框与功能导航，支持按关键词搜索设置项并跳转",
+                "- 设置页新增「个性化」「通知与声音」「主页」等页面，并保留原有启动器信息、组件、法律信息与资源相关页面",
+                "- 设置页页面切换与搜索跳转加入进入 / 返回方向动画，上一级与下一级切换更自然",
+                "- 通行证等级计算器加入限时任务经验计算，并改为左右两栏排版",
+                "- 「关于启动器 → 账户与标识」新增账户资料管理：修改用户名、复制用户 ID（原账号标识符）、复制注册时间、修改个性签名、修改邮箱地址与修改手机号码，并与系统设置页实时互通",
+                "- 邮箱地址与手机号码的修改 / 绑定新增安全验证流程：先验证账户密码，再输入验证码，全部通过后才可写入新值，关于启动器与系统设置页流程完全一致",
+                "- 「关于启动器 → 更多信息」将原《用户协议》《隐私政策》与《免责声明》整合为《用户协议及其免责声明》，新增 GrainOS 系统与 PRE Coin 虚拟货币条款，并标注最后编辑日期",
+                "- 登录页与注册面板的协议入口改为《用户协议及其免责声明》，点击可打开与关于启动器同款的全屏协议弹窗",
+                "- 赛季通行证「第一赛季 · 赛季完成度」恢复旧版图表：左侧进度环 + 右侧两列完成度明细卡片 + 底部说明，第二赛季继续使用现役图表",
+                "- 新增「2027 新年签到」限时活动：2026-12-28 04:00 至 2027-01-11 04:00（UTC+8）开放，提供 7 天签到奖励与后续补签时间，奖励包含自选兑换卡、高阶经验道具、PRE Coin 与幸运币等",
+                "- 新增元旦限定外观与纪念奖励：3D 动态壁纸「2027·新元流光」、动态名片「2027·启岁星河」及徽章「2027新年快乐」，签到第 5 天即可领取",
+                "- 新增「2026 年度回顾」特殊活动：以全屏回顾展示注册、签到、游戏、收藏、赛季与等级成长数据，并附出来自 PRE 的信、纪念徽章及可使用附件「2026 特别感谢」",
+                "- 活动中心新增「开发者调试」多级菜单，支持无视时间限制开关、一键完成或重置活动内容，以及修改活动签到天数",
+                "- 每日任务新增「活跃度」系统与竖向侧边栏：日常和周常活跃度独立计算，通过层级圆圈、连接线与状态动效展示各层级的未达成、可领取及已领取状态，所有任务统一排列在侧边栏右侧内容区",
+                "- 每日活跃度上限为 100，层级奖励设置为：10 活跃度领取 50 PRE Coin 与 50 经验、30 活跃度领取 50 PRE Coin 与 50 经验、50 活跃度领取 75 PRE Coin 与 50 经验、80 活跃度领取 75 PRE Coin 与 80 经验、100 活跃度领取 100 PRE Coin 与 100 经验，每日合计 350 PRE Coin 与 330 账户等级经验",
+                "- 每周活跃度上限为 1000，层级奖励设置为：100 活跃度领取 100 PRE Coin 与 150 经验、200 活跃度领取 150 PRE Coin 与 150 经验、500 活跃度领取 150 PRE Coin 与 150 经验、800 活跃度领取 300 PRE Coin 与 200 经验、1000 活跃度领取 300 PRE Coin 与 350 经验，每周合计 1000 PRE Coin 与 1000 账户等级经验",
+                "- 活跃度层级奖励需手动点击圆圈领取，未达成时点击可预览该层级的 PRE Coin 与账户等级经验；活跃度经验固定计入等级系统，不受经验倍率加成影响，并在侧边栏、预览气泡与底部提示中明确说明",
+                "- 每日签到新增「每日活跃度」条目：每次签到固定获得 10 点日常活跃度，不计入周常活跃度，且不受连签、断签、活动或倍率影响，签到奖励清单与签到成功弹窗同步展示该奖励",
+                "- 新增签到活跃度补领机制：更新前已完成当日签到但尚未领取活跃度的用户可再次点击「立即签到」，仅补领当日活跃度，不重复发放经验、PRE Coin、道具等其他已领取内容",
+                "- 每日任务开发者调试新增一键完成或重置当前任务池所有活跃度，以及一键完成所有每日/每周任务、重置所有每日/每周任务完成状态功能",
+                "- 仓库物品新增 lottery 奖池开关：仅显式设置为 true 的物品可进入幸运抽奖机，新增物品默认不入池，需要加入时可手动修改固定值开启",
+                "优化改进",
+                "- 「关于启动器」侧边栏条目高度略微增大，操作区域更舒展",
+                "- 版本更新记录与开发者公告的更新条目项目符号统一为单一点状符号，并与文本首行垂直居中",
+                "- 音乐播放器「导入歌曲」「删除歌曲」按钮移动至侧边栏音频文件说明区域内，并改为圆形按钮，同时移除原提示文本",
+                "- 音乐播放器侧边栏顶部的功能按钮统一移动至播放列表与曲目统计标题下方，减少顶部区域拥挤",
+                "- 通行证赛季完成度删除「通行证任务总进度」维度，改为单行排版展示，并调整连接线与圆环位置",
+                "- 「深渊回响」圣所与强化功能拆分，界面结构与操作入口更清晰",
+                "- 「关于启动器」设置弹窗侧边栏最底部新增「系统更新」条目：右侧内容区展示 GrainOS 系统 Logo、检查更新按钮与版本更新日志，进入后弹窗背景同步切换为系统更新主题背景",
+                "- 所有赛季完成度图表的进度圆环与「全部完成」标签统一改为金色，不再随赛季主题色变化",
+                "- 全站版权信息统一更新为 © 2014-2027 PREAlmax, All rights reserved.",
+                "- 系统设置页移除「核心条款」入口：用户协议与隐私政策已并入关于启动器《用户协议及其免责声明》，不再单独提供条目",
+                "- 登录页「切换确认」弹窗改用启动器统一默认弹窗样式（图标方块、居中标题、描述与灰色 / 粉色双按钮）",
+                "- 关于启动器主页「版本更新历史」卡片调整至「账户与标识」卡片下方，右侧信息栏结构更连贯，并补齐暗色模式配色",
+                "- 系统设置页联系方式新增「修改」按钮，统一接入「密码验证 + 验证码验证」流程，修改后输入框、验证状态与按钮状态即时同步",
+                "- 协议文本改为单一内容源：关于启动器协议页与登录页协议弹窗共用同一份条款，避免多处维护导致内容不一致",
+                "- 历史赛季导航改为保持原卡片尺寸的单行横向布局，支持左右切换按钮与鼠标滚轮浏览",
+                "- 活动中心与活动公告窗口统一为版本更新记录的全屏框架，重构侧边栏、顶部导航、内容卡片及切换动效",
+                "- 活动中心仅保留顶部粉色标题大框，将活动状态移入头图；时间、参与方式、活动详情与签到区统一宽度及四周留白",
+                "- 活动公告头图改为左侧图标、右侧标题与日期的排列方式，正文与头图对齐并统一内容区间距",
+                "- 活动中心与活动公告侧栏在标题或小标题被截断时自动无缝滚动，未截断内容保持静止",
+                "- 活动中心侧栏「进行中」标签改为与头图状态一致的绿色，未开始与已结束标签维持原配色",
+                "- 每日签到的调整等级、调整签到天数、自定义签到天数与阶段关闭入口统一整合至成长等级标题右侧的「开发者调试」菜单",
+                "- 3D 壁纸补充「3D动态背景」类型标签，便于在外观库中识别动态背景",
+                "- 年度回顾为注册时间较晚或数据较少的新用户提供对应提示，并按实际数据展示回顾内容",
+                "- 每日与每周任务奖励由直接发放 PRE Coin 调整为按任务难度发放活跃度，日常单任务活跃度不超过 30，周常高难度任务适度提高奖励，同时保证各周期任务全清后均可达到对应活跃度上限",
+                "- 每日任务「一键领取 / 一键领取周常」按钮移至活跃度侧边栏底部提示文本上方，刷新倒计时移至顶部栏最右侧，并移除今日 / 本周日期显示标签",
+                "- 活跃度侧边栏重新调整圆圈尺寸、节点间隔与连接线，各层级均分可用高度并填满侧边栏，消除底部空缺，同时避免奖励预览气泡造成横向溢出",
+                "- 活动中心已结束活动的「立即参与」按钮改为「活动结束」并保持不可点击状态，未开始与进行中活动维持原有逻辑",
+                "- 活动公告「跳转至相应活动」按钮由各公告右下角移至标题大框内右侧中部，标题文本预留按钮空间，并移除旧固定按钮容器及正文底部留白",
+                "- 活动中心签到区进入完整显示后自动隐藏「收起」按钮，退出后恢复显示；进入完整显示时自动展开签到卡片，避免因收起状态导致全屏内容为空",
+                "- 更新前已签到且待补领活跃度的用户，其「立即签到」按钮下方显示专属补领提示，补领完成后恢复当日已签到状态与正常刷新提示",
+                "修复问题",
+                "- 修复版本更新记录中每个更新条目前重复出现两个项目符号的问题",
+                "- 修复开发者公告中更新条目项目符号位置偏下的问题",
+                "- 修复通行证弹窗取消按钮使用禁用样式导致呈灰暗禁用态的问题",
+                "- 修复通行证等级计算器弹窗宽度被通用弹窗样式覆盖的问题",
+                "- 修复大厅搜索「清空最近搜索」确认回调闭包捕获旧渲染函数导致确认后列表未及时刷新的问题",
+                "- 修复通行证赛季完成度连接线偏移、圆环未垂直居中的问题",
+                "- 修复设置弹窗功能条标题居中偏移、未与图标保持左侧对齐的问题",
+                "- 修复登录页登录卡片与注册面板的确认条款被多语言脚本覆盖、仍显示旧《用户协议》《隐私政策》文案的问题",
+                "- 修复第一赛季完成度在归档数据缺少完成度快照时出现 0% / 无效数值的问题，改为按第一赛季旧规则安全推算",
+                "- 进一步修复历史赛季已有存档但完成度仍显示 0% 的问题，补齐归档快照恢复与完成度重新计算逻辑",
+                "- 修复年度回顾首次签到与年度签到统计为 0 的问题，直接读取每日签到记录并纳入补签天数，同时兼容现有日期存储格式",
+                "- 修复动态名片被背景简写覆盖后不显示动效的问题，并调整动态标签位置，避免与选中勾重叠",
+                "- 修复签到区「完整显示」误选其他窗口主容器、仅呈现半拉布局的问题，现仅显示签到日期奖励卡片并占满右侧内容区",
+                "- 修复活动中心与活动公告内容卡片贴近窗口左右边缘、头图与正文间距不足的问题，统一左右外边距与纵向分隔",
+                "- 修复活动中心开发者调试菜单被头图裁剪、显示不全的问题，并增加高度不足时的菜单滚动支持",
+                "- 修复开发者菜单展开时头图内两个阴影圆球溢出到头图外的问题，将装饰元素独立限制在头图裁剪层内",
+                "- 修复登录页协议弹窗与关于启动器协议页内容不一致、弹窗样式不统一的问题",
+                "- 修复幸运抽奖机传说档位会抽中「2026 特别感谢」物品的问题，该物品现已明确排除，不再参与任何档位抽取",
+                "- 修复仓库新增消耗品、材料或杂项物品时被自动加入幸运抽奖机奖池的问题，未显式配置 lottery: true 的物品现在默认排除",
+                "- 修复签到区完整显示时「收起」按钮仍然显示，以及签到卡片处于收起状态时进入完整显示可能出现内容为空的问题",
+            ]
+        }
+    ],
+    homepageUpdateContent: [],
+    earlyUpdateContent: [],
+    // 过时版本记录 - 启动器记录 (RC-L)
+    outdatedLauncherContent: [
+        {
+            version: "RC 3.0.5.0 (c6)",
+            date: "2026-12-14",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -282,8 +381,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.7 (c6)",
             date: "2026-12-09",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -318,8 +417,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.6 (c6)",
             date: "2026-12-02",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -360,8 +459,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.5 (c6)",
             date: "2026-11-22",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -392,8 +491,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.4 (c6)",
             date: "2026-11-14",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -418,8 +517,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.3 (c6)",
             date: "2026-11-11",
-            tag: "patch",
-            tagText: "补丁更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "修复问题",
@@ -429,8 +528,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.3 (c5)",
             date: "2026-11-11",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -462,8 +561,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.2 (c5)",
             date: "2026-11-07",
-            tag: "patch",
-            tagText: "补丁更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "修复问题",
@@ -473,8 +572,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.2 (c4)",
             date: "2026-11-07",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -503,8 +602,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.1 (c4)",
             date: "2026-11-01",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -539,8 +638,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.4.0 (c4)",
             date: "2026-10-30",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -604,8 +703,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.10 (c4)",
             date: "2026-10-26",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -661,8 +760,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.9 (c4)",
             date: "2026-10-19",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -690,8 +789,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.8 (c4)",
             date: "2026-10-14",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -726,8 +825,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.7 (c4)",
             date: "2026-10-11",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -758,8 +857,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.6 (c4)",
             date: "2026-10-06",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -779,8 +878,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.5 (c4)",
             date: "2026-10-05",
-            tag: "patch",
-            tagText: "补丁更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "修复问题",
@@ -790,8 +889,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.5 (c3)",
             date: "2026-10-04",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -819,8 +918,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.4 (c3)",
             date: "2026-10-03",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -849,8 +948,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.3 (c3)",
             date: "2026-10-01",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -874,8 +973,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.2 (c3)",
             date: "2026-09-30",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -918,8 +1017,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.1 (c3)",
             date: "2026-09-27",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -942,8 +1041,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.3.0 (c3)",
             date: "2026-09-23",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1014,8 +1113,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.6 (c3)",
             date: "2026-09-19",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1037,8 +1136,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.5 (c3)",
             date: "2026-09-17",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1067,8 +1166,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.4 (c3)",
             date: "2026-09-15",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1096,8 +1195,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.3 (c3)",
             date: "2026-09-07",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1127,8 +1226,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.2 (c3)",
             date: "2026-09-05",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1188,8 +1287,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.1 (c3)",
             date: "2026-09-01",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1207,8 +1306,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.0 (c3)",
             date: "2026-08-31",
-            tag: "patch",
-            tagText: "补丁更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "优化改进",
@@ -1218,8 +1317,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.2.0 (c2)",
             date: "2026-08-29",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1251,8 +1350,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.1.3 (c2)",
             date: "2026-08-28",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1295,8 +1394,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.1.2 (c2)",
             date: "2026-08-27",
-            tag: "patch",
-            tagText: "补丁更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "修复问题",
@@ -1308,8 +1407,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.1.2 (c1)",
             date: "2026-08-27",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1406,8 +1505,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.1.1 (c1)",
             date: "2026-08-19",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1508,8 +1607,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.1.0 (c1)",
             date: "2026-08-17",
-            tag: "important",
-            tagText: "重要更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "框架整体升级（核心变更）",
@@ -1523,7 +1622,7 @@ const versionHistoryData = {
                 "新增功能",
                 "- 登录页向下滑动后平滑滚动出现底部信息栏：平时不显示滚动条与向下滚动提示，用户自然向下滑动时页面平滑滚动，底部栏以 GSAP 淡入+交错动画优雅出现，不破坏登录页整体美观度",
                 "- 底部信息栏四列网格布局（响应式：≤1024px 切 2 列、≤768px 切单列），包含版权信息、技术栈、社交链接、额外推荐四个分区，各分区标题带图标 + 渐变分割线",
-                "- 版权信息区：显示 © 2014-2026 PREAlmax. All rights reserved. 版权声明，下方动态填充当前版本号、内部版本号、最后更新日期（均从 versionManager.js 实时获取）",
+                "- 版权信息区：显示 © 2014-2027 PREAlmax, All rights reserved. 版权声明，下方动态填充当前版本号、内部版本号、最后更新日期（均从 versionManager.js 实时获取）",
                 "- 技术栈区：Tailwind CSS（v3 Play CDN）、GSAP（v3.12.5）、Lenis（v1.0.42）三套框架以彩色渐变图标卡片形式展示（Tailwind 蓝色 / GSAP 绿色 / Lenis 橙粉色），一行两个排列，点击卡片跳转至对应 GitHub 仓库",
                 "- 社交链接区：GitHub（https://github.com/Almax202）与哔哩哔哩（https://space.bilibili.com/554489149）以与技术栈相同的卡片样式展示，一行两个排列，GitHub 深灰渐变图标、Bilibili 粉色渐变图标，悬停时边框变为对应品牌色",
                 "- 额外推荐区：新增「PRE Launcher 新框架演示」入口，点击跳转至 html/prelauncherdemo.html 展示页，一行一个排列，金色渐变图标配播放图标",
@@ -1555,8 +1654,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.0.1 (c1)",
             date: "2026-08-08",
-            tag: "normal",
-            tagText: "常规更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [],
             features: [
                 "新增功能",
@@ -1599,8 +1698,8 @@ const versionHistoryData = {
         {
             version: "RC 3.0.0.0 (c1)",
             date: "2026-08-01",
-            tag: "major",
-            tagText: "重大更新",
+            tag: "outdated",
+            tagText: "已过时",
             images: [
                 "https://media.githubusercontent.com/media/Almax202/PRE_Launcher/master/images/3000.png",
                 "https://media.githubusercontent.com/media/Almax202/PRE_Launcher/master/images/3000_2.png",
@@ -1639,7 +1738,7 @@ const versionHistoryData = {
                 "- 顶部导航栏相关元素添加过渡动画（transition），使页面时钟模式下的显示/隐藏更加平滑",
                 "- 登录页名言区边框固定尺寸：宽度固定为 400px（响应式自适应），高度固定为 150px，名言文字限制最多 4 行（-webkit-line-clamp），名言切换时框体不再随内容大小变动",
                 "- 登录页名言区整体尺寸优化：缩小内边距、字号、圆角与装饰引号大小，使名言区更加紧凑精致",
-                "- 登录页名言区下方移除原有三个特性框（精品游戏/安全保障/极速体验），替换为版权文本\"© 2014-2026 PREAlmax. All rights reserved.\"",
+                "- 登录页名言区下方移除原有三个特性框（精品游戏/安全保障/极速体验），替换为版权文本\"© 2014-2027 PREAlmax, All rights reserved.\"",
                 "- 登录页右侧登录功能区从纯白背景改为半透明毛玻璃效果（rgba + backdrop-filter: blur），与整体背景风格统一",
                 "- 登录页登录按钮改为毛玻璃样式：添加 backdrop-filter 模糊效果，边框加粗并提高透明度保证可读，文字添加阴影增强对比度",
                 "- 登录页表单输入框、复选框、链接等元素全部适配毛玻璃风格，文字颜色统一为白色系",
@@ -1678,12 +1777,7 @@ const versionHistoryData = {
                 "- 修复版本更新记录和开发者公告弹窗侧边栏底部\"一键已读\"按钮不可见的问题：根因为简约模式规则 body.ui-minimalist .sidebar-footer { display: none; } 选择器过于宽泛，误隐藏了弹窗中的页脚容器，已收窄为 body.ui-minimalist .settings-sidebar .sidebar-footer 仅作用于系统设置侧边栏，不影响弹窗中的页脚",
                 "- 修复自定义快捷组件中查看引导、便签、天气、日历等组件通过快捷入口点击无反应的问题：根因为 handleQuickComponentAction 函数引用了不存在的按钮 ID（stickyNotesBtn/weatherBtn/calendarBtn）和函数名（showGuide），已改为优先直接调用对应函数（startGuide/showStickyNotesModal/showWeatherModal/showCalendarModal）并添加按钮点击回退逻辑，确保各组件均可正常打开",
             ]
-        }
-    ],
-    homepageUpdateContent: [],
-    earlyUpdateContent: [],
-    // 过时版本记录 - 启动器记录 (RC-L)
-    outdatedLauncherContent: [
+        },
         {
             version: "RC 2.7.2.1 (b10)",
             date: "2026-07-29",
@@ -4399,7 +4493,7 @@ function loadVersionHistory() {
         outdatedSubButtons: {
             launcher: {
                 label: '过时版本 · 启动器',
-                desc: '早期启动器版本归档，仅供追溯',
+                desc: '已归档的启动器历史版本（含 RC 3.0 及更早版本），仅供追溯',
                 icon: 'fa-clock-rotate-left',
                 data: versionHistoryData.outdatedLauncherContent || [],
                 outdated: true
@@ -4411,14 +4505,6 @@ function loadVersionHistory() {
                 data: versionHistoryData.outdatedHomepageContent || [],
                 outdated: true
             }
-        },
-        miniGameSubButtons: {
-            snake: { label: '贪吃蛇', desc: '贪吃蛇小游戏迭代记录', icon: 'fa-bug', data: versionHistoryData.miniGameSnakeContent || [] },
-            colormatch: { label: '颜色匹配', desc: '颜色匹配小游戏迭代记录', icon: 'fa-palette', data: versionHistoryData.miniGameColormatchContent || [] },
-            memory: { label: '记忆卡牌', desc: '记忆卡牌小游戏迭代记录', icon: 'fa-clone', data: versionHistoryData.miniGameMemoryContent || [] },
-            wzq: { label: '五子棋', desc: '五子棋小游戏迭代记录', icon: 'fa-chess-board', data: versionHistoryData.miniGameWzqContent || [] },
-            fxq: { label: '飞行器', desc: '飞行器小游戏迭代记录', icon: 'fa-jet-fighter', data: versionHistoryData.miniGameFxqContent || [] },
-            fkgame: { label: '点击方块', desc: '点击方块小游戏迭代记录', icon: 'fa-cube', data: versionHistoryData.miniGameFkgameContent || [] }
         }
     };
 
@@ -4493,7 +4579,8 @@ function loadVersionHistory() {
     }
 
     function parseVersionParts(version) {
-        var m = String(version || '').match(/RC\s*(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?/);
+        var m = String(version || '').match(/GrainOS\s*(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?/i);
+        if (!m) m = String(version || '').match(/RC\s*(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?/);
         if (!m) m = String(version || '').match(/V\s*(\d+)\.(\d+)(?:\.(\d+))?/);
         if (!m) return null;
         var arr = [];
@@ -4504,6 +4591,8 @@ function loadVersionHistory() {
 
     function majorKey(version) {
         var v = String(version || '');
+        var gm = v.match(/GrainOS\s+(\d+)\.(\d+)/i);
+        if (gm) return gm[1] + '.' + gm[2];
         var m = v.match(/RC\s+(\d+)\.(\d+)/);
         if (m) return m[1] + '.' + m[2];
         var mv = v.match(/V\s+(\d+)\.(\d+)/);
@@ -4514,6 +4603,8 @@ function loadVersionHistory() {
 
     function minorKey(version) {
         var v = String(version || '');
+        var gm = v.match(/GrainOS\s+(\d+)\.(\d+)\.(\d+)/i);
+        if (gm) return gm[1] + '.' + gm[2] + '.' + gm[3];
         var m = v.match(/RC\s+(\d+)\.(\d+)\.(\d+)/);
         if (m) return m[1] + '.' + m[2] + '.' + m[3];
         var mv = v.match(/V\s+(\d+)\.(\d+)(?:\.(\d+))?/);
@@ -4528,9 +4619,10 @@ function loadVersionHistory() {
         (versions || []).forEach(function (item) {
             var isRC = String(item.version || '').indexOf('RC') !== -1;
             var isMiniGame = String(item.version || '').indexOf('V ') === 0;
+            var isGrainOS = /^GrainOS/i.test(String(item.version || ''));
             var major = majorKey(item.version);
             if (!grouped[major]) {
-                grouped[major] = { majorVersion: major, versions: [], isRC: isRC, isMiniGame: isMiniGame };
+                grouped[major] = { majorVersion: major, versions: [], isRC: isRC, isMiniGame: isMiniGame, isGrainOS: isGrainOS };
                 order.push(major);
             }
             grouped[major].versions.push(item);
@@ -4633,7 +4725,7 @@ function loadVersionHistory() {
 
         var cards = groupsCache.map(function (g, index) {
             var status = statusOf(g, cfg);
-            var prefix = g.isRC ? 'RC' : (g.isMiniGame ? 'V' : '版本');
+            var prefix = g.isGrainOS ? 'GrainOS' : (g.isRC ? 'RC' : (g.isMiniGame ? 'V' : '版本'));
             var unread = g.unviewed > 0
                 ? '<span class="vh-unread-badge">' + g.unviewed + ' 条未读</span>'
                 : '<span>共 ' + g.versions.length + ' 个小版本</span>';
@@ -4747,7 +4839,7 @@ function loadVersionHistory() {
             return (pb[1] || 0) - (pa[1] || 0);
         });
 
-        var prefix = group.isRC ? 'RC' : (group.isMiniGame ? 'V' : '版本');
+        var prefix = group.isGrainOS ? 'GrainOS' : (group.isRC ? 'RC' : (group.isMiniGame ? 'V' : '版本'));
         var subHtml = subOrder.map(function (key) {
             var list = subMap[key];
             return '' +

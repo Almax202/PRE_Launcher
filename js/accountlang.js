@@ -1,4 +1,26 @@
 const AccountLangManager = (function() {
+    // 关于启动器内嵌模式：语言替换仅作用于系统设置容器内部，避免影响启动器页面自身文案
+    function alRoot() {
+        return document.getElementById('accountSettingsRoot');
+    }
+    function alQuery(sel) {
+        var root = alRoot();
+        return (root || document).querySelector(sel);
+    }
+    function alQueryAll(sel) {
+        var root = alRoot();
+        // 独立系统设置页没有 #accountSettingsRoot，直接查询 document（避免自递归导致栈溢出）
+        if (!root) return Array.prototype.slice.call(document.querySelectorAll(sel));
+        return Array.prototype.slice.call(root.querySelectorAll(sel));
+    }
+    function alGetById(id) {
+        var root = alRoot();
+        if (root) {
+            var el = root.querySelector('#' + (window.CSS && window.CSS.escape ? window.CSS.escape(id) : id));
+            if (el) return el;
+        }
+        return document.getElementById(id);
+    }
     const langMap = {
         'zh': {
             // 页面标题和描述
@@ -255,7 +277,7 @@ const AccountLangManager = (function() {
             testPageDesc: '用于测试主题适配性、按钮风格统一度以及各种测试案例',
             
             // 版权信息
-            copyright: '© 2014-2026 GPY Games Studio'
+            copyright: '© 2014-2027 PREAlmax, All rights reserved.'
         },
         'en': {
             // 页面标题和描述
@@ -512,7 +534,7 @@ const AccountLangManager = (function() {
             testPageDesc: 'Used to test theme compatibility, button style consistency, and various test cases',
             
             // 版权信息
-            copyright: '© 2014-2026 GPY Games Studio'
+            copyright: '© 2014-2027 PREAlmax, All rights reserved.'
         },
         'ja': {
             // 页面标题和描述
@@ -769,7 +791,7 @@ const AccountLangManager = (function() {
             testPageDesc: 'テーマの互換性、ボタンスタイルの一貫性、およびさまざまなテストケースをテストするために使用されます',
             
             // 版权信息
-            copyright: '© 2014-2026 GPY Games Studio'
+            copyright: '© 2014-2027 PREAlmax, All rights reserved.'
         },
         'ko': {
             // 页面标题和描述
@@ -1026,7 +1048,7 @@ const AccountLangManager = (function() {
             testPageDesc: '테마 적합성, 버튼 스타일 일관성 및 다양한 테스트 사례를 테스트하는 데 사용됩니다',
             
             // 版权信息
-            copyright: '© 2014-2026 GPY Games Studio'
+            copyright: '© 2014-2027 PREAlmax, All rights reserved.'
         }
     };
     
@@ -1047,7 +1069,9 @@ const AccountLangManager = (function() {
             'ja': 'PRE ゲームランチャー',
             'ko': 'PRE의 게임 실행기'
         };
-        document.title = texts.pageTitle + ' - ' + (launcherText[lang] || launcherText['zh']);
+        if (!document.getElementById('accountSettingsRoot')) {
+            document.title = texts.pageTitle + ' - ' + (launcherText[lang] || launcherText['zh']);
+        }
         
         // 更新侧边栏菜单
         updateSidebarMenu(texts);
@@ -1098,7 +1122,7 @@ const AccountLangManager = (function() {
         };
         
         Object.keys(menuItems).forEach(function(key) {
-            var menuItem = document.querySelector('.menu-item[data-section="' + key + '"]');
+            var menuItem = alQuery('.menu-item[data-section="' + key + '"]');
             if (menuItem) {
                 var span = menuItem.querySelector('span');
                 if (span) {
@@ -1119,14 +1143,14 @@ const AccountLangManager = (function() {
         };
         
         Object.keys(menuGroupTitles).forEach(function(oldText) {
-            var groupTitle = document.querySelector('.menu-group-title');
+            var groupTitle = alQuery('.menu-group-title');
             if (groupTitle && groupTitle.textContent === oldText) {
                 groupTitle.textContent = menuGroupTitles[oldText];
             }
         });
         
         // 更全面的菜单组标题更新
-        var menuGroupTitlesElements = document.querySelectorAll('.menu-group-title');
+        var menuGroupTitlesElements = alQueryAll('.menu-group-title');
         var originalTitles = ['账户系统', '统计数据', '高级管理', '核心条款', '开发测试'];
         var translatedTitles = [menuGroupTexts.accountSystem, menuGroupTexts.statistics, menuGroupTexts.advancedManagement, menuGroupTexts.coreTerms, menuGroupTexts.devTesting];
         
@@ -1154,7 +1178,7 @@ const AccountLangManager = (function() {
         };
         
         Object.keys(titles).forEach(function(key) {
-            var section = document.getElementById('section-' + key);
+            var section = alGetById('section-' + key);
             if (section) {
                 // 当切换到该部分时会更新标题
                 // 这里只需要确保数据存在
@@ -1162,12 +1186,12 @@ const AccountLangManager = (function() {
         });
         
         // 更新当前显示的标题
-        var activeSection = document.querySelector('.settings-section.active');
+        var activeSection = alQuery('.settings-section.active');
         if (activeSection) {
             var sectionId = activeSection.id.replace('section-', '');
             if (titles[sectionId]) {
-                document.getElementById('settingsTitle').textContent = titles[sectionId].title;
-                document.getElementById('settingsDesc').textContent = titles[sectionId].desc;
+                alGetById('settingsTitle').textContent = titles[sectionId].title;
+                alGetById('settingsDesc').textContent = titles[sectionId].desc;
             }
         }
     }
@@ -1379,7 +1403,7 @@ const AccountLangManager = (function() {
         updateElementPlaceholder('currentPassword', texts.currentPasswordPlaceholder);
         
         // 更新背景适配选项
-        var backgroundFitSelect = document.getElementById('backgroundFit');
+        var backgroundFitSelect = alGetById('backgroundFit');
         if (backgroundFitSelect) {
             var options = backgroundFitSelect.options;
             for (var i = 0; i < options.length; i++) {
@@ -1470,7 +1494,7 @@ const AccountLangManager = (function() {
     function updateElementText(oldText, newText) {
         // 优化：使用更精确的选择器，只查找包含指定文本的元素
         var xpath = "//*[text()='" + oldText + "']";
-        var elements = document.evaluate(xpath, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+        var elements = document.evaluate(xpath, (alRoot() || document), null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
         
         for (var i = 0; i < elements.snapshotLength; i++) {
             var element = elements.snapshotItem(i);
@@ -1485,7 +1509,7 @@ const AccountLangManager = (function() {
         // 一次性获取所有可能的文本元素
         var elementTypes = ['span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'p', 'label', 'button', 'li'];
         var selector = elementTypes.join(', ');
-        var elements = document.querySelectorAll(selector);
+        var elements = alQueryAll(selector);
         
         elements.forEach(function(element) {
             if (element.firstChild && element.firstChild.nodeType === 3) {
@@ -1498,7 +1522,7 @@ const AccountLangManager = (function() {
     }
     
     function updateElementPlaceholder(elementId, placeholder) {
-        var element = document.getElementById(elementId);
+        var element = alGetById(elementId);
         if (element) {
             element.placeholder = placeholder;
         }

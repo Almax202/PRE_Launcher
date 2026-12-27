@@ -1,4 +1,83 @@
 (function() {
+    // ===== 关于启动器内嵌模式辅助 =====
+    // 系统设置页已内嵌至关于启动器弹窗：所有 DOM 查询优先限定在 #accountSettingsRoot 内，
+    // 动态弹窗挂载到 #asPortalRoot（body 直属层），避免与 index.html 自身元素/样式冲突。
+    function isAsEmbedded() {
+        return !!asRootEl();
+    }
+    function asRootEl() {
+        return document.getElementById('accountSettingsRoot');
+    }
+    function asPortalEl() {
+        return document.getElementById('asPortalRoot');
+    }
+    function asEscapeId(id) {
+        if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(id);
+        return String(id).replace(/([ #.;?+*~':"!^$[\]()=>|/@])/g, '\\$1');
+    }
+    function asQuery(sel) {
+        var root = asRootEl();
+        if (!root) return document.querySelector(sel);
+        var el = root.querySelector(sel);
+        if (el) return el;
+        var portal = asPortalEl();
+        return portal ? portal.querySelector(sel) : null;
+    }
+    function asQueryAll(sel) {
+        var root = asRootEl();
+        if (!root) return Array.prototype.slice.call(document.querySelectorAll(sel));
+        var list = Array.prototype.slice.call(root.querySelectorAll(sel));
+        var portal = asPortalEl();
+        if (portal) {
+            list = list.concat(Array.prototype.slice.call(portal.querySelectorAll(sel)));
+        }
+        return list;
+    }
+    function asGetById(id) {
+        var root = asRootEl();
+        if (root) {
+            var el = root.querySelector('#' + asEscapeId(id));
+            if (el) return el;
+            var portal = asPortalEl();
+            if (portal) {
+                var pel = portal.querySelector('#' + asEscapeId(id));
+                if (pel) return pel;
+            }
+        }
+        return document.getElementById(id);
+    }
+    function asAppendLayer(node) {
+        var portal = asPortalEl();
+        if (asRootEl() && portal) {
+            portal.appendChild(node);
+            return node;
+        }
+        document.body.appendChild(node);
+        return node;
+    }
+    function asRemoveNode(node) {
+        if (node && node.parentNode) node.parentNode.removeChild(node);
+    }
+    function asIndexHref() {
+        return isAsEmbedded() ? 'index.html' : '../index.html';
+    }
+    function asAssetUrl(url) {
+        if (!url) return url;
+        if (isAsEmbedded() && typeof url === 'string' && url.indexOf('../') === 0) {
+            return url.substring(3);
+        }
+        return url;
+    }
+    // 初始化步骤隔离执行：单步异常只记录日志，不阻断其余功能绑定
+    function runInitStep(name, step) {
+        try {
+            step();
+        } catch (err) {
+            if (window.console && console.error) {
+                console.error('[系统设置] 初始化步骤失败：' + name, err);
+            }
+        }
+    }
     // Check if DOM is already loaded
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initAccountSettings);
@@ -12,34 +91,52 @@
     if (!currentUser.username) {
         // Only redirect if this is the account settings page
         if (window.location.pathname.indexOf('account-settings') !== -1) {
-            window.location.href = '../index.html';
+            window.location.href = asIndexHref();
             return;
         }
     }
     
     // Check if account-settings specific elements exist
-    var isAccountSettingsPage = !!document.getElementById('accountUsername');
+    var isAccountSettingsPage = !!asGetById('accountUsername');
     
     if (isAccountSettingsPage) {
         document.body.classList.add('page-transition-in');
         setTimeout(function() {
             document.body.classList.remove('page-transition-in');
         }, 500);
-        
-        SettingsManager.init();
-        AccountLangManager.init();
-        SettingsManager.initCardCollapse();
-        loadUserInfo();
-        initializeEventListeners();
-        loadDeviceInfo();
-        loadLoginHistory();
-        
-        checkOfflineModeAndDisableFeatures();
-        
-        updateExperimentalFeaturesState();
-        
-        // 绑定简约设计顶部导航栏
-        bindMinimalistSettingsNav(currentUser);
+
+        // 各初始化步骤相互隔离：任何一步异常都不会阻断其余功能的事件绑定
+        runInitStep('设置管理', function() { SettingsManager.init(); });
+        runInitStep('多语言', function() { AccountLangManager.init(); });
+        runInitStep('卡片折叠', function() { SettingsManager.initCardCollapse(); });
+        runInitStep('顶部导航', function() { bindMinimalistSettingsNav(currentUser); });
+        runInitStep('页面事件', initializeEventListeners);
+        runInitStep('账户操作按钮', bindAccountActionEvents);
+        runInitStep('静态控件', bindSettingsStaticEvents);
+        runInitStep('全局主题色', initGlobalThemeColorControls);
+        runInitStep('用户信息', loadUserInfo);
+        runInitStep('设备信息', loadDeviceInfo);
+        runInitStep('登录历史', loadLoginHistory);
+        runInitStep('离线模式', checkOfflineModeAndDisableFeatures);
+        runInitStep('实验性功能', updateExperimentalFeaturesState);
+    }
+
+    // 页面级静态控件：GPU 加速 / 导入导出 / 注销确认 / 协议链接 / 增强功能与全局主题色
+    function bindSettingsStaticEvents() {
+        bindGpuAccelerationEvents();
+        bindExportImportEvents();
+        bindDeleteAccountFinalEvents();
+        bindAgreementLinkEvents();
+        bindEnhancedFeatureControls();
+    }
+
+    // 全局主题颜色控件：初始化预览并应用已保存的主题色
+    function initGlobalThemeColorControls() {
+        updateGlobalThemeColorPreview();
+        var savedColor = localStorage.getItem('globalThemeColor');
+        if (savedColor) {
+            applyGlobalThemeColorToPage(savedColor);
+        }
     }
 
     // 尽早暴露开发者模式入口（fireDevModeEntry 为函数声明，已被提升）：
@@ -50,6 +147,53 @@
 
     // 开发者模式隐藏入口：登录页 / 游戏中心 / 系统设置页左上角 Logo 连点 5 次触发（所有页面生效）
     initDevModeLogoTrigger();
+
+    // ===== 关于启动器内嵌系统设置接口 =====
+    // 由 index.html 在「关于启动器」弹窗中克隆模板并初始化
+    window.initAboutSystemSettingsEmbedded = function(rootEl) {
+        if (!rootEl || rootEl._asInited) return;
+        rootEl._asInited = true;
+        currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        runInitStep('设置管理', function() { SettingsManager.init(); });
+        runInitStep('多语言', function() { AccountLangManager.init(); });
+        runInitStep('卡片折叠', function() { SettingsManager.initCardCollapse(); });
+        runInitStep('页面事件', initializeEventListeners);
+        runInitStep('账户操作按钮', bindAccountActionEvents);
+        runInitStep('静态控件', bindSettingsStaticEvents);
+        runInitStep('全局主题色', initGlobalThemeColorControls);
+        runInitStep('用户信息', loadUserInfo);
+        runInitStep('设备信息', loadDeviceInfo);
+        runInitStep('登录历史', loadLoginHistory);
+        runInitStep('离线模式', checkOfflineModeAndDisableFeatures);
+        runInitStep('实验性功能', updateExperimentalFeaturesState);
+    };
+
+    // 每次打开内嵌设置页时刷新用户相关数据（登录/切换账号后保持最新）
+    window.refreshAboutSystemSettingsEmbedded = function() {
+        var rootEl = asRootEl();
+        if (!rootEl || !rootEl._asInited) return;
+        currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+        loadUserInfo();
+        loadDeviceInfo();
+        loadLoginHistory();
+        checkOfflineModeAndDisableFeatures();
+        updateExperimentalFeaturesState();
+        checkDevModeStatus();
+    };
+
+    // 关于启动器页签切换系统设置分区（含实验室风险提示逻辑）
+    window.aboutSystemSettingsSwitchSection = function(sectionId) {
+        if (sectionId === 'experimental') {
+            var isDisabled = localStorage.getItem('experimentalFeaturesDisabled') === 'true';
+            var hasRead = localStorage.getItem('experimentalWarningRead') === 'true';
+            if (isDisabled || !hasRead) {
+                showExperimentalWarningModal();
+                return false;
+            }
+        }
+        switchSection(sectionId);
+        return true;
+    };
     
     function loadUserInfo() {
         var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
@@ -58,34 +202,17 @@
         });
         
         if (user) {
-            document.getElementById('sidebarUsername').textContent = user.username;
-            document.getElementById('sidebarUid').textContent = 'UID: ' + (user.userId || '---');
-            document.getElementById('accountUsername').value = user.username;
-            document.getElementById('accountUid').value = user.userId || '---';
+            asGetById('sidebarUsername').textContent = user.username;
+            asGetById('sidebarUid').textContent = 'UID: ' + (user.userId || '---');
+            asGetById('accountUsername').value = user.username;
+            asGetById('accountUid').value = user.userId || '---';
             
             if (user.createdAt) {
-                document.getElementById('accountRegTime').value = formatDate(user.createdAt);
+                asGetById('accountRegTime').value = formatDate(user.createdAt);
             }
             
-            if (user.email) {
-                document.getElementById('accountEmail').value = user.email;
-                document.getElementById('bindEmailBtnText').textContent = '解绑';
-                document.getElementById('emailVerificationStatus').style.display = 'flex';
-            } else {
-                document.getElementById('accountEmail').value = '';
-                document.getElementById('bindEmailBtnText').textContent = '绑定';
-                document.getElementById('emailVerificationStatus').style.display = 'none';
-            }
-            
-            if (user.phone) {
-                document.getElementById('accountPhone').value = user.phone;
-                document.getElementById('bindPhoneBtnText').textContent = '解绑';
-                document.getElementById('phoneVerificationStatus').style.display = 'flex';
-            } else {
-                document.getElementById('accountPhone').value = '';
-                document.getElementById('bindPhoneBtnText').textContent = '绑定';
-                document.getElementById('phoneVerificationStatus').style.display = 'none';
-            }
+            applyContactUI('email', user.email || '');
+            applyContactUI('phone', user.phone || '');
             
             if (user.userProfile && user.userProfile.language) {
                 SettingsManager.set('language', user.userProfile.language);
@@ -119,23 +246,23 @@
     
     function checkDevModeStatus() {
         if (isDevModeEnabled()) {
-            var toggleBtn = document.getElementById('toggleAllAchievementsBtn');
+            var toggleBtn = asGetById('toggleAllAchievementsBtn');
             if (toggleBtn) {
                 toggleBtn.style.display = 'flex';
             }
 
             // 开发者模式下显示侧边栏「开发测试」菜单组
-            var devModeGroup = document.getElementById('devModeGroup');
+            var devModeGroup = asGetById('devModeGroup');
             if (devModeGroup) {
                 devModeGroup.style.display = 'block';
             }
         } else {
-            var toggleBtn = document.getElementById('toggleAllAchievementsBtn');
+            var toggleBtn = asGetById('toggleAllAchievementsBtn');
             if (toggleBtn) {
                 toggleBtn.style.display = 'none';
             }
 
-            var devModeGroup = document.getElementById('devModeGroup');
+            var devModeGroup = asGetById('devModeGroup');
             if (devModeGroup) {
                 devModeGroup.style.display = 'none';
             }
@@ -144,7 +271,7 @@
     
     function initializeEventListeners() {
         // 返回按钮点击事件
-        const backButton = document.getElementById('backButton');
+        const backButton = asGetById('backButton');
         if (backButton) {
             backButton.addEventListener('click', function() {
                 goBack();
@@ -152,9 +279,9 @@
         }
         
         // 移动端菜单按钮点击事件
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const mobileNavMenu = document.getElementById('mobileNavMenu');
-        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        const mobileMenuBtn = asGetById('asMobileMenuBtn') || asGetById('uiMinMobileMenuBtn');
+        const mobileNavMenu = asGetById('mobileNavMenu');
+        const sidebarBackdrop = asGetById('sidebarBackdrop');
         
         function toggleMobileNav(show) {
             if (show) {
@@ -206,7 +333,7 @@
             }, { passive: true });
             
             // 返回按钮点击事件
-            var mobileNavBackBtn = document.getElementById('mobileNavBackBtn');
+            var mobileNavBackBtn = asGetById('mobileNavBackBtn');
             if (mobileNavBackBtn) {
                 mobileNavBackBtn.addEventListener('click', function(e) {
                     e.stopPropagation();
@@ -219,7 +346,7 @@
             }
         }
         
-        document.querySelectorAll('.menu-item').forEach(function(item) {
+        asQueryAll('.menu-item').forEach(function(item) {
             item.addEventListener('click', function() {
                 var section = this.getAttribute('data-section');
                 if (section === 'experimental') {
@@ -237,12 +364,12 @@
             });
         });
         
-        document.getElementById('editUsernameBtn').addEventListener('click', function() {
+        asGetById('editUsernameBtn').addEventListener('click', function() {
             showEditModal('username');
         });
         
-        document.getElementById('copyUidBtn').addEventListener('click', function() {
-            var uid = document.getElementById('accountUid').value;
+        asGetById('copyUidBtn').addEventListener('click', function() {
+            var uid = asGetById('accountUid').value;
             if (uid && uid !== '---') {
                 navigator.clipboard.writeText(uid).then(function() {
                     showAlert('UID已复制到剪贴板');
@@ -252,8 +379,8 @@
             }
         });
         
-        document.getElementById('copyRegTimeBtn').addEventListener('click', function() {
-            var regTime = document.getElementById('accountRegTime').value;
+        asGetById('copyRegTimeBtn').addEventListener('click', function() {
+            var regTime = asGetById('accountRegTime').value;
             if (regTime && regTime !== '---') {
                 navigator.clipboard.writeText(regTime).then(function() {
                     showAlert('注册时间已复制到剪贴板');
@@ -263,29 +390,43 @@
             }
         });
         
-        document.getElementById('bindEmailBtn').addEventListener('click', function() {
-            var currentEmail = document.getElementById('accountEmail').value;
+        asGetById('bindEmailBtn').addEventListener('click', function() {
+            var currentEmail = asGetById('accountEmail').value;
             if (currentEmail && currentEmail !== '未绑定') {
                 unbindContact('email');
             } else {
-                showBindModal('email', '绑定邮箱', '请输入邮箱地址');
+                startContactChange('email');
             }
         });
         
-        document.getElementById('bindPhoneBtn').addEventListener('click', function() {
-            var currentPhone = document.getElementById('accountPhone').value;
+        asGetById('bindPhoneBtn').addEventListener('click', function() {
+            var currentPhone = asGetById('accountPhone').value;
             if (currentPhone && currentPhone !== '未绑定') {
                 unbindContact('phone');
             } else {
-                showBindModal('phone', '绑定手机', '请输入手机号码');
+                startContactChange('phone');
             }
         });
+
+        // 修改已绑定的邮箱 / 手机号：密码验证 → 验证码 → 设置新值
+        var changeEmailBtn = asGetById('changeEmailBtn');
+        if (changeEmailBtn) {
+            changeEmailBtn.addEventListener('click', function() {
+                startContactChange('email');
+            });
+        }
+        var changePhoneBtn = asGetById('changePhoneBtn');
+        if (changePhoneBtn) {
+            changePhoneBtn.addEventListener('click', function() {
+                startContactChange('phone');
+            });
+        }
         
-        document.getElementById('accountBio').addEventListener('input', function() {
+        asGetById('accountBio').addEventListener('input', function() {
             updateBioCount();
         });
         
-        document.querySelectorAll('.avatar-option').forEach(function(option) {
+        asQueryAll('.avatar-option').forEach(function(option) {
             option.addEventListener('click', function() {
                 var avatar = this.getAttribute('data-avatar');
                 updateAvatar(avatar);
@@ -293,88 +434,88 @@
             });
         });
         
-        document.getElementById('uploadAvatarBtn').addEventListener('click', function() {
-            document.getElementById('avatarUpload').click();
+        asGetById('uploadAvatarBtn').addEventListener('click', function() {
+            asGetById('avatarUpload').click();
         });
         
-        document.getElementById('avatarUpload').addEventListener('change', function(e) {
+        asGetById('avatarUpload').addEventListener('change', function(e) {
             handleAvatarUpload(e);
         });
         
-        document.getElementById('verifyPasswordBtn').addEventListener('click', function() {
+        asGetById('verifyPasswordBtn').addEventListener('click', function() {
             verifyPassword();
         });
         
-        document.getElementById('setNewPasswordCancel').addEventListener('click', function() {
+        asGetById('setNewPasswordCancel').addEventListener('click', function() {
             hideSetNewPasswordModal();
         });
         
-        document.getElementById('setNewPasswordConfirm').addEventListener('click', function() {
+        asGetById('setNewPasswordConfirm').addEventListener('click', function() {
             updatePassword();
         });
         
-        document.getElementById('passwordVerificationCancel').addEventListener('click', function() {
+        asGetById('passwordVerificationCancel').addEventListener('click', function() {
             hidePasswordVerificationModal();
         });
         
-        document.getElementById('passwordVerificationConfirm').addEventListener('click', function() {
+        asGetById('passwordVerificationConfirm').addEventListener('click', function() {
             verifyPasswordForAction();
         });
         
-        document.getElementById('twoFactorAuthCancel').addEventListener('click', function() {
+        asGetById('twoFactorAuthCancel').addEventListener('click', function() {
             hideTwoFactorAuthModal();
         });
         
-        document.getElementById('twoFactorAuthConfirm').addEventListener('click', function() {
+        asGetById('twoFactorAuthConfirm').addEventListener('click', function() {
             setupTwoFactorAuth();
         });
         
-        document.getElementById('changeTwoFactorPinBtn').addEventListener('click', function() {
+        asGetById('changeTwoFactorPinBtn').addEventListener('click', function() {
             // 先验证PIN码
             showVerifyTwoFactorPinModal('changePin');
         });
         
-        document.getElementById('updateSecurityQuestionsBtn').addEventListener('click', function() {
+        asGetById('updateSecurityQuestionsBtn').addEventListener('click', function() {
             // 先验证PIN码
             showVerifyTwoFactorPinModal('updateSecurityQuestions');
         });
         
-        document.getElementById('verifyTwoFactorPinCancel').addEventListener('click', function() {
+        asGetById('verifyTwoFactorPinCancel').addEventListener('click', function() {
             hideVerifyTwoFactorPinModal();
         });
         
-        document.getElementById('verifyTwoFactorPinConfirm').addEventListener('click', function() {
+        asGetById('verifyTwoFactorPinConfirm').addEventListener('click', function() {
             verifyTwoFactorPin();
         });
         
-        document.getElementById('changeTwoFactorPinCancel').addEventListener('click', function() {
+        asGetById('changeTwoFactorPinCancel').addEventListener('click', function() {
             hideChangeTwoFactorPinModal();
         });
         
-        document.getElementById('changeTwoFactorPinConfirm').addEventListener('click', function() {
+        asGetById('changeTwoFactorPinConfirm').addEventListener('click', function() {
             changeTwoFactorPin();
         });
         
-        document.getElementById('updateSecurityQuestionsCancel').addEventListener('click', function() {
+        asGetById('updateSecurityQuestionsCancel').addEventListener('click', function() {
             hideUpdateSecurityQuestionsModal();
         });
         
-        document.getElementById('updateSecurityQuestionsConfirm').addEventListener('click', function() {
+        asGetById('updateSecurityQuestionsConfirm').addEventListener('click', function() {
             updateSecurityQuestions();
         });
         
         // 初始化两步验证状态（按用户隔离）
         var twoFactorEnabled = currentUser.twoFactorAuth && currentUser.twoFactorAuth.enabled;
-        document.getElementById('twoFactorAuth').checked = twoFactorEnabled;
+        asGetById('twoFactorAuth').checked = twoFactorEnabled;
         if (twoFactorEnabled) {
-            document.getElementById('twoFactorActions').style.display = 'block';
+            asGetById('twoFactorActions').style.display = 'block';
         }
         
         // 初始化登录PIN验证功能状态
         var loginPinAuthEnabled = currentUser.twoFactorAuth && currentUser.twoFactorAuth.loginPinEnabled;
-        document.getElementById('loginPinAuth').checked = loginPinAuthEnabled;
+        asGetById('loginPinAuth').checked = loginPinAuthEnabled;
         
-        document.getElementById('loginPinAuth').addEventListener('change', function() {
+        asGetById('loginPinAuth').addEventListener('change', function() {
             var enabled = this.checked;
             if (enabled && !twoFactorEnabled) {
                 this.checked = false;
@@ -395,7 +536,7 @@
             }
         });
         
-        document.getElementById('twoFactorAuth').addEventListener('change', function() {
+        asGetById('twoFactorAuth').addEventListener('change', function() {
             var enabled = this.checked;
             if (enabled) {
                 // 先重置为未选中状态，只有验证通过后才真正启用
@@ -410,7 +551,7 @@
             }
         });
         
-        document.querySelectorAll('.toggle-switch input[type="checkbox"]').forEach(function(toggle) {
+        asQueryAll('.toggle-switch input[type="checkbox"]').forEach(function(toggle) {
             toggle.addEventListener('change', function() {
                 var setting = this.id;
                 var value = this.checked;
@@ -427,7 +568,7 @@
                     updatePageClockSubFeaturesVisibility();
                     if (!value) {
                         saveSetting('pageClockTimedStart', false);
-                        var timedStartToggle = document.getElementById('pageClockTimedStart');
+                        var timedStartToggle = asGetById('pageClockTimedStart');
                         if (timedStartToggle) {
                             timedStartToggle.checked = false;
                         }
@@ -442,7 +583,7 @@
             });
         });
         
-        document.querySelectorAll('.volume-item input[type="range"]').forEach(function(slider) {
+        asQueryAll('.volume-item input[type="range"]').forEach(function(slider) {
             slider.addEventListener('input', function() {
                 var value = this.value;
                 var valueSpan = this.nextElementSibling;
@@ -458,8 +599,8 @@
         });
         
         // 定时开启时间输入框事件处理
-        var timedStartMinutes = document.getElementById('timedStartMinutes');
-        var timedStartSeconds = document.getElementById('timedStartSeconds');
+        var timedStartMinutes = asGetById('timedStartMinutes');
+        var timedStartSeconds = asGetById('timedStartSeconds');
         
         function validateTimedStartTime() {
             var minutes = parseInt(timedStartMinutes.value) || 0;
@@ -499,7 +640,7 @@
             timedStartSeconds.addEventListener('change', validateTimedStartTime);
         }
         
-        document.querySelectorAll('.theme-option').forEach(function(option) {
+        asQueryAll('.theme-option').forEach(function(option) {
             option.addEventListener('click', function() {
                 if (this.id === 'moreThemesBtn') {
                     openMoreThemesModal();
@@ -514,21 +655,21 @@
         bindMoreThemesModal();
         bindThemeVersionModal();
         
-        document.getElementById('languageSelect').addEventListener('change', function() {
+        asGetById('languageSelect').addEventListener('change', function() {
             var language = this.value;
             setLanguage(language);
         });
         
-        document.querySelectorAll('.color-mode-btn').forEach(function(btn) {
+        asQueryAll('.color-mode-btn').forEach(function(btn) {
             btn.addEventListener('click', function() {
-                document.querySelectorAll('.color-mode-btn').forEach(function(b) {
+                asQueryAll('.color-mode-btn').forEach(function(b) {
                     b.classList.remove('active');
                 });
                 this.classList.add('active');
                 
                 var mode = this.getAttribute('data-mode');
-                var rgbControls = document.getElementById('rgbControls');
-                var paletteControls = document.getElementById('paletteControls');
+                var rgbControls = asGetById('rgbControls');
+                var paletteControls = asGetById('paletteControls');
                 
                 if (mode === 'rgb') {
                     rgbControls.style.display = 'flex';
@@ -540,87 +681,87 @@
             });
         });
         
-        document.querySelectorAll('.color-swatch').forEach(function(swatch) {
+        asQueryAll('.color-swatch').forEach(function(swatch) {
             swatch.addEventListener('click', function() {
-                document.querySelectorAll('.color-swatch').forEach(function(s) {
+                asQueryAll('.color-swatch').forEach(function(s) {
                     s.classList.remove('selected');
                 });
                 this.classList.add('selected');
                 
                 var color = this.getAttribute('data-color');
-                document.getElementById('customColorPicker').value = color;
+                asGetById('customColorPicker').value = color;
                 updateThemePreview();
             });
         });
         
-        document.getElementById('customColorPicker').addEventListener('input', function() {
-            document.querySelectorAll('.color-swatch').forEach(function(s) {
+        asGetById('customColorPicker').addEventListener('input', function() {
+            asQueryAll('.color-swatch').forEach(function(s) {
                 s.classList.remove('selected');
             });
             updateThemePreview();
         });
         
-        document.getElementById('redSlider').addEventListener('input', function() {
-            document.getElementById('redValue').textContent = this.value;
+        asGetById('redSlider').addEventListener('input', function() {
+            asGetById('redValue').textContent = this.value;
             updateThemePreview();
         });
         
-        document.getElementById('greenSlider').addEventListener('input', function() {
-            document.getElementById('greenValue').textContent = this.value;
+        asGetById('greenSlider').addEventListener('input', function() {
+            asGetById('greenValue').textContent = this.value;
             updateThemePreview();
         });
         
-        document.getElementById('blueSlider').addEventListener('input', function() {
-            document.getElementById('blueValue').textContent = this.value;
+        asGetById('blueSlider').addEventListener('input', function() {
+            asGetById('blueValue').textContent = this.value;
             updateThemePreview();
         });
         
-        document.getElementById('opacitySlider').addEventListener('input', function() {
-            document.getElementById('opacityValue').textContent = Math.round(this.value * 100) + '%';
+        asGetById('opacitySlider').addEventListener('input', function() {
+            asGetById('opacityValue').textContent = Math.round(this.value * 100) + '%';
             updateThemePreview();
         });
         
-        document.getElementById('contrastSlider').addEventListener('input', function() {
-            document.getElementById('contrastValue').textContent = Math.round(this.value * 100) + '%';
+        asGetById('contrastSlider').addEventListener('input', function() {
+            asGetById('contrastValue').textContent = Math.round(this.value * 100) + '%';
             updateThemePreview();
         });
         
-        document.getElementById('applyCustomTheme').addEventListener('click', function() {
+        asGetById('applyCustomTheme').addEventListener('click', function() {
             applyCustomThemeSettings();
         });
         
-        document.getElementById('resetCustomTheme').addEventListener('click', function() {
+        asGetById('resetCustomTheme').addEventListener('click', function() {
             resetCustomTheme();
         });
         
         // 毛玻璃主题设置事件监听器
-        var glassOpacitySlider = document.getElementById('glassOpacitySlider');
+        var glassOpacitySlider = asGetById('glassOpacitySlider');
         if (glassOpacitySlider) {
             glassOpacitySlider.addEventListener('input', function() {
                 var value = this.value;
-                document.getElementById('glassOpacityValue').textContent = Math.round(value * 100) + '%';
+                asGetById('glassOpacityValue').textContent = Math.round(value * 100) + '%';
                 updateGlassThemePreview();
             });
         }
         
-        var glassBlurSlider = document.getElementById('glassBlurSlider');
+        var glassBlurSlider = asGetById('glassBlurSlider');
         if (glassBlurSlider) {
             glassBlurSlider.addEventListener('input', function() {
                 var value = this.value;
-                document.getElementById('glassBlurValue').textContent = value + 'px';
+                asGetById('glassBlurValue').textContent = value + 'px';
                 updateGlassThemePreview();
             });
         }
         
         // 毛玻璃主题按钮事件
-        var applyGlassTheme = document.getElementById('applyGlassTheme');
+        var applyGlassTheme = asGetById('applyGlassTheme');
         if (applyGlassTheme) {
             applyGlassTheme.addEventListener('click', function() {
                 saveGlassTheme();
             });
         }
         
-        var resetGlassThemeBtn = document.getElementById('resetGlassTheme');
+        var resetGlassThemeBtn = asGetById('resetGlassTheme');
         if (resetGlassThemeBtn) {
             resetGlassThemeBtn.addEventListener('click', function() {
                 resetGlassTheme();
@@ -628,125 +769,125 @@
         }
         
         // 自定义背景设置事件监听器
-        document.getElementById('uploadBackgroundBtn').addEventListener('click', function() {
-            document.getElementById('backgroundUpload').click();
+        asGetById('uploadBackgroundBtn').addEventListener('click', function() {
+            asGetById('backgroundUpload').click();
         });
         
-        document.getElementById('backgroundUpload').addEventListener('change', function(e) {
+        asGetById('backgroundUpload').addEventListener('change', function(e) {
             handleBackgroundUpload(e);
         });
         
-        document.getElementById('backgroundOpacity').addEventListener('input', function() {
-            document.getElementById('opacityValue').textContent = Math.round(this.value * 100) + '%';
+        asGetById('backgroundOpacity').addEventListener('input', function() {
+            asGetById('opacityValue').textContent = Math.round(this.value * 100) + '%';
         });
         
-        document.getElementById('backgroundBlur').addEventListener('input', function() {
-            document.getElementById('blurValue').textContent = this.value + 'px';
+        asGetById('backgroundBlur').addEventListener('input', function() {
+            asGetById('blurValue').textContent = this.value + 'px';
         });
         
-        document.getElementById('applyBackground').addEventListener('click', function() {
+        asGetById('applyBackground').addEventListener('click', function() {
             saveBackgroundSettings();
         });
         
-        document.getElementById('resetBackground').addEventListener('click', function() {
+        asGetById('resetBackground').addEventListener('click', function() {
             resetBackgroundSettings();
         });
         
         // 预设背景功能事件监听器
-        document.getElementById('presetBackgroundBtn').addEventListener('click', function() {
+        asGetById('presetBackgroundBtn').addEventListener('click', function() {
             openPresetBackgroundModal();
         });
         
-        document.getElementById('closePresetModal').addEventListener('click', function() {
+        asGetById('closePresetModal').addEventListener('click', function() {
             closePresetBackgroundModal();
         });
         
-        document.getElementById('presetBackgroundModal').addEventListener('click', function(e) {
+        asGetById('presetBackgroundModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 closePresetBackgroundModal();
             }
         });
         
-        document.getElementById('presetSourceToggle').addEventListener('change', function(e) {
+        asGetById('presetSourceToggle').addEventListener('change', function(e) {
             switchPresetSource(e.target.checked);
         });
         
-        document.getElementById('confirmPresetBtn').addEventListener('click', function() {
+        asGetById('confirmPresetBtn').addEventListener('click', function() {
             confirmPresetBackground();
         });
         
-        document.getElementById('cancelPresetBtn').addEventListener('click', function() {
+        asGetById('cancelPresetBtn').addEventListener('click', function() {
             cancelPresetBackground();
         });
         
-        document.getElementById('changeDefaultBgBtn').addEventListener('click', function() {
+        asGetById('changeDefaultBgBtn').addEventListener('click', function() {
             openDefaultBackgroundModal();
         });
         
-        document.getElementById('closeDefaultBgModal').addEventListener('click', function() {
+        asGetById('closeDefaultBgModal').addEventListener('click', function() {
             closeDefaultBackgroundModal();
         });
         
-        document.getElementById('defaultBackgroundModal').addEventListener('click', function(e) {
+        asGetById('defaultBackgroundModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 closeDefaultBackgroundModal();
             }
         });
         
-        document.getElementById('confirmDefaultBgBtn').addEventListener('click', function() {
+        asGetById('confirmDefaultBgBtn').addEventListener('click', function() {
             confirmDefaultBackground();
         });
         
-        document.getElementById('cancelDefaultBgBtn').addEventListener('click', function() {
+        asGetById('cancelDefaultBgBtn').addEventListener('click', function() {
             closeDefaultBackgroundModal();
         });
         
         initPresetBackgroundTouchSupport();
         
-        document.getElementById('exportDataBtn').addEventListener('click', function() {
+        asGetById('exportDataBtn').addEventListener('click', function() {
             // 清空密码输入框
-            document.getElementById('verifyPassword').value = '';
+            asGetById('verifyPassword').value = '';
             // 显示验证模态窗口
-            document.getElementById('exportDataVerifyModal').style.display = 'flex';
+            asGetById('exportDataVerifyModal').style.display = 'flex';
             setTimeout(function() {
-                document.getElementById('exportDataVerifyModal').classList.add('show');
+                asGetById('exportDataVerifyModal').classList.add('show');
             }, 100);
         });
         
-        document.getElementById('importDataBtn').addEventListener('click', function() {
+        asGetById('importDataBtn').addEventListener('click', function() {
             // 显示导入数据模态窗口
-            document.getElementById('importDataModal').style.display = 'flex';
+            asGetById('importDataModal').style.display = 'flex';
             setTimeout(function() {
-                document.getElementById('importDataModal').classList.add('show');
+                asGetById('importDataModal').classList.add('show');
             }, 100);
         });
         
-        document.getElementById('deleteAccountBtn').addEventListener('click', function() {
+        asGetById('deleteAccountBtn').addEventListener('click', function() {
             showDeleteAccountConfirmModal();
         });
         
-        document.getElementById('logoutBtn').addEventListener('click', function() {
+        asGetById('logoutBtn').addEventListener('click', function() {
             showLogoutConfirmModal();
         });
         
-        document.getElementById('resetSettingsBtn').addEventListener('click', function() {
+        asGetById('resetSettingsBtn').addEventListener('click', function() {
             showResetSettingsConfirmModal();
         });
         
-        document.getElementById('toggleAllAchievementsBtn').addEventListener('click', function() {
+        asGetById('toggleAllAchievementsBtn').addEventListener('click', function() {
             showToggleAchievementsConfirmModal();
         });
         
-        document.getElementById('toggleAchievementsCancel').addEventListener('click', function() {
+        asGetById('toggleAchievementsCancel').addEventListener('click', function() {
             hideToggleAchievementsConfirmModal();
         });
         
-        document.getElementById('toggleAchievementsConfirm').addEventListener('click', function() {
+        asGetById('toggleAchievementsConfirm').addEventListener('click', function() {
             hideToggleAchievementsConfirmModal();
             toggleAllAchievements();
         });
         
-        document.getElementById('toggleAchievementsConfirmModal').addEventListener('click', function(e) {
+        asGetById('toggleAchievementsConfirmModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 hideToggleAchievementsConfirmModal();
             }
@@ -755,7 +896,7 @@
 
         
         // 个人资料保存按钮
-        document.getElementById('saveProfileBtn').addEventListener('click', function() {
+        asGetById('saveProfileBtn').addEventListener('click', function() {
             var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
             var userIndex = users.findIndex(function(user) {
                 return user.username === currentUser.username;
@@ -767,7 +908,7 @@
                 }
                 
                 var userProfile = users[userIndex].userProfile;
-                var bio = document.getElementById('accountBio').value.trim();
+                var bio = asGetById('accountBio').value.trim();
                 userProfile.bio = bio;
                 
                 localStorage.setItem('registeredUsers', JSON.stringify(users));
@@ -776,7 +917,7 @@
         });
         
         // 保存头像设置按钮
-        document.getElementById('saveAvatarBtn').addEventListener('click', function() {
+        asGetById('saveAvatarBtn').addEventListener('click', function() {
             var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
             var userIndex = users.findIndex(function(user) {
                 return user.username === currentUser.username;
@@ -793,7 +934,7 @@
         });
         
         // 声音设置保存按钮
-        document.getElementById('saveSoundBtn').addEventListener('click', function() {
+        asGetById('saveSoundBtn').addEventListener('click', function() {
             var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
             var userIndex = users.findIndex(function(user) {
                 return user.username === currentUser.username;
@@ -805,88 +946,74 @@
                 }
                 
                 var userProfile = users[userIndex].userProfile;
-                userProfile.notificationVolume = parseInt(document.getElementById('notificationVolume').value);
-                userProfile.messageVolume = parseInt(document.getElementById('messageVolume').value);
+                userProfile.notificationVolume = parseInt(asGetById('notificationVolume').value);
+                userProfile.messageVolume = parseInt(asGetById('messageVolume').value);
                 
                 localStorage.setItem('registeredUsers', JSON.stringify(users));
                 showAlert('声音设置已保存');
             }
         });
         
-        document.getElementById('alertConfirm').addEventListener('click', function() {
-            hideAlert();
-        });
-        
-        document.getElementById('disableEnhancedFeaturesConfirm').addEventListener('click', function() {
+        asGetById('disableEnhancedFeaturesConfirm').addEventListener('click', function() {
             hideDisableEnhancedFeaturesConfirm();
             doToggleEnhancedFeatures();
         });
         
-        document.getElementById('disableEnhancedFeaturesCancel').addEventListener('click', function() {
+        asGetById('disableEnhancedFeaturesCancel').addEventListener('click', function() {
             hideDisableEnhancedFeaturesConfirm();
         });
         
-        document.getElementById('editCancel').addEventListener('click', function() {
+        asGetById('editCancel').addEventListener('click', function() {
             hideEditModal();
         });
         
-        document.getElementById('editConfirm').addEventListener('click', function() {
+        asGetById('editConfirm').addEventListener('click', function() {
             confirmEdit();
         });
         
-        document.getElementById('bindCancel').addEventListener('click', function() {
+        asGetById('bindCancel').addEventListener('click', function() {
             hideBindModal();
         });
         
-        document.getElementById('bindConfirm').addEventListener('click', function() {
+        asGetById('bindConfirm').addEventListener('click', function() {
             confirmBind();
         });
         
-        document.getElementById('termsActionBtn').addEventListener('click', function() {
-            handleTermsAction();
-        });
-        
-        document.getElementById('privacyActionBtn').addEventListener('click', function() {
-            handlePrivacyAction();
-        });
-        
-        initializeTermsNavigation();
-        
-        document.getElementById('termsAgreementCancel').addEventListener('click', function() {
+        asGetById('termsAgreementCancel').addEventListener('click', function() {
             hideTermsAgreementModal();
         });
         
-        document.getElementById('termsAgreementReject').addEventListener('click', function() {
+        asGetById('termsAgreementReject').addEventListener('click', function() {
             showRejectTermsConfirmModal();
         });
         
-        document.getElementById('rejectTermsCancel').addEventListener('click', function() {
+        asGetById('rejectTermsCancel').addEventListener('click', function() {
             hideRejectTermsConfirmModal();
         });
         
-        document.getElementById('rejectTermsConfirm').addEventListener('click', function() {
+        asGetById('rejectTermsConfirm').addEventListener('click', function() {
             confirmRejectTerms();
         });
         
-        document.getElementById('unbindCancel').addEventListener('click', function() {
+        asGetById('unbindCancel').addEventListener('click', function() {
             hideUnbindConfirmModal();
         });
         
-        document.getElementById('unbindConfirm').addEventListener('click', function() {
+        asGetById('unbindConfirm').addEventListener('click', function() {
             confirmUnbind();
         });
         
-        document.getElementById('unbindConfirmModal').addEventListener('click', function(e) {
+        asGetById('unbindConfirmModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 hideUnbindConfirmModal();
             }
         });
         
-        document.getElementById('experimentalWarningCancel').addEventListener('click', function() {
+        asGetById('experimentalWarningCancel').addEventListener('click', function() {
             hideExperimentalWarningModal();
         });
         
-        document.getElementById('experimentalWarningConfirm').addEventListener('click', function() {
+        asGetById('experimentalWarningConfirm').addEventListener('click', function() {
             hideExperimentalWarningModal();
             localStorage.setItem('experimentalWarningRead', 'true');
             localStorage.removeItem('experimentalFeaturesDisabled');
@@ -894,13 +1021,13 @@
             updateExperimentalFeaturesState();
         });
         
-        document.getElementById('experimentalWarningModal').addEventListener('click', function(e) {
+        asGetById('experimentalWarningModal').addEventListener('click', function(e) {
             if (e.target === this) {
                 hideExperimentalWarningModal();
             }
         });
         
-        var disableBtn = document.getElementById('disableExperimentalBtn');
+        var disableBtn = asGetById('disableExperimentalBtn');
         if (disableBtn) {
             disableBtn.addEventListener('click', function() {
                 var isDisabled = localStorage.getItem('experimentalFeaturesDisabled') === 'true';
@@ -912,14 +1039,14 @@
             });
         }
         
-        var disableCancel = document.getElementById('disableExperimentalCancel');
+        var disableCancel = asGetById('disableExperimentalCancel');
         if (disableCancel) {
             disableCancel.addEventListener('click', function() {
                 hideDisableExperimentalConfirmModal();
             });
         }
         
-        var disableConfirm = document.getElementById('disableExperimentalConfirm');
+        var disableConfirm = asGetById('disableExperimentalConfirm');
         if (disableConfirm) {
             disableConfirm.addEventListener('click', function() {
                 disableAllExperimentalFeatures();
@@ -927,7 +1054,7 @@
             });
         }
         
-        var disableModal = document.getElementById('disableExperimentalConfirmModal');
+        var disableModal = asGetById('disableExperimentalConfirmModal');
         if (disableModal) {
             disableModal.addEventListener('click', function(e) {
                 if (e.target === this) {
@@ -945,10 +1072,10 @@
 
     function initSettingsMobileNavDrawer() {
         if (_settingsMobileDrawerInited) return;
-        var btn = document.getElementById('uiMinMobileMenuBtn');
-        var drawer = document.getElementById('uiMinDrawer');
-        var overlay = document.getElementById('uiMinDrawerOverlay');
-        var closeBtn = document.getElementById('uiMinDrawerClose');
+        var btn = asGetById('uiMinMobileMenuBtn');
+        var drawer = asGetById('uiMinDrawer');
+        var overlay = asGetById('uiMinDrawerOverlay');
+        var closeBtn = asGetById('uiMinDrawerClose');
         if (!btn || !drawer || !overlay || !closeBtn) return;
         _settingsMobileDrawerInited = true;
 
@@ -1005,16 +1132,16 @@
     // 根据顶部导航栏实时 DOM 渲染侧边栏内容（每次打开时重新生成，
     // 自动适配 active 状态与后续变更）
     function renderSettingsMobileDrawerContent() {
-        var navBox = document.getElementById('uiMinDrawerNav');
-        var actionBox = document.getElementById('uiMinDrawerActions');
-        var userBox = document.getElementById('uiMinDrawerUser');
+        var navBox = asGetById('uiMinDrawerNav');
+        var actionBox = asGetById('uiMinDrawerActions');
+        var userBox = asGetById('uiMinDrawerUser');
         if (!navBox) return;
         navBox.innerHTML = '';
         if (actionBox) actionBox.innerHTML = '';
         if (userBox) userBox.innerHTML = '';
 
-        var drawerVersion = document.getElementById('uiMinDrawerVersion');
-        var topVersion = document.getElementById('uiMinVersion');
+        var drawerVersion = asGetById('uiMinDrawerVersion');
+        var topVersion = asGetById('uiMinVersion');
         if (drawerVersion && topVersion) drawerVersion.textContent = topVersion.textContent || '';
 
         function createRow(iconClass, text, opts) {
@@ -1067,7 +1194,7 @@
         }
 
         // 1) 主导航条目（含多级菜单，多级菜单渲染为手风琴）
-        var centerNav = document.querySelector('#uiMinTopnav .ui-min-topnav-center');
+        var centerNav = asQuery('#uiMinTopnav .ui-min-topnav-center');
         if (centerNav) {
             Array.prototype.forEach.call(centerNav.children, function(child) {
                 if (child.classList.contains('ui-min-dropdown-menu')) {
@@ -1142,11 +1269,11 @@
                 e.stopPropagation();
                 closeMobileNavDrawerSafe();
                 // 保留游戏中心会话，直接回到启动器主界面
-                window.location.href = '../index.html';
+                window.location.href = asIndexHref();
             });
             actionBox.appendChild(homeRow);
 
-            var searchBtn = document.getElementById('settingsSearchBtn');
+            var searchBtn = asGetById('settingsSearchBtn');
             if (searchBtn) {
                 var searchRow = createRow('fas fa-search', '搜索设置', {});
                 searchRow.addEventListener('click', proxyClick(searchBtn));
@@ -1156,7 +1283,7 @@
 
         // 3) 用户信息卡片 + 账号操作（退回至登录页 / 退出登录）
         if (userBox) {
-            var userArea = document.getElementById('uiMinUserArea');
+            var userArea = asGetById('uiMinUserArea');
             if (userArea) {
                 userBox.appendChild(createDivider());
                 userBox.appendChild(createSectionTitle('账号'));
@@ -1172,8 +1299,8 @@
                 }
                 var meta = document.createElement('div');
                 meta.className = 'ui-min-drawer-user-meta';
-                var nameEl = document.getElementById('uiMinUsername');
-                var idEl = document.getElementById('uiMinUserId');
+                var nameEl = asGetById('uiMinUsername');
+                var idEl = asGetById('uiMinUserId');
                 var name = document.createElement('div');
                 name.className = 'ui-min-drawer-user-name';
                 name.textContent = (nameEl && nameEl.textContent) || '未登录';
@@ -1185,7 +1312,7 @@
                 card.appendChild(meta);
                 userBox.appendChild(card);
 
-                var userDropdown = document.getElementById('uiMinUserDropdown');
+                var userDropdown = asGetById('uiMinUserDropdown');
                 if (userDropdown) {
                     Array.prototype.forEach.call(
                         userDropdown.querySelectorAll('.ui-min-dropdown-item[data-action]'),
@@ -1207,8 +1334,8 @@
     }
 
     function initQuickNavMenu() {
-        var quickNavBtn = document.getElementById('quickNavBtn');
-        var quickNavDropdown = document.getElementById('quickNavDropdown');
+        var quickNavBtn = asGetById('quickNavBtn');
+        var quickNavDropdown = asGetById('quickNavDropdown');
         
         if (!quickNavBtn || !quickNavDropdown) return;
         
@@ -1235,12 +1362,12 @@
     }
     
     function generateQuickNavMenu() {
-        var quickNavDropdown = document.getElementById('quickNavDropdown');
+        var quickNavDropdown = asGetById('quickNavDropdown');
         if (!quickNavDropdown) return;
         
         quickNavDropdown.innerHTML = '';
         
-        var sections = document.querySelectorAll('.settings-section');
+        var sections = asQueryAll('.settings-section');
         var sectionNames = {
             'section-test': '测试页面',
             'section-experimental': '实验性功能',
@@ -1252,9 +1379,7 @@
             'section-devices': '设备管理',
             'section-advanced': '个性化',
             'section-enhanced-features': '增强功能',
-            'section-account-management': '账户管理',
-            'section-terms': '用户协议',
-            'section-privacy-policy': '隐私政策'
+            'section-account-management': '账户管理'
         };
         
         var normalSections = [];
@@ -1315,8 +1440,8 @@
                 
                 cardDiv.addEventListener('click', function() {
                     scrollToCard(sectionId, cardIndex);
-                    document.getElementById('quickNavDropdown').classList.remove('show');
-                    document.getElementById('quickNavBtn').classList.remove('active');
+                    asGetById('quickNavDropdown').classList.remove('show');
+                    asGetById('quickNavBtn').classList.remove('active');
                 });
                 
                 sectionDiv.appendChild(cardDiv);
@@ -1327,7 +1452,7 @@
     }
     
     function scrollToCard(sectionId, cardIndex) {
-        var section = document.getElementById(sectionId);
+        var section = asGetById(sectionId);
         if (!section) return;
         
         switchSection(sectionId.replace('section-', ''));
@@ -1335,7 +1460,7 @@
         setTimeout(function() {
             var cards = section.querySelectorAll('.section-card');
             if (cards[cardIndex]) {
-                var settingsContent = document.querySelector('.settings-content');
+                var settingsContent = asQuery('.settings-content');
                 var card = cards[cardIndex];
                 
                 if (settingsContent) {
@@ -1363,12 +1488,12 @@
     }
     
     function generateMobileNavMenu() {
-        var mobileNavContent = document.getElementById('mobileNavContent');
+        var mobileNavContent = asGetById('mobileNavContent');
         if (!mobileNavContent) return;
         
         mobileNavContent.innerHTML = '';
         
-        var sections = document.querySelectorAll('.settings-section');
+        var sections = asQueryAll('.settings-section');
         var sectionNames = {
             'section-test': '测试页面',
             'section-experimental': '实验性功能',
@@ -1380,9 +1505,7 @@
             'section-devices': '设备管理',
             'section-advanced': '个性化',
             'section-enhanced-features': '增强功能',
-            'section-account-management': '账户管理',
-            'section-terms': '用户协议',
-            'section-privacy-policy': '隐私政策'
+            'section-account-management': '账户管理'
         };
         
         var normalSections = [];
@@ -1454,7 +1577,7 @@
     }
     
     function showExperimentalWarningModal() {
-        var modal = document.getElementById('experimentalWarningModal');
+        var modal = asGetById('experimentalWarningModal');
         modal.style.display = 'flex';
         setTimeout(function() {
             modal.classList.add('show');
@@ -1462,7 +1585,7 @@
     }
     
     function hideExperimentalWarningModal() {
-        var modal = document.getElementById('experimentalWarningModal');
+        var modal = asGetById('experimentalWarningModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -1470,7 +1593,7 @@
     }
     
     function showDisableExperimentalConfirmModal() {
-        var modal = document.getElementById('disableExperimentalConfirmModal');
+        var modal = asGetById('disableExperimentalConfirmModal');
         if (modal) {
             modal.style.display = 'flex';
             setTimeout(function() {
@@ -1480,7 +1603,7 @@
     }
     
     function hideDisableExperimentalConfirmModal() {
-        var modal = document.getElementById('disableExperimentalConfirmModal');
+        var modal = asGetById('disableExperimentalConfirmModal');
         if (modal) {
             modal.classList.remove('show');
             setTimeout(function() {
@@ -1498,7 +1621,7 @@
         var isDisabled = localStorage.getItem('experimentalFeaturesDisabled') === 'true';
         var hasRead = localStorage.getItem('experimentalWarningRead') === 'true';
         
-        var featureItems = document.querySelectorAll('#section-experimental .two-factor-item');
+        var featureItems = asQueryAll('#section-experimental .two-factor-item');
         featureItems.forEach(function(item) {
             if (isDisabled) {
                 item.classList.add('experimental-feature-disabled');
@@ -1507,7 +1630,7 @@
             }
         });
         
-        var emptyState = document.getElementById('experimentalEmptyState');
+        var emptyState = asGetById('experimentalEmptyState');
         if (emptyState) {
             if (featureItems.length === 0) {
                 emptyState.style.display = 'flex';
@@ -1516,7 +1639,7 @@
             }
         }
         
-        var disableBtn = document.getElementById('disableExperimentalBtn');
+        var disableBtn = asGetById('disableExperimentalBtn');
         if (disableBtn) {
             if (isDisabled) {
                 disableBtn.innerHTML = '<i class="fas fa-redo"></i><span>重新启用实验性功能</span>';
@@ -1529,18 +1652,18 @@
     }
     
     function switchSection(sectionId) {
-        document.querySelectorAll('.menu-item').forEach(function(item) {
+        asQueryAll('.menu-item').forEach(function(item) {
             item.classList.remove('active');
             if (item.getAttribute('data-section') === sectionId) {
                 item.classList.add('active');
             }
         });
         
-        document.querySelectorAll('.settings-section').forEach(function(section) {
+        asQueryAll('.settings-section').forEach(function(section) {
             section.classList.remove('active');
         });
         
-        var targetSection = document.getElementById('section-' + sectionId);
+        var targetSection = asGetById('section-' + sectionId);
         if (targetSection) {
             targetSection.classList.add('active');
             
@@ -1557,15 +1680,13 @@
                 'advanced': { title: texts.theme, desc: texts.themeDesc },
                 'enhanced-features': { title: '增强功能', desc: '扩展界面功能和体验' },
                 'account-management': { title: texts.data, desc: texts.dataDesc },
-                'terms': { title: texts.terms, desc: texts.termsDesc },
-                'privacy-policy': { title: texts.privacyPolicy, desc: texts.privacyPolicyDesc },
                 'test': { title: texts.testPage || '测试页面', desc: texts.testPageDesc || '用于测试主题适配性、按钮风格统一度以及各种测试案例' },
                 'experimental': { title: '实验性功能', desc: '探索并启用处于测试阶段的新功能' }
             };
             
             if (titles[sectionId]) {
-                document.getElementById('settingsTitle').textContent = titles[sectionId].title;
-                document.getElementById('settingsDesc').textContent = titles[sectionId].desc;
+                asGetById('settingsTitle').textContent = titles[sectionId].title;
+                asGetById('settingsDesc').textContent = titles[sectionId].desc;
             }
             
             if (sectionId === 'achievements') {
@@ -1575,17 +1696,21 @@
             setTimeout(function() {
                 SettingsManager.updateCardHeights();
             }, 50);
+
+            if (typeof window.onAboutSettingsSectionChange === 'function') {
+                try { window.onAboutSettingsSectionChange(sectionId); } catch (e) {}
+            }
         }
     }
     
     function showEditModal(field) {
-        var modal = document.getElementById('editModal');
-        var title = document.getElementById('editModalTitle');
-        var input = document.getElementById('editInput');
+        var modal = asGetById('editModal');
+        var title = asGetById('editModalTitle');
+        var input = asGetById('editInput');
         
         if (field === 'username') {
             title.textContent = '修改用户名';
-            input.value = document.getElementById('accountUsername').value;
+            input.value = asGetById('accountUsername').value;
             input.setAttribute('data-field', 'username');
         }
         
@@ -1596,7 +1721,7 @@
     }
     
     function hideEditModal() {
-        var modal = document.getElementById('editModal');
+        var modal = asGetById('editModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -1604,7 +1729,7 @@
     }
     
     function confirmEdit() {
-        var input = document.getElementById('editInput');
+        var input = asGetById('editInput');
         var field = input.getAttribute('data-field');
         var value = input.value.trim();
         
@@ -1640,8 +1765,8 @@
                 currentUser.username = value;
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
                 
-                document.getElementById('accountUsername').value = value;
-                document.getElementById('sidebarUsername').textContent = value;
+                asGetById('accountUsername').value = value;
+                asGetById('sidebarUsername').textContent = value;
                 
                 showAlert('用户名修改成功');
             }
@@ -1651,9 +1776,9 @@
     }
     
     function showBindModal(type, title, placeholder) {
-        var modal = document.getElementById('bindModal');
-        var modalTitle = document.getElementById('bindModalTitle');
-        var input = document.getElementById('bindInput');
+        var modal = asGetById('bindModal');
+        var modalTitle = asGetById('bindModalTitle');
+        var input = asGetById('bindInput');
         var icon = modal.querySelector('.alert-icon i');
         
         modalTitle.textContent = title;
@@ -1676,7 +1801,7 @@
     }
     
     function hideBindModal() {
-        var modal = document.getElementById('bindModal');
+        var modal = asGetById('bindModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -1684,7 +1809,7 @@
     }
     
     function confirmBind() {
-        var input = document.getElementById('bindInput');
+        var input = asGetById('bindInput');
         var type = input.getAttribute('data-type');
         var value = input.value.trim();
         
@@ -1711,9 +1836,7 @@
             users[userIndex].email = value;
             localStorage.setItem('registeredUsers', JSON.stringify(users));
             
-            document.getElementById('accountEmail').value = value;
-            document.getElementById('bindEmailBtnText').textContent = '解绑';
-            document.getElementById('emailVerificationStatus').style.display = 'flex';
+            applyContactUI('email', value);
             
             showAlert('邮箱绑定成功');
         } else if (type === 'phone') {
@@ -1725,9 +1848,7 @@
             users[userIndex].phone = value;
             localStorage.setItem('registeredUsers', JSON.stringify(users));
             
-            document.getElementById('accountPhone').value = value;
-            document.getElementById('bindPhoneBtnText').textContent = '解绑';
-            document.getElementById('phoneVerificationStatus').style.display = 'flex';
+            applyContactUI('phone', value);
             
             showAlert('手机号绑定成功');
         }
@@ -1738,12 +1859,35 @@
     function unbindContact(type) {
         showUnbindConfirmModal(type);
     }
+
+    // 修改 / 绑定邮箱、手机号：统一走「密码验证 → 验证码验证 → 设置新值」流程
+    function startContactChange(type) {
+        if (!window.PreAccountForm) {
+            showAlert('账户模块尚未就绪，请稍后重试');
+            return;
+        }
+        window.PreAccountForm.changeContact(type, function(value) {
+            applyContactUI(type, value);
+        });
+    }
+
+    // 同步联系方式相关的输入框、按钮与验证状态
+    function applyContactUI(type, value) {
+        var input = asGetById(type === 'email' ? 'accountEmail' : 'accountPhone');
+        var textEl = asGetById(type === 'email' ? 'bindEmailBtnText' : 'bindPhoneBtnText');
+        var statusEl = asGetById(type === 'email' ? 'emailVerificationStatus' : 'phoneVerificationStatus');
+        var changeBtn = asGetById(type === 'email' ? 'changeEmailBtn' : 'changePhoneBtn');
+        if (input) input.value = value || '';
+        if (textEl) textEl.textContent = value ? '解绑' : '绑定';
+        if (statusEl) statusEl.style.display = value ? 'flex' : 'none';
+        if (changeBtn) changeBtn.style.display = value ? '' : 'none';
+    }
     
     function showUnbindConfirmModal(type) {
-        var modal = document.getElementById('unbindConfirmModal');
+        var modal = asGetById('unbindConfirmModal');
         
         fetchUnbindCaptcha();
-        document.getElementById('unbindCaptchaInput').value = '';
+        asGetById('unbindCaptchaInput').value = '';
         modal.dataset.unbindType = type;
         
         modal.style.display = 'flex';
@@ -1773,7 +1917,7 @@
     }
     
     function generateLocalUnbindCaptcha() {
-        var captchaEl = document.getElementById('unbindCaptchaImage');
+        var captchaEl = asGetById('unbindCaptchaImage');
         isUnbindCaptchaLoading = true;
         captchaEl.innerHTML = '<span class="captcha-text" style="pointer-events: none;">加载中...</span>';
         
@@ -1807,7 +1951,7 @@
     
     function fetchRemoteUnbindCaptcha() {
         if (!navigator.onLine) {
-            var captchaEl = document.getElementById('unbindCaptchaImage');
+            var captchaEl = asGetById('unbindCaptchaImage');
             captchaEl.innerHTML = '<span class="captcha-text" style="pointer-events: none; color: #ff6b6b;">无网络连接</span>';
             captchaEl.addEventListener('click', function(e) {
                 fetchUnbindCaptcha(e);
@@ -1818,7 +1962,7 @@
         
         if (unbindCaptchaRetryCount >= 3) {
             console.error('验证码获取失败次数过多，已停止重试');
-            var captchaEl = document.getElementById('unbindCaptchaImage');
+            var captchaEl = asGetById('unbindCaptchaImage');
             captchaEl.innerHTML = '<span class="captcha-text" style="pointer-events: none;">获取失败<br>点击刷新</span>';
             captchaEl.addEventListener('click', function(e) {
                 fetchUnbindCaptcha(e);
@@ -1826,7 +1970,7 @@
             return;
         }
         
-        var captchaEl = document.getElementById('unbindCaptchaImage');
+        var captchaEl = asGetById('unbindCaptchaImage');
         isUnbindCaptchaLoading = true;
         unbindCaptchaRetryCount++;
         captchaEl.innerHTML = '<span class="captcha-text" style="pointer-events: none;">加载中...</span>';
@@ -1860,7 +2004,7 @@
     }
     
     function hideUnbindConfirmModal() {
-        var modal = document.getElementById('unbindConfirmModal');
+        var modal = asGetById('unbindConfirmModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -1869,7 +2013,7 @@
     
     // GPU加速确认模态框
     function showGpuAccelerationConfirmModal() {
-        var modal = document.getElementById('gpuAccelerationModal');
+        var modal = asGetById('gpuAccelerationModal');
         modal.style.display = 'flex';
         setTimeout(function() {
             modal.classList.add('show');
@@ -1877,36 +2021,38 @@
     }
     
     function hideGpuAccelerationConfirmModal() {
-        var modal = document.getElementById('gpuAccelerationModal');
+        var modal = asGetById('gpuAccelerationModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
         }, 300);
     }
     
+function bindGpuAccelerationEvents() {
     // GPU加速确认按钮事件
-    document.getElementById('gpuAccelerationCancel').addEventListener('click', function() {
+    asGetById('gpuAccelerationCancel').addEventListener('click', function() {
         hideGpuAccelerationConfirmModal();
-        document.getElementById('gpuAcceleration').checked = false;
+        asGetById('gpuAcceleration').checked = false;
     });
     
-    document.getElementById('gpuAccelerationConfirm').addEventListener('click', function() {
+    asGetById('gpuAccelerationConfirm').addEventListener('click', function() {
         hideGpuAccelerationConfirmModal();
         saveSetting('gpuAcceleration', true);
     });
     
     // 点击模态框外部关闭
-    document.getElementById('gpuAccelerationModal').addEventListener('click', function(e) {
+    asGetById('gpuAccelerationModal').addEventListener('click', function(e) {
         if (e.target === this) {
             hideGpuAccelerationConfirmModal();
-            document.getElementById('gpuAcceleration').checked = false;
+            asGetById('gpuAcceleration').checked = false;
         }
     });
     
+}
     function confirmUnbind() {
-        var modal = document.getElementById('unbindConfirmModal');
+        var modal = asGetById('unbindConfirmModal');
         var type = modal.dataset.unbindType;
-        var inputCode = document.getElementById('unbindCaptchaInput').value.toUpperCase();
+        var inputCode = asGetById('unbindCaptchaInput').value.toUpperCase();
         
         if (!inputCode) {
             showAlert('请输入验证码');
@@ -1932,18 +2078,14 @@
             delete users[userIndex].email;
             localStorage.setItem('registeredUsers', JSON.stringify(users));
             
-            document.getElementById('accountEmail').value = '';
-            document.getElementById('bindEmailBtnText').textContent = '绑定';
-            document.getElementById('emailVerificationStatus').style.display = 'none';
+            applyContactUI('email', '');
             
             showAlert('邮箱解绑成功');
         } else if (type === 'phone') {
             delete users[userIndex].phone;
             localStorage.setItem('registeredUsers', JSON.stringify(users));
             
-            document.getElementById('accountPhone').value = '';
-            document.getElementById('bindPhoneBtnText').textContent = '绑定';
-            document.getElementById('phoneVerificationStatus').style.display = 'none';
+            applyContactUI('phone', '');
             
             showAlert('手机号解绑成功');
         }
@@ -1962,7 +2104,7 @@
     }
     
     function verifyPassword() {
-        var currentPassword = document.getElementById('currentPassword').value;
+        var currentPassword = asGetById('currentPassword').value;
         
         if (!currentPassword) {
             showAlert('请输入当前密码');
@@ -1989,9 +2131,9 @@
     }
     
     function showSetNewPasswordModal() {
-        var modal = document.getElementById('setNewPasswordModal');
-        var newPasswordInput = document.getElementById('newPassword');
-        var confirmNewPasswordInput = document.getElementById('confirmNewPassword');
+        var modal = asGetById('setNewPasswordModal');
+        var newPasswordInput = asGetById('newPassword');
+        var confirmNewPasswordInput = asGetById('confirmNewPassword');
         
         // 清空输入框
         newPasswordInput.value = '';
@@ -2005,7 +2147,7 @@
     }
     
     function hideSetNewPasswordModal() {
-        var modal = document.getElementById('setNewPasswordModal');
+        var modal = asGetById('setNewPasswordModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -2013,8 +2155,8 @@
     }
     
     function updatePassword() {
-        var newPassword = document.getElementById('newPassword').value;
-        var confirmNewPassword = document.getElementById('confirmNewPassword').value;
+        var newPassword = asGetById('newPassword').value;
+        var confirmNewPassword = asGetById('confirmNewPassword').value;
         
         if (!newPassword) {
             showAlert('请输入新密码');
@@ -2046,9 +2188,9 @@
         localStorage.setItem('registeredUsers', JSON.stringify(users));
         
         // 清空输入框
-        document.getElementById('currentPassword').value = '';
-        document.getElementById('newPassword').value = '';
-        document.getElementById('confirmNewPassword').value = '';
+        asGetById('currentPassword').value = '';
+        asGetById('newPassword').value = '';
+        asGetById('confirmNewPassword').value = '';
         
         // 隐藏模态框
         hideSetNewPasswordModal();
@@ -2059,8 +2201,8 @@
     
     // 显示密码验证模态框
     function showPasswordVerificationModal(action) {
-        var modal = document.getElementById('passwordVerificationModal');
-        var passwordInput = document.getElementById('verificationPassword');
+        var modal = asGetById('passwordVerificationModal');
+        var passwordInput = asGetById('verificationPassword');
         
         // 清空输入框
         passwordInput.value = '';
@@ -2077,7 +2219,7 @@
     
     // 隐藏密码验证模态框
     function hidePasswordVerificationModal() {
-        var modal = document.getElementById('passwordVerificationModal');
+        var modal = asGetById('passwordVerificationModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -2090,12 +2232,12 @@
     // 重置两步验证复选框状态（按用户隔离）
     function resetTwoFactorCheckbox() {
         var twoFactorEnabled = currentUser.twoFactorAuth && currentUser.twoFactorAuth.enabled;
-        document.getElementById('twoFactorAuth').checked = twoFactorEnabled;
+        asGetById('twoFactorAuth').checked = twoFactorEnabled;
     }
     
     // 验证密码并执行相应操作
     function verifyPasswordForAction() {
-        var password = document.getElementById('verificationPassword').value;
+        var password = asGetById('verificationPassword').value;
         
         if (!password) {
             showAlert('请输入密码');
@@ -2131,17 +2273,17 @@
     
     // 显示两步验证设置模态框
     function showTwoFactorAuthModal() {
-        var modal = document.getElementById('twoFactorAuthModal');
+        var modal = asGetById('twoFactorAuthModal');
         
         // 清空输入框
-        document.getElementById('twoFactorPin').value = '';
-        document.getElementById('confirmTwoFactorPin').value = '';
-        document.getElementById('securityQuestion1').value = '';
-        document.getElementById('securityAnswer1').value = '';
-        document.getElementById('securityQuestion2').value = '';
-        document.getElementById('securityAnswer2').value = '';
-        document.getElementById('securityQuestion3').value = '';
-        document.getElementById('securityAnswer3').value = '';
+        asGetById('twoFactorPin').value = '';
+        asGetById('confirmTwoFactorPin').value = '';
+        asGetById('securityQuestion1').value = '';
+        asGetById('securityAnswer1').value = '';
+        asGetById('securityQuestion2').value = '';
+        asGetById('securityAnswer2').value = '';
+        asGetById('securityQuestion3').value = '';
+        asGetById('securityAnswer3').value = '';
         
         // 重置所有下拉菜单的选项
         resetSecurityQuestionOptions();
@@ -2174,9 +2316,9 @@
         ];
         
         var selectElements = [
-            document.getElementById('securityQuestion1'),
-            document.getElementById('securityQuestion2'),
-            document.getElementById('securityQuestion3')
+            asGetById('securityQuestion1'),
+            asGetById('securityQuestion2'),
+            asGetById('securityQuestion3')
         ];
         
         selectElements.forEach(function(select) {
@@ -2196,9 +2338,9 @@
     // 添加安全问题下拉菜单的事件监听器
     function addSecurityQuestionEventListeners() {
         var selectElements = [
-            document.getElementById('securityQuestion1'),
-            document.getElementById('securityQuestion2'),
-            document.getElementById('securityQuestion3')
+            asGetById('securityQuestion1'),
+            asGetById('securityQuestion2'),
+            asGetById('securityQuestion3')
         ];
         
         selectElements.forEach(function(select) {
@@ -2214,9 +2356,9 @@
         
         // 收集已选择的问题
         var selectElements = [
-            document.getElementById('securityQuestion1'),
-            document.getElementById('securityQuestion2'),
-            document.getElementById('securityQuestion3')
+            asGetById('securityQuestion1'),
+            asGetById('securityQuestion2'),
+            asGetById('securityQuestion3')
         ];
         
         selectElements.forEach(function(select) {
@@ -2268,7 +2410,7 @@
     
     // 隐藏两步验证设置模态框
     function hideTwoFactorAuthModal() {
-        var modal = document.getElementById('twoFactorAuthModal');
+        var modal = asGetById('twoFactorAuthModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -2277,14 +2419,14 @@
     
     // 设置两步验证
     function setupTwoFactorAuth() {
-        var pin = document.getElementById('twoFactorPin').value;
-        var confirmPin = document.getElementById('confirmTwoFactorPin').value;
-        var question1 = document.getElementById('securityQuestion1').value;
-        var answer1 = document.getElementById('securityAnswer1').value;
-        var question2 = document.getElementById('securityQuestion2').value;
-        var answer2 = document.getElementById('securityAnswer2').value;
-        var question3 = document.getElementById('securityQuestion3').value;
-        var answer3 = document.getElementById('securityAnswer3').value;
+        var pin = asGetById('twoFactorPin').value;
+        var confirmPin = asGetById('confirmTwoFactorPin').value;
+        var question1 = asGetById('securityQuestion1').value;
+        var answer1 = asGetById('securityAnswer1').value;
+        var question2 = asGetById('securityQuestion2').value;
+        var answer2 = asGetById('securityAnswer2').value;
+        var question3 = asGetById('securityQuestion3').value;
+        var answer3 = asGetById('securityAnswer3').value;
         
         if (!pin) {
             showAlert('请输入PIN码');
@@ -2336,10 +2478,10 @@
         hideTwoFactorAuthModal();
         
         // 设置复选框为选中状态
-        document.getElementById('twoFactorAuth').checked = true;
+        asGetById('twoFactorAuth').checked = true;
         
         // 显示两步验证操作按钮
-        document.getElementById('twoFactorActions').style.display = 'block';
+        asGetById('twoFactorActions').style.display = 'block';
         
         // 显示成功提示
         showAlert('两步验证已启用');
@@ -2347,12 +2489,12 @@
     
     // 显示更改PIN码模态框
     function showChangeTwoFactorPinModal() {
-        var modal = document.getElementById('changeTwoFactorPinModal');
+        var modal = asGetById('changeTwoFactorPinModal');
         
         // 清空输入框
-        document.getElementById('currentTwoFactorPin').value = '';
-        document.getElementById('newTwoFactorPin').value = '';
-        document.getElementById('confirmNewTwoFactorPin').value = '';
+        asGetById('currentTwoFactorPin').value = '';
+        asGetById('newTwoFactorPin').value = '';
+        asGetById('confirmNewTwoFactorPin').value = '';
         
         // 添加PIN码输入限制
         addChangePinInputRestrictions();
@@ -2366,7 +2508,7 @@
     
     // 隐藏更改PIN码模态框
     function hideChangeTwoFactorPinModal() {
-        var modal = document.getElementById('changeTwoFactorPinModal');
+        var modal = asGetById('changeTwoFactorPinModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -2375,9 +2517,9 @@
     
     // 更改PIN码
     function changeTwoFactorPin() {
-        var currentPin = document.getElementById('currentTwoFactorPin').value;
-        var newPin = document.getElementById('newTwoFactorPin').value;
-        var confirmNewPin = document.getElementById('confirmNewTwoFactorPin').value;
+        var currentPin = asGetById('currentTwoFactorPin').value;
+        var newPin = asGetById('newTwoFactorPin').value;
+        var confirmNewPin = asGetById('confirmNewTwoFactorPin').value;
         
         if (!currentPin) {
             showAlert('请输入当前PIN码');
@@ -2430,15 +2572,15 @@
     
     // 显示更新安全问题模态框
     function showUpdateSecurityQuestionsModal() {
-        var modal = document.getElementById('updateSecurityQuestionsModal');
+        var modal = asGetById('updateSecurityQuestionsModal');
         
         // 清空输入框
-        document.getElementById('updateSecurityQuestion1').value = '';
-        document.getElementById('updateSecurityAnswer1').value = '';
-        document.getElementById('updateSecurityQuestion2').value = '';
-        document.getElementById('updateSecurityAnswer2').value = '';
-        document.getElementById('updateSecurityQuestion3').value = '';
-        document.getElementById('updateSecurityAnswer3').value = '';
+        asGetById('updateSecurityQuestion1').value = '';
+        asGetById('updateSecurityAnswer1').value = '';
+        asGetById('updateSecurityQuestion2').value = '';
+        asGetById('updateSecurityAnswer2').value = '';
+        asGetById('updateSecurityQuestion3').value = '';
+        asGetById('updateSecurityAnswer3').value = '';
         
         // 重置所有下拉菜单的选项
         resetUpdateSecurityQuestionOptions();
@@ -2455,7 +2597,7 @@
     
     // 隐藏更新安全问题模态框
     function hideUpdateSecurityQuestionsModal() {
-        var modal = document.getElementById('updateSecurityQuestionsModal');
+        var modal = asGetById('updateSecurityQuestionsModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -2477,9 +2619,9 @@
         ];
         
         var selectElements = [
-            document.getElementById('updateSecurityQuestion1'),
-            document.getElementById('updateSecurityQuestion2'),
-            document.getElementById('updateSecurityQuestion3')
+            asGetById('updateSecurityQuestion1'),
+            asGetById('updateSecurityQuestion2'),
+            asGetById('updateSecurityQuestion3')
         ];
         
         selectElements.forEach(function(select) {
@@ -2499,9 +2641,9 @@
     // 添加更新安全问题下拉菜单的事件监听器
     function addUpdateSecurityQuestionEventListeners() {
         var selectElements = [
-            document.getElementById('updateSecurityQuestion1'),
-            document.getElementById('updateSecurityQuestion2'),
-            document.getElementById('updateSecurityQuestion3')
+            asGetById('updateSecurityQuestion1'),
+            asGetById('updateSecurityQuestion2'),
+            asGetById('updateSecurityQuestion3')
         ];
         
         selectElements.forEach(function(select) {
@@ -2517,9 +2659,9 @@
         
         // 收集已选择的问题
         var selectElements = [
-            document.getElementById('updateSecurityQuestion1'),
-            document.getElementById('updateSecurityQuestion2'),
-            document.getElementById('updateSecurityQuestion3')
+            asGetById('updateSecurityQuestion1'),
+            asGetById('updateSecurityQuestion2'),
+            asGetById('updateSecurityQuestion3')
         ];
         
         selectElements.forEach(function(select) {
@@ -2571,12 +2713,12 @@
     
     // 更新安全问题
     function updateSecurityQuestions() {
-        var question1 = document.getElementById('updateSecurityQuestion1').value;
-        var answer1 = document.getElementById('updateSecurityAnswer1').value;
-        var question2 = document.getElementById('updateSecurityQuestion2').value;
-        var answer2 = document.getElementById('updateSecurityAnswer2').value;
-        var question3 = document.getElementById('updateSecurityQuestion3').value;
-        var answer3 = document.getElementById('updateSecurityAnswer3').value;
+        var question1 = asGetById('updateSecurityQuestion1').value;
+        var answer1 = asGetById('updateSecurityAnswer1').value;
+        var question2 = asGetById('updateSecurityQuestion2').value;
+        var answer2 = asGetById('updateSecurityAnswer2').value;
+        var question3 = asGetById('updateSecurityQuestion3').value;
+        var answer3 = asGetById('updateSecurityAnswer3').value;
         
         if (!question1 || !answer1 || !question2 || !answer2 || !question3 || !answer3) {
             showAlert('请选择所有安全问题并填写答案');
@@ -2603,10 +2745,10 @@
     
     // 显示验证PIN码模态框
     function showVerifyTwoFactorPinModal(action) {
-        var modal = document.getElementById('verifyTwoFactorPinModal');
+        var modal = asGetById('verifyTwoFactorPinModal');
         
         // 清空输入框
-        document.getElementById('verifyTwoFactorPin').value = '';
+        asGetById('verifyTwoFactorPin').value = '';
         
         // 存储要执行的操作
         window.verifyAction = action;
@@ -2620,7 +2762,7 @@
     
     // 隐藏验证PIN码模态框
     function hideVerifyTwoFactorPinModal() {
-        var modal = document.getElementById('verifyTwoFactorPinModal');
+        var modal = asGetById('verifyTwoFactorPinModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -2629,7 +2771,7 @@
     
     // 验证PIN码（按用户隔离）
     function verifyTwoFactorPin() {
-        var pin = document.getElementById('verifyTwoFactorPin').value;
+        var pin = asGetById('verifyTwoFactorPin').value;
         
         if (!pin) {
             showAlert('请输入PIN码');
@@ -2667,17 +2809,17 @@
                 localStorage.setItem('currentUser', JSON.stringify(currentUser));
             }
             
-            document.getElementById('twoFactorAuth').checked = false;
-            document.getElementById('twoFactorActions').style.display = 'none';
+            asGetById('twoFactorAuth').checked = false;
+            asGetById('twoFactorActions').style.display = 'none';
             showAlert('两步验证已禁用');
         }
     }
     
     // 添加PIN码输入限制
     function addPinInputRestrictions() {
-        var twoFactorPin = document.getElementById('twoFactorPin');
-        var confirmTwoFactorPin = document.getElementById('confirmTwoFactorPin');
-        var useEnglishAndChars = document.getElementById('useEnglishAndChars');
+        var twoFactorPin = asGetById('twoFactorPin');
+        var confirmTwoFactorPin = asGetById('confirmTwoFactorPin');
+        var useEnglishAndChars = asGetById('useEnglishAndChars');
         
         // 输入限制函数
         function restrictInput(input) {
@@ -2696,9 +2838,9 @@
     
     // 添加更改PIN码输入限制
     function addChangePinInputRestrictions() {
-        var newTwoFactorPin = document.getElementById('newTwoFactorPin');
-        var confirmNewTwoFactorPin = document.getElementById('confirmNewTwoFactorPin');
-        var useEnglishAndCharsChange = document.getElementById('useEnglishAndCharsChange');
+        var newTwoFactorPin = asGetById('newTwoFactorPin');
+        var confirmNewTwoFactorPin = asGetById('confirmNewTwoFactorPin');
+        var useEnglishAndCharsChange = asGetById('useEnglishAndCharsChange');
         
         // 输入限制函数
         function restrictInput(input) {
@@ -2716,7 +2858,7 @@
     }
     
     function updateAvatar(avatar) {
-        document.querySelectorAll('.avatar-option').forEach(function(option) {
+        asQueryAll('.avatar-option').forEach(function(option) {
             option.classList.remove('selected');
             if (option.getAttribute('data-avatar') === avatar) {
                 option.classList.add('selected');
@@ -2729,7 +2871,7 @@
         });
         
         var userProfile = user && user.userProfile ? user.userProfile : {};
-        var customAvatarOption = document.getElementById('customAvatarOption');
+        var customAvatarOption = asGetById('customAvatarOption');
         
         // 检查是否是自定义头像
         if (avatar && avatar.startsWith('custom_')) {
@@ -2830,7 +2972,7 @@
     }
     
     function updateSidebarAvatar(user) {
-        var sidebarAvatar = document.querySelector('.sidebar-avatar');
+        var sidebarAvatar = asQuery('.sidebar-avatar');
         if (sidebarAvatar) {
             if (user.userProfile && user.userProfile.avatar) {
                 var avatarType = user.userProfile.avatar;
@@ -3050,7 +3192,7 @@
     
     function showAvatarEditor(originalImage) {
         // Inject avatar editor CSS if not present
-        if (!document.getElementById('avatar-editor-styles')) {
+        if (!asGetById('avatar-editor-styles')) {
             var styleEl = document.createElement('style');
             styleEl.id = 'avatar-editor-styles';
             styleEl.textContent = `
@@ -3173,7 +3315,7 @@
             </div>
         `;
         
-        document.body.appendChild(editorContainer);
+        asAppendLayer(editorContainer);
         
         // 添加动画
         setTimeout(function() {
@@ -3181,15 +3323,15 @@
         }, 10);
         
         // 绑定事件
-        var editorImage = document.getElementById('editorImage');
-        var brightnessRange = document.getElementById('brightnessRange');
-        var contrastRange = document.getElementById('contrastRange');
-        var saturationRange = document.getElementById('saturationRange');
+        var editorImage = asGetById('editorImage');
+        var brightnessRange = asGetById('brightnessRange');
+        var contrastRange = asGetById('contrastRange');
+        var saturationRange = asGetById('saturationRange');
         
         // 滤镜按钮事件
-        document.querySelectorAll('.filter-btn').forEach(function(btn) {
+        asQueryAll('.filter-btn').forEach(function(btn) {
             btn.addEventListener('click', function() {
-                document.querySelectorAll('.filter-btn').forEach(function(b) {
+                asQueryAll('.filter-btn').forEach(function(b) {
                     b.classList.remove('active');
                 });
                 this.classList.add('active');
@@ -3200,9 +3342,9 @@
         });
         
         // 裁剪按钮事件
-        document.querySelectorAll('.crop-btn').forEach(function(btn) {
+        asQueryAll('.crop-btn').forEach(function(btn) {
             btn.addEventListener('click', function() {
-                document.querySelectorAll('.crop-btn').forEach(function(b) {
+                asQueryAll('.crop-btn').forEach(function(b) {
                     b.classList.remove('active');
                 });
                 this.classList.add('active');
@@ -3212,7 +3354,7 @@
                 var ratio = parseInt(ratioParts[0]) / parseInt(ratioParts[1]);
                 
                 // 根据选择的比例调整裁剪区域
-                var editorImage = document.getElementById('editorImage');
+                var editorImage = asGetById('editorImage');
                 var imgRatio = editorImage.naturalWidth / editorImage.naturalHeight;
                 
                 var newWidth, newHeight;
@@ -3248,31 +3390,31 @@
         saturationRange.addEventListener('input', updateImageStyle);
         
         // 关闭按钮事件
-        document.querySelector('.close-editor-btn').addEventListener('click', function() {
+        asQuery('.close-editor-btn').addEventListener('click', function() {
             closeAvatarEditor(editorContainer);
         });
         
         // 取消按钮事件
-        document.querySelector('.cancel-btn').addEventListener('click', function() {
+        asQuery('.cancel-btn').addEventListener('click', function() {
             closeAvatarEditor(editorContainer);
         });
         
         // 确认按钮事件
-        document.querySelector('.confirm-btn').addEventListener('click', function() {
+        asQuery('.confirm-btn').addEventListener('click', function() {
             // 获取头像名称
-            var avatarName = document.getElementById('avatarNameInput').value;
+            var avatarName = asGetById('avatarNameInput').value;
             // 保存编辑后的头像
             saveEditedAvatar(originalImage, editorContainer, cropArea, avatarName);
         });
         
         // 点击遮罩关闭
-        document.querySelector('.avatar-editor-overlay').addEventListener('click', function() {
+        asQuery('.avatar-editor-overlay').addEventListener('click', function() {
             closeAvatarEditor(editorContainer);
         });
         
         // 显示图片原始尺寸
-        var editorImage = document.getElementById('editorImage');
-        var imageSizeElement = document.getElementById('imageSize');
+        var editorImage = asGetById('editorImage');
+        var imageSizeElement = asGetById('imageSize');
         
         editorImage.onload = function() {
             var width = this.naturalWidth;
@@ -3281,7 +3423,7 @@
         };
         
         // 初始化裁剪区域
-        var cropOverlay = document.querySelector('.crop-overlay');
+        var cropOverlay = asQuery('.crop-overlay');
         var cropArea = {
             x: 0.3, // 相对于图片的百分比，使裁剪框位于中央
             y: 0.3,
@@ -3291,8 +3433,8 @@
         
         // 绘制裁剪区域
         function updateCropOverlay() {
-            var editorImage = document.getElementById('editorImage');
-            var previewContainer = document.querySelector('.preview-container');
+            var editorImage = asGetById('editorImage');
+            var previewContainer = asQuery('.preview-container');
             
             // 获取图片实际尺寸
             var imgWidth = editorImage.naturalWidth;
@@ -3359,8 +3501,8 @@
         document.addEventListener('mousemove', function(e) {
             if (!isDragging) return;
             
-            var editorImage = document.getElementById('editorImage');
-            var previewContainer = document.querySelector('.preview-container');
+            var editorImage = asGetById('editorImage');
+            var previewContainer = asQuery('.preview-container');
             
             // 获取图片实际尺寸
             var imgWidth = editorImage.naturalWidth;
@@ -3422,8 +3564,8 @@
         document.addEventListener('mousemove', function(e) {
             if (!isResizing) return;
             
-            var editorImage = document.getElementById('editorImage');
-            var previewContainer = document.querySelector('.preview-container');
+            var editorImage = asGetById('editorImage');
+            var previewContainer = asQuery('.preview-container');
             
             // 获取图片实际尺寸
             var imgWidth = editorImage.naturalWidth;
@@ -3499,7 +3641,7 @@
             var brightness = brightnessRange.value;
             var contrast = contrastRange.value;
             var saturation = saturationRange.value;
-            var activeFilter = document.querySelector('.filter-btn.active');
+            var activeFilter = asQuery('.filter-btn.active');
             var filter = activeFilter ? activeFilter.getAttribute('data-filter') : 'none';
             
             var filterStyle = '';
@@ -3520,13 +3662,13 @@
     function closeAvatarEditor(container) {
         container.classList.remove('show');
         setTimeout(function() {
-            document.body.removeChild(container);
+            asRemoveNode(container);
         }, 300);
     }
     
     function saveEditedAvatar(originalImage, container, cropArea, avatarName) {
         // 获取编辑后的图片
-        var editorImage = document.getElementById('editorImage');
+        var editorImage = asGetById('editorImage');
         
         // 创建一个canvas来保存编辑后的图片
         var canvas = document.createElement('canvas');
@@ -3591,7 +3733,7 @@
                 localStorage.setItem('registeredUsers', JSON.stringify(users));
                 
                 // 更新头像显示（仅在account-settings页面）
-                if (document.querySelector('.avatar-selection')) {
+                if (asQuery('.avatar-selection')) {
                     updateAvatarDisplay();
                 }
                 
@@ -3622,9 +3764,9 @@
     
     function updateAvatarDisplay() {
         // 清空现有的头像选项
-        var avatarSelection = document.querySelector('.avatar-selection');
-        var customAvatarOption = document.getElementById('customAvatarOption');
-        var uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+        var avatarSelection = asQuery('.avatar-selection');
+        var customAvatarOption = asGetById('customAvatarOption');
+        var uploadAvatarBtn = asGetById('uploadAvatarBtn');
         
         // 保存上传按钮和自定义头像选项
         var uploadBtnHTML = uploadAvatarBtn.outerHTML;
@@ -3709,15 +3851,15 @@
         }
         
         // 重新绑定事件
-        var customAvatarOption = document.getElementById('customAvatarOption');
+        var customAvatarOption = asGetById('customAvatarOption');
         if (customAvatarOption) {
             customAvatarOption.addEventListener('click', function() {
-                document.getElementById('avatarUpload').click();
+                asGetById('avatarUpload').click();
             });
         }
         
         // 为删除头像按钮添加事件监听器
-        document.querySelectorAll('.delete-avatar-btn').forEach(function(btn) {
+        asQueryAll('.delete-avatar-btn').forEach(function(btn) {
             btn.addEventListener('click', function(e) {
                 e.stopPropagation(); // 阻止事件冒泡
                 var avatarId = this.getAttribute('data-avatar-id');
@@ -3726,7 +3868,7 @@
         });
         
         // 为头像名称输入框添加事件监听器
-        document.querySelectorAll('.avatar-name-input').forEach(function(input) {
+        asQueryAll('.avatar-name-input').forEach(function(input) {
             input.addEventListener('input', function() {
                 var avatarId = this.getAttribute('data-avatar-id');
                 var name = this.value;
@@ -3742,9 +3884,9 @@
     }
     
     function updateBioCount() {
-        var bio = document.getElementById('accountBio').value;
+        var bio = asGetById('accountBio').value;
         var count = bio.length;
-        document.getElementById('bioCount').textContent = count;
+        asGetById('bioCount').textContent = count;
     }
     
     function deleteAvatar(avatarId) {
@@ -3808,19 +3950,19 @@
     }
     
     function setTheme(theme) {
-        document.querySelectorAll('.theme-option').forEach(function(option) {
+        asQueryAll('.theme-option').forEach(function(option) {
             option.classList.remove('active');
             if (option.getAttribute('data-theme') === theme) {
                 option.classList.add('active');
             }
         });
 
-        var customThemePanel = document.getElementById('customThemePanel');
+        var customThemePanel = asGetById('customThemePanel');
         if (customThemePanel) {
             customThemePanel.style.display = theme === 'custom' ? 'block' : 'none';
         }
 
-        var glassThemePanel = document.getElementById('glassThemePanel');
+        var glassThemePanel = asGetById('glassThemePanel');
         if (glassThemePanel) {
             // 毛玻璃主题面板：仅在使用毛玻璃主题时显示
             glassThemePanel.style.display = theme === 'glass' ? 'block' : 'none';
@@ -3877,38 +4019,33 @@
             // 使用AccountLangManager更新语言
             AccountLangManager.updateLanguage(language);
             
-            showAlert('语言切换成功，点击确定以刷新');
-            
-            // 重新绑定确定按钮的点击事件，添加刷新功能
-            var alertConfirm = document.getElementById('alertConfirm');
-            alertConfirm.removeEventListener('click', hideAlert);
-            alertConfirm.addEventListener('click', function() {
-                hideAlert();
-                // 刷新页面
+            showAlert('语言切换成功，页面即将刷新');
+            // 语言包已切换，短暂提示后刷新以应用新的界面语言
+            setTimeout(function() {
                 location.reload();
-            });
+            }, 900);
         }
     }
     
     function getCustomThemeColor() {
-        var rgbMode = document.querySelector('.color-mode-btn.active').getAttribute('data-mode') === 'rgb';
+        var rgbMode = asQuery('.color-mode-btn.active').getAttribute('data-mode') === 'rgb';
         
         if (rgbMode) {
-            var r = document.getElementById('redSlider').value;
-            var g = document.getElementById('greenSlider').value;
-            var b = document.getElementById('blueSlider').value;
+            var r = asGetById('redSlider').value;
+            var g = asGetById('greenSlider').value;
+            var b = asGetById('blueSlider').value;
             return 'rgb(' + r + ', ' + g + ', ' + b + ')';
         } else {
-            return document.getElementById('customColorPicker').value;
+            return asGetById('customColorPicker').value;
         }
     }
     
     function updateThemePreview() {
         var color = getCustomThemeColor();
-        var opacity = document.getElementById('opacitySlider').value;
-        var contrast = document.getElementById('contrastSlider').value;
+        var opacity = asGetById('opacitySlider').value;
+        var contrast = asGetById('contrastSlider').value;
         
-        var previewBox = document.getElementById('themePreviewBox');
+        var previewBox = asGetById('themePreviewBox');
         if (previewBox) {
             previewBox.style.backgroundColor = color.replace(')', ', ' + opacity + ')');
             previewBox.style.filter = 'contrast(' + contrast + ')';
@@ -3925,58 +4062,58 @@
             var customTheme = users[userIndex].userProfile.customTheme;
             
             if (customTheme.rgbMode) {
-                document.getElementById('redSlider').value = customTheme.r;
-                document.getElementById('greenSlider').value = customTheme.g;
-                document.getElementById('blueSlider').value = customTheme.b;
-                document.getElementById('redValue').textContent = customTheme.r;
-                document.getElementById('greenValue').textContent = customTheme.g;
-                document.getElementById('blueValue').textContent = customTheme.b;
+                asGetById('redSlider').value = customTheme.r;
+                asGetById('greenSlider').value = customTheme.g;
+                asGetById('blueSlider').value = customTheme.b;
+                asGetById('redValue').textContent = customTheme.r;
+                asGetById('greenValue').textContent = customTheme.g;
+                asGetById('blueValue').textContent = customTheme.b;
                 
-                document.querySelectorAll('.color-mode-btn').forEach(function(btn) {
+                asQueryAll('.color-mode-btn').forEach(function(btn) {
                     btn.classList.remove('active');
                     if (btn.getAttribute('data-mode') === 'rgb') {
                         btn.classList.add('active');
                     }
                 });
-                document.getElementById('rgbControls').style.display = 'flex';
-                document.getElementById('paletteControls').style.display = 'none';
+                asGetById('rgbControls').style.display = 'flex';
+                asGetById('paletteControls').style.display = 'none';
             } else {
-                document.getElementById('customColorPicker').value = customTheme.color;
+                asGetById('customColorPicker').value = customTheme.color;
                 
-                document.querySelectorAll('.color-mode-btn').forEach(function(btn) {
+                asQueryAll('.color-mode-btn').forEach(function(btn) {
                     btn.classList.remove('active');
                     if (btn.getAttribute('data-mode') === 'palette') {
                         btn.classList.add('active');
                     }
                 });
-                document.getElementById('rgbControls').style.display = 'none';
-                document.getElementById('paletteControls').style.display = 'flex';
+                asGetById('rgbControls').style.display = 'none';
+                asGetById('paletteControls').style.display = 'flex';
             }
             
-            document.getElementById('opacitySlider').value = customTheme.opacity;
-            document.getElementById('opacityValue').textContent = Math.round(customTheme.opacity * 100) + '%';
+            asGetById('opacitySlider').value = customTheme.opacity;
+            asGetById('opacityValue').textContent = Math.round(customTheme.opacity * 100) + '%';
             
-            document.getElementById('contrastSlider').value = customTheme.contrast;
-            document.getElementById('contrastValue').textContent = Math.round(customTheme.contrast * 100) + '%';
+            asGetById('contrastSlider').value = customTheme.contrast;
+            asGetById('contrastValue').textContent = Math.round(customTheme.contrast * 100) + '%';
             
             updateThemePreview();
         }
     }
     
     function saveCustomTheme() {
-        var rgbMode = document.querySelector('.color-mode-btn.active').getAttribute('data-mode') === 'rgb';
+        var rgbMode = asQuery('.color-mode-btn.active').getAttribute('data-mode') === 'rgb';
         var customTheme = {
             rgbMode: rgbMode,
-            opacity: parseFloat(document.getElementById('opacitySlider').value),
-            contrast: parseFloat(document.getElementById('contrastSlider').value)
+            opacity: parseFloat(asGetById('opacitySlider').value),
+            contrast: parseFloat(asGetById('contrastSlider').value)
         };
         
         if (rgbMode) {
-            customTheme.r = parseInt(document.getElementById('redSlider').value);
-            customTheme.g = parseInt(document.getElementById('greenSlider').value);
-            customTheme.b = parseInt(document.getElementById('blueSlider').value);
+            customTheme.r = parseInt(asGetById('redSlider').value);
+            customTheme.g = parseInt(asGetById('greenSlider').value);
+            customTheme.b = parseInt(asGetById('blueSlider').value);
         } else {
-            customTheme.color = document.getElementById('customColorPicker').value;
+            customTheme.color = asGetById('customColorPicker').value;
         }
         
         var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
@@ -3997,22 +4134,22 @@
     }
     
     function resetCustomTheme() {
-        document.getElementById('redSlider').value = 255;
-        document.getElementById('greenSlider').value = 255;
-        document.getElementById('blueSlider').value = 255;
-        document.getElementById('redValue').textContent = '255';
-        document.getElementById('greenValue').textContent = '255';
-        document.getElementById('blueValue').textContent = '255';
+        asGetById('redSlider').value = 255;
+        asGetById('greenSlider').value = 255;
+        asGetById('blueSlider').value = 255;
+        asGetById('redValue').textContent = '255';
+        asGetById('greenValue').textContent = '255';
+        asGetById('blueValue').textContent = '255';
         
-        document.getElementById('customColorPicker').value = '#FF6B6B';
+        asGetById('customColorPicker').value = '#FF6B6B';
         
-        document.getElementById('opacitySlider').value = 1;
-        document.getElementById('opacityValue').textContent = '100%';
+        asGetById('opacitySlider').value = 1;
+        asGetById('opacityValue').textContent = '100%';
         
-        document.getElementById('contrastSlider').value = 1;
-        document.getElementById('contrastValue').textContent = '100%';
+        asGetById('contrastSlider').value = 1;
+        asGetById('contrastValue').textContent = '100%';
         
-        document.querySelectorAll('.color-swatch').forEach(function(s) {
+        asQueryAll('.color-swatch').forEach(function(s) {
             s.classList.remove('selected');
         });
         
@@ -4032,9 +4169,12 @@
             color = 'rgba(' + r + ', ' + g + ', ' + b + ', ' + customTheme.opacity + ')';
         }
         
+        var embedded = isAsEmbedded();
+        var styleId = embedded ? 'as-custom-theme-style' : 'custom-theme-style';
+        var scopePrefix = embedded ? '#accountSettingsRoot ' : '';
         var style = document.createElement('style');
-        style.id = 'custom-theme-style';
-        var existingStyle = document.getElementById('custom-theme-style');
+        style.id = styleId;
+        var existingStyle = asGetById(styleId);
         if (existingStyle) {
             existingStyle.remove();
         }
@@ -4044,10 +4184,10 @@
                 --custom-primary-color: ${color};
                 --custom-contrast: ${customTheme.contrast};
             }
-            .settings-container {
+            ${scopePrefix}.settings-container {
                 filter: contrast(${customTheme.contrast});
             }
-            .section-card {
+            ${scopePrefix}.section-card {
                 background: ${color};
             }
         `;
@@ -4100,14 +4240,14 @@
         if (userIndex !== -1 && users[userIndex].userProfile && users[userIndex].userProfile.glassTheme) {
             var glassTheme = users[userIndex].userProfile.glassTheme;
             
-            if (document.getElementById('glassOpacitySlider')) {
-                document.getElementById('glassOpacitySlider').value = glassTheme.opacity;
-                document.getElementById('glassOpacityValue').textContent = Math.round(glassTheme.opacity * 100) + '%';
+            if (asGetById('glassOpacitySlider')) {
+                asGetById('glassOpacitySlider').value = glassTheme.opacity;
+                asGetById('glassOpacityValue').textContent = Math.round(glassTheme.opacity * 100) + '%';
             }
             
-            if (document.getElementById('glassBlurSlider')) {
-                document.getElementById('glassBlurSlider').value = glassTheme.blur;
-                document.getElementById('glassBlurValue').textContent = glassTheme.blur + 'px';
+            if (asGetById('glassBlurSlider')) {
+                asGetById('glassBlurSlider').value = glassTheme.blur;
+                asGetById('glassBlurValue').textContent = glassTheme.blur + 'px';
             }
             
             updateGlassThemePreview();
@@ -4115,13 +4255,13 @@
     }
     
     function updateGlassThemePreview() {
-        var opacity = parseFloat(document.getElementById('glassOpacitySlider').value);
-        var blur = parseInt(document.getElementById('glassBlurSlider').value);
+        var opacity = parseFloat(asGetById('glassOpacitySlider').value);
+        var blur = parseInt(asGetById('glassBlurSlider').value);
         
         // 使用默认颜色
         var rgbaColor = 'rgba(255, 255, 255, ' + opacity + ')';
         
-        var previewBox = document.getElementById('glassPreviewBox');
+        var previewBox = asGetById('glassPreviewBox');
         if (previewBox) {
             previewBox.style.background = rgbaColor;
             previewBox.style.backdropFilter = 'blur(' + blur + 'px)';
@@ -4131,8 +4271,8 @@
     
     function saveGlassTheme() {
         var glassTheme = {
-            opacity: parseFloat(document.getElementById('glassOpacitySlider').value),
-            blur: parseInt(document.getElementById('glassBlurSlider').value)
+            opacity: parseFloat(asGetById('glassOpacitySlider').value),
+            blur: parseInt(asGetById('glassBlurSlider').value)
         };
         
         var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
@@ -4156,14 +4296,14 @@
     }
     
     function resetGlassTheme() {
-        if (document.getElementById('glassOpacitySlider')) {
-            document.getElementById('glassOpacitySlider').value = 0.2;
-            document.getElementById('glassOpacityValue').textContent = '20%';
+        if (asGetById('glassOpacitySlider')) {
+            asGetById('glassOpacitySlider').value = 0.2;
+            asGetById('glassOpacityValue').textContent = '20%';
         }
         
-        if (document.getElementById('glassBlurSlider')) {
-            document.getElementById('glassBlurSlider').value = 10;
-            document.getElementById('glassBlurValue').textContent = '10px';
+        if (asGetById('glassBlurSlider')) {
+            asGetById('glassBlurSlider').value = 10;
+            asGetById('glassBlurValue').textContent = '10px';
         }
         
         // 重置全局设置
@@ -4181,9 +4321,36 @@
         // 使用默认颜色
         var rgbaColor = 'rgba(255, 255, 255, ' + glassTheme.opacity + ')';
         
+        if (isAsEmbedded()) {
+            // 同步应用到启动器全局（若 index 提供全局实现）
+            if (typeof window.applyGlassThemeToPage === 'function' && window.applyGlassThemeToPage !== applyGlassThemeToPage) {
+                try { window.applyGlassThemeToPage(glassTheme); } catch (e) {}
+            }
+            var existingAsStyle = document.getElementById('as-glass-theme-style');
+            if (existingAsStyle) existingAsStyle.remove();
+            var asStyle = document.createElement('style');
+            asStyle.id = 'as-glass-theme-style';
+            asStyle.textContent = `
+                body.glass-mode #accountSettingsRoot .section-card {
+                    background: ${rgbaColor};
+                    backdrop-filter: blur(${glassTheme.blur}px);
+                    -webkit-backdrop-filter: blur(${glassTheme.blur}px);
+                    border: 1px solid rgba(255, 255, 255, 0.3);
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.5);
+                }
+                body.glass-mode.dark-mode #accountSettingsRoot .section-card {
+                    background: rgba(30, 30, 50, ${glassTheme.opacity});
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1);
+                }
+            `;
+            document.head.appendChild(asStyle);
+            return;
+        }
+        
         var style = document.createElement('style');
         style.id = 'glass-theme-style';
-        var existingStyle = document.getElementById('glass-theme-style');
+        var existingStyle = asGetById('glass-theme-style');
         if (existingStyle) {
             existingStyle.remove();
         }
@@ -4303,11 +4470,11 @@
     }
     
     function updatePageClockToggleState() {
-        var hideUiEnabled = document.getElementById('hideUiEnabled').checked;
-        var pageClockEnabled = document.getElementById('pageClockEnabled');
+        var hideUiEnabled = asGetById('hideUiEnabled').checked;
+        var pageClockEnabled = asGetById('pageClockEnabled');
         var pageClockSlider = pageClockEnabled ? pageClockEnabled.nextElementSibling : null;
-        var pageClockHint = document.getElementById('pageClockDisabledHint');
-        var pageClockSubFeatures = document.getElementById('pageClockSubFeatures');
+        var pageClockHint = asGetById('pageClockDisabledHint');
+        var pageClockSubFeatures = asGetById('pageClockSubFeatures');
         
         if (pageClockEnabled) {
             if (hideUiEnabled) {
@@ -4335,10 +4502,10 @@
                 if (pageClockSubFeatures) {
                     pageClockSubFeatures.style.display = 'none';
                 }
-                var timedStartToggle = document.getElementById('pageClockTimedStart');
-                var timedStartMinutesInput = document.getElementById('timedStartMinutes');
-                var timedStartSecondsInput = document.getElementById('timedStartSeconds');
-                var timedStartOptions = document.getElementById('timedStartOptions');
+                var timedStartToggle = asGetById('pageClockTimedStart');
+                var timedStartMinutesInput = asGetById('timedStartMinutes');
+                var timedStartSecondsInput = asGetById('timedStartSeconds');
+                var timedStartOptions = asGetById('timedStartOptions');
                 if (timedStartToggle) {
                     timedStartToggle.checked = false;
                 }
@@ -4360,10 +4527,10 @@
     }
     
     function updatePageClockSubFeaturesVisibility() {
-        var pageClockEnabled = document.getElementById('pageClockEnabled');
-        var pageClockSubFeatures = document.getElementById('pageClockSubFeatures');
-        var timedStartToggle = document.getElementById('pageClockTimedStart');
-        var timedStartOptions = document.getElementById('timedStartOptions');
+        var pageClockEnabled = asGetById('pageClockEnabled');
+        var pageClockSubFeatures = asGetById('pageClockSubFeatures');
+        var timedStartToggle = asGetById('pageClockTimedStart');
+        var timedStartOptions = asGetById('timedStartOptions');
         
         if (pageClockSubFeatures && pageClockEnabled) {
             if (pageClockEnabled.checked && !pageClockEnabled.disabled) {
@@ -4386,22 +4553,22 @@
         }
         
         // 更新版本号显示
-        var versionNumberElement = document.getElementById('versionNumber');
+        var versionNumberElement = asGetById('versionNumber');
         if (versionNumberElement) {
             versionNumberElement.textContent = loginVersion;
         }
         
         // 更新侧边栏版本号显示
-        var sidebarVersionElement = document.getElementById('sidebarVersion');
+        var sidebarVersionElement = asGetById('asSidebarVersion');
         if (sidebarVersionElement) {
             sidebarVersionElement.textContent = '' + loginVersion;
         }
         
-        var securityResponseDateElement = document.getElementById('securityResponseDate');
+        var securityResponseDateElement = asGetById('securityResponseDate');
         if (securityResponseDateElement) {
             securityResponseDateElement.textContent = '2024-01-15';
         }
-        var versionUpdateTimeElement = document.getElementById('versionUpdateTime');
+        var versionUpdateTimeElement = asGetById('versionUpdateTime');
         if (versionUpdateTimeElement) {
             versionUpdateTimeElement.textContent = '2024-01-15 10:30:00';
         }
@@ -4411,7 +4578,7 @@
             deviceId = generateDeviceId();
             localStorage.setItem('deviceUniqueId', deviceId);
         }
-        var deviceUniqueIdElement = document.getElementById('deviceUniqueId');
+        var deviceUniqueIdElement = asGetById('deviceUniqueId');
         if (deviceUniqueIdElement) {
             deviceUniqueIdElement.textContent = deviceId;
         }
@@ -4476,7 +4643,7 @@
     
     function loadDeviceInfo() {
         var deviceInfo = getDeviceInfo();
-        var devicesList = document.getElementById('devicesList');
+        var devicesList = asGetById('devicesList');
         
         if (devicesList) {
             // 清空现有设备列表
@@ -4510,7 +4677,7 @@
             return u.username === currentUser.username;
         });
         
-        var loginHistoryElement = document.getElementById('loginHistory');
+        var loginHistoryElement = asGetById('loginHistory');
         if (loginHistoryElement) {
             // 清空现有登录历史
             loginHistoryElement.innerHTML = '';
@@ -4567,7 +4734,7 @@
                 });
                 
                 // 添加删除按钮点击事件
-                document.querySelectorAll('.delete-history-btn').forEach(function(button) {
+                asQueryAll('.delete-history-btn').forEach(function(button) {
                     button.addEventListener('click', function() {
                         var index = parseInt(this.getAttribute('data-index'));
                         deleteLoginHistory(index);
@@ -4594,7 +4761,7 @@
         }
         
         // 绑定清除所有按钮点击事件
-        var clearAllBtn = document.getElementById('clearAllLoginHistory');
+        var clearAllBtn = asGetById('clearAllLoginHistory');
         if (clearAllBtn) {
             clearAllBtn.addEventListener('click', function() {
                 clearAllLoginHistory();
@@ -4620,22 +4787,22 @@
                 </div>
             </div>
         `;
-        document.body.appendChild(modal);
+        asAppendLayer(modal);
         
         setTimeout(function() {
             modal.classList.add('show');
         }, 10);
         
         // 点击取消按钮
-        document.getElementById('deleteCancel').addEventListener('click', function() {
+        asGetById('deleteCancel').addEventListener('click', function() {
             modal.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(modal);
+                asRemoveNode(modal);
             }, 300);
         });
         
         // 点击确认删除按钮
-        document.getElementById('deleteConfirm').addEventListener('click', function() {
+        asGetById('deleteConfirm').addEventListener('click', function() {
             var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
             var user = users.find(function(u) {
                 return u.username === currentUser.username;
@@ -4662,7 +4829,7 @@
             
             modal.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(modal);
+                asRemoveNode(modal);
             }, 300);
         });
     }
@@ -4685,22 +4852,22 @@
                 </div>
             </div>
         `;
-        document.body.appendChild(modal);
+        asAppendLayer(modal);
         
         setTimeout(function() {
             modal.classList.add('show');
         }, 10);
         
         // 点击取消按钮
-        document.getElementById('clearAllCancel').addEventListener('click', function() {
+        asGetById('clearAllCancel').addEventListener('click', function() {
             modal.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(modal);
+                asRemoveNode(modal);
             }, 300);
         });
         
         // 点击确认删除按钮
-        document.getElementById('clearAllConfirm').addEventListener('click', function() {
+        asGetById('clearAllConfirm').addEventListener('click', function() {
             var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
             var user = users.find(function(u) {
                 return u.username === currentUser.username;
@@ -4727,7 +4894,7 @@
             
             modal.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(modal);
+                asRemoveNode(modal);
             }, 300);
         });
     }
@@ -4748,16 +4915,18 @@
         }
         
         if (userProfile.bio) {
-            document.getElementById('accountBio').value = userProfile.bio;
+            asGetById('accountBio').value = userProfile.bio;
             updateBioCount();
         }
         
         if (userProfile.customAvatar) {
-            var customAvatarOption = document.getElementById('customAvatarOption');
-            customAvatarOption.style.backgroundImage = 'url(' + userProfile.customAvatar + ')';
-            customAvatarOption.style.backgroundSize = 'cover';
-            customAvatarOption.style.backgroundPosition = 'center';
-            customAvatarOption.innerHTML = '';
+            var customAvatarOption = asGetById('customAvatarOption');
+            if (customAvatarOption) {
+                customAvatarOption.style.backgroundImage = 'url(' + userProfile.customAvatar + ')';
+                customAvatarOption.style.backgroundSize = 'cover';
+                customAvatarOption.style.backgroundPosition = 'center';
+                customAvatarOption.innerHTML = '';
+            }
             updateAvatar('custom');
         } else if (userProfile.avatar) {
             updateAvatar(userProfile.avatar);
@@ -4771,95 +4940,95 @@
         
         var savedLanguage = SettingsManager.get('language');
         if (savedLanguage) {
-            document.getElementById('languageSelect').value = savedLanguage;
+            asGetById('languageSelect').value = savedLanguage;
         } else if (userProfile.language) {
-            document.getElementById('languageSelect').value = userProfile.language;
+            asGetById('languageSelect').value = userProfile.language;
         }
         
         if (userProfile.publicProfile !== undefined) {
-            document.getElementById('publicProfile').checked = userProfile.publicProfile;
+            asGetById('publicProfile').checked = userProfile.publicProfile;
         }
         
         if (userProfile.showOnlineStatus !== undefined) {
-            document.getElementById('showOnlineStatus').checked = userProfile.showOnlineStatus;
+            asGetById('showOnlineStatus').checked = userProfile.showOnlineStatus;
         }
         
         if (userProfile.allowFriendRequests !== undefined) {
-            document.getElementById('allowFriendRequests').checked = userProfile.allowFriendRequests;
+            asGetById('allowFriendRequests').checked = userProfile.allowFriendRequests;
         }
         
         if (userProfile.strangerMessages !== undefined) {
-            document.getElementById('strangerMessages').checked = userProfile.strangerMessages;
+            asGetById('strangerMessages').checked = userProfile.strangerMessages;
         }
         
         if (userProfile.readReceipts !== undefined) {
-            document.getElementById('readReceipts').checked = userProfile.readReceipts;
+            asGetById('readReceipts').checked = userProfile.readReceipts;
         }
         
         if (userProfile.systemNotifications !== undefined) {
-            document.getElementById('systemNotifications').checked = userProfile.systemNotifications;
+            asGetById('systemNotifications').checked = userProfile.systemNotifications;
         }
         
         if (userProfile.gameNotifications !== undefined) {
-            document.getElementById('gameNotifications').checked = userProfile.gameNotifications;
+            asGetById('gameNotifications').checked = userProfile.gameNotifications;
         }
         
         if (userProfile.activityNotifications !== undefined) {
-            document.getElementById('activityNotifications').checked = userProfile.activityNotifications;
+            asGetById('activityNotifications').checked = userProfile.activityNotifications;
         }
         
         if (userProfile.marketingNotifications !== undefined) {
-            document.getElementById('marketingNotifications').checked = userProfile.marketingNotifications;
+            asGetById('marketingNotifications').checked = userProfile.marketingNotifications;
         }
         
         if (userProfile.notificationVolume !== undefined) {
-            document.getElementById('notificationVolume').value = userProfile.notificationVolume;
-            document.getElementById('notificationVolume').nextElementSibling.textContent = userProfile.notificationVolume + '%';
+            asGetById('notificationVolume').value = userProfile.notificationVolume;
+            asGetById('notificationVolume').nextElementSibling.textContent = userProfile.notificationVolume + '%';
         }
         
         if (userProfile.messageVolume !== undefined) {
-            document.getElementById('messageVolume').value = userProfile.messageVolume;
-            document.getElementById('messageVolume').nextElementSibling.textContent = userProfile.messageVolume + '%';
+            asGetById('messageVolume').value = userProfile.messageVolume;
+            asGetById('messageVolume').nextElementSibling.textContent = userProfile.messageVolume + '%';
         }
         
         if (userProfile.gpuAcceleration !== undefined) {
-            document.getElementById('gpuAcceleration').checked = userProfile.gpuAcceleration;
+            asGetById('gpuAcceleration').checked = userProfile.gpuAcceleration;
         }
         
         if (userProfile.hideUiEnabled !== undefined) {
-            document.getElementById('hideUiEnabled').checked = userProfile.hideUiEnabled;
+            asGetById('hideUiEnabled').checked = userProfile.hideUiEnabled;
         }
         
         if (userProfile.aboutLauncherEnabled !== undefined) {
-            document.getElementById('aboutLauncherEnabled').checked = userProfile.aboutLauncherEnabled;
+            asGetById('aboutLauncherEnabled').checked = userProfile.aboutLauncherEnabled;
         }
         
         if (userProfile.pageClockEnabled !== undefined) {
-            document.getElementById('pageClockEnabled').checked = userProfile.pageClockEnabled;
+            asGetById('pageClockEnabled').checked = userProfile.pageClockEnabled;
         }
         
         if (userProfile.pageClockTimedStart !== undefined) {
-            document.getElementById('pageClockTimedStart').checked = userProfile.pageClockTimedStart;
+            asGetById('pageClockTimedStart').checked = userProfile.pageClockTimedStart;
         }
         
         if (userProfile.timedStartMinutes !== undefined) {
-            document.getElementById('timedStartMinutes').value = userProfile.timedStartMinutes;
+            asGetById('timedStartMinutes').value = userProfile.timedStartMinutes;
         }
         
         if (userProfile.timedStartSeconds !== undefined) {
-            document.getElementById('timedStartSeconds').value = userProfile.timedStartSeconds;
+            asGetById('timedStartSeconds').value = userProfile.timedStartSeconds;
         }
         
         if (userProfile.guideEnabled !== undefined) {
-            document.getElementById('guideEnabled').checked = userProfile.guideEnabled;
+            asGetById('guideEnabled').checked = userProfile.guideEnabled;
         }
         
         if (userProfile.uiScaleEnabled !== undefined) {
-            document.getElementById('uiScaleEnabled').checked = userProfile.uiScaleEnabled;
+            asGetById('uiScaleEnabled').checked = userProfile.uiScaleEnabled;
         }
         
         if (userProfile.showComponentInfo !== undefined) {
-            document.getElementById('showComponentInfo').checked = userProfile.showComponentInfo;
+            asGetById('showComponentInfo').checked = userProfile.showComponentInfo;
         }
         
         updatePageClockToggleState();
@@ -4873,15 +5042,15 @@
             var backgroundSettings = userProfile.background;
             
             // 更新表单
-            document.getElementById('backgroundFit').value = backgroundSettings.fit || 'cover';
-            document.getElementById('backgroundOpacity').value = backgroundSettings.opacity || 1;
-            document.getElementById('opacityValue').textContent = Math.round((backgroundSettings.opacity || 1) * 100) + '%';
-            document.getElementById('backgroundBlur').value = backgroundSettings.blur || 0;
-            document.getElementById('blurValue').textContent = (backgroundSettings.blur || 0) + 'px';
+            asGetById('backgroundFit').value = backgroundSettings.fit || 'cover';
+            asGetById('backgroundOpacity').value = backgroundSettings.opacity || 1;
+            asGetById('opacityValue').textContent = Math.round((backgroundSettings.opacity || 1) * 100) + '%';
+            asGetById('backgroundBlur').value = backgroundSettings.blur || 0;
+            asGetById('blurValue').textContent = (backgroundSettings.blur || 0) + 'px';
             
             // 更新预览
             if (backgroundSettings.image) {
-                var preview = document.getElementById('backgroundPreview');
+                var preview = asGetById('backgroundPreview');
                 preview.innerHTML = '';
                 preview.style.backgroundImage = 'url(' + backgroundSettings.image + ')';
                 preview.style.backgroundSize = backgroundSettings.fit || 'cover';
@@ -4935,7 +5104,7 @@
                 }
             `;
             
-            var existingStyle = document.getElementById('gpu-acceleration-style');
+            var existingStyle = asGetById('gpu-acceleration-style');
             if (existingStyle) {
                 existingStyle.remove();
             }
@@ -4946,7 +5115,7 @@
             document.body.style.willChange = '';
             document.body.style.backfaceVisibility = '';
             
-            var existingStyle = document.getElementById('gpu-acceleration-style');
+            var existingStyle = asGetById('gpu-acceleration-style');
             if (existingStyle) {
                 existingStyle.remove();
             }
@@ -5203,20 +5372,20 @@
                 </div>
             </div>
         `;
-        document.body.appendChild(modal);
+        asAppendLayer(modal);
         
         setTimeout(function() {
             modal.classList.add('show');
         }, 10);
         
         // 点击确定按钮后跳转到登录页
-        document.getElementById('deleteSuccessConfirm').addEventListener('click', function() {
+        asGetById('deleteSuccessConfirm').addEventListener('click', function() {
             modal.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(modal);
+                asRemoveNode(modal);
                 document.body.classList.add('page-transition-out');
                 setTimeout(function() {
-                    window.location.href = '../index.html';
+                    window.location.href = asIndexHref();
                 }, 500);
             }, 300);
         });
@@ -5264,7 +5433,7 @@
         setTimeout(function() {
             document.body.classList.add('page-transition-out');
             setTimeout(function() {
-                window.location.href = '../index.html';
+                window.location.href = asIndexHref();
             }, 500);
         }, 1000);
     }
@@ -5317,7 +5486,7 @@
     }
     
     function processBackgroundUpload(file, event) {
-        var preview = document.getElementById('backgroundPreview');
+        var preview = asGetById('backgroundPreview');
         preview.innerHTML = '<div class="preview-loading"><i class="fas fa-spinner fa-spin"></i><span>处理中...</span></div>';
         
         var reader = new FileReader();
@@ -5404,7 +5573,7 @@
             </div>
         `;
         
-        document.body.appendChild(confirmBox);
+        asAppendLayer(confirmBox);
         
         // 添加动画
         setTimeout(function() {
@@ -5415,7 +5584,7 @@
         confirmBox.querySelector('.cancel').addEventListener('click', function() {
             confirmBox.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(confirmBox);
+                asRemoveNode(confirmBox);
                 callback(false);
             }, 300);
         });
@@ -5423,7 +5592,7 @@
         confirmBox.querySelector('.confirm').addEventListener('click', function() {
             confirmBox.classList.remove('show');
             setTimeout(function() {
-                document.body.removeChild(confirmBox);
+                asRemoveNode(confirmBox);
                 callback(true);
             }, 300);
         });
@@ -5431,9 +5600,9 @@
     
     function saveBackgroundSettings() {
         var backgroundImage = window.tempBackground;
-        var fit = document.getElementById('backgroundFit').value;
-        var opacity = parseFloat(document.getElementById('backgroundOpacity').value);
-        var blur = parseInt(document.getElementById('backgroundBlur').value);
+        var fit = asGetById('backgroundFit').value;
+        var opacity = parseFloat(asGetById('backgroundOpacity').value);
+        var blur = parseInt(asGetById('backgroundBlur').value);
         
         if (!backgroundImage) {
             showAlert('请先上传背景图片');
@@ -5453,7 +5622,7 @@
         var userId = users[userIndex].userId || currentUser.username;
         
         // 显示加载状态
-        var preview = document.getElementById('backgroundPreview');
+        var preview = asGetById('backgroundPreview');
         var originalContent = preview.innerHTML;
         preview.innerHTML = '<div class="preview-loading"><i class="fas fa-spinner fa-spin"></i><span>保存中...</span></div>';
         
@@ -5508,15 +5677,15 @@
         window.tempBackground = null;
         
         // 重置表单
-        document.getElementById('backgroundUpload').value = '';
-        document.getElementById('backgroundFit').value = 'cover';
-        document.getElementById('backgroundOpacity').value = 1;
-        document.getElementById('opacityValue').textContent = '100%';
-        document.getElementById('backgroundBlur').value = 0;
-        document.getElementById('blurValue').textContent = '0px';
+        asGetById('backgroundUpload').value = '';
+        asGetById('backgroundFit').value = 'cover';
+        asGetById('backgroundOpacity').value = 1;
+        asGetById('opacityValue').textContent = '100%';
+        asGetById('backgroundBlur').value = 0;
+        asGetById('blurValue').textContent = '0px';
         
         // 重置预览
-        var preview = document.getElementById('backgroundPreview');
+        var preview = asGetById('backgroundPreview');
         preview.innerHTML = '<div class="preview-placeholder"><i class="fas fa-image"></i><span>预览</span></div>';
         
         // 从用户配置中移除
@@ -5554,20 +5723,37 @@
     }
     
     function showBackgroundDetails() {
-        var details = document.getElementById('backgroundDetails');
+        var details = asGetById('backgroundDetails');
         if (details) {
             details.classList.add('show');
         }
     }
     
     function hideBackgroundDetails() {
-        var details = document.getElementById('backgroundDetails');
+        var details = asGetById('backgroundDetails');
         if (details) {
             details.classList.remove('show');
         }
     }
     
     function applyBackgroundToPage(backgroundSettings) {
+        if (isAsEmbedded()) {
+            try {
+                if (typeof window.applyBackgroundStyle === 'function') {
+                    if (backgroundSettings && backgroundSettings.image) {
+                        window.applyBackgroundStyle({
+                            image: backgroundSettings.image,
+                            fit: backgroundSettings.fit || 'cover',
+                            opacity: typeof backgroundSettings.opacity === 'number' ? backgroundSettings.opacity : 1,
+                            blur: typeof backgroundSettings.blur === 'number' ? backgroundSettings.blur : 0
+                        });
+                    } else {
+                        window.applyBackgroundStyle(null);
+                    }
+                }
+            } catch (e) {}
+            return;
+        }
         // 移除现有的背景样式
         removeBackgroundFromPage();
         
@@ -5658,6 +5844,14 @@
     }
     
     function resetToDefaultBackground() {
+        if (isAsEmbedded()) {
+            try {
+                if (typeof window.applyBackgroundStyle === 'function') {
+                    window.applyBackgroundStyle(null);
+                }
+            } catch (e) {}
+            return;
+        }
         var userDefaultBg = localStorage.getItem('defaultBackgroundGradient');
         var gradient = 'radial-gradient(ellipse at 10% 10%, rgba(212, 93, 121, 0.12) 0%, transparent 40%), radial-gradient(ellipse at 90% 90%, rgba(102, 126, 234, 0.1) 0%, transparent 40%), radial-gradient(ellipse at 50% 80%, rgba(230, 126, 138, 0.06) 0%, transparent 50%), linear-gradient(135deg, #fdf2f8 0%, #fae8ff 25%, #f5f3ff 50%, #eff6ff 75%, #f0fdfa 100%)';
         var isDynamic = false;
@@ -5881,22 +6075,23 @@
     }
     
     function removeBackgroundFromPage() {
-        var existingStyle = document.getElementById('custom-background-style');
+        if (isAsEmbedded()) return;
+        var existingStyle = asGetById('custom-background-style');
         if (existingStyle) {
             existingStyle.remove();
         }
         
-        var defaultGradientStyle = document.getElementById('default-gradient-style');
+        var defaultGradientStyle = asGetById('default-gradient-style');
         if (defaultGradientStyle) {
             defaultGradientStyle.remove();
         }
         
-        var existingParticles = document.getElementById('global-particles-container');
+        var existingParticles = asGetById('global-particles-container');
         if (existingParticles) {
             existingParticles.remove();
         }
 
-        var existing3DBg = document.getElementById('global-3d-space-bg');
+        var existing3DBg = asGetById('global-3d-space-bg');
         if (existing3DBg) {
             if (typeof window.destroy3DSpaceBackground === 'function') {
                 window.destroy3DSpaceBackground('global-3d-space-bg');
@@ -5940,14 +6135,14 @@
                             
                             // 更新表单
                             window.tempBackground = imageData;
-                            document.getElementById('backgroundFit').value = backgroundSettings.fit;
-                            document.getElementById('backgroundOpacity').value = backgroundSettings.opacity;
-                            document.getElementById('opacityValue').textContent = Math.round(backgroundSettings.opacity * 100) + '%';
-                            document.getElementById('backgroundBlur').value = backgroundSettings.blur;
-                            document.getElementById('blurValue').textContent = backgroundSettings.blur + 'px';
+                            asGetById('backgroundFit').value = backgroundSettings.fit;
+                            asGetById('backgroundOpacity').value = backgroundSettings.opacity;
+                            asGetById('opacityValue').textContent = Math.round(backgroundSettings.opacity * 100) + '%';
+                            asGetById('backgroundBlur').value = backgroundSettings.blur;
+                            asGetById('blurValue').textContent = backgroundSettings.blur + 'px';
                             
                             // 更新预览
-                            var preview = document.getElementById('backgroundPreview');
+                            var preview = asGetById('backgroundPreview');
                             preview.innerHTML = '';
                             preview.style.backgroundImage = 'url(' + imageData + ')';
                             preview.style.backgroundSize = backgroundSettings.fit || 'cover';
@@ -5976,14 +6171,14 @@
                     
                     // 更新表单
                     window.tempBackground = backgroundSettings.image;
-                    document.getElementById('backgroundFit').value = backgroundSettings.fit;
-                    document.getElementById('backgroundOpacity').value = backgroundSettings.opacity;
-                    document.getElementById('opacityValue').textContent = Math.round(backgroundSettings.opacity * 100) + '%';
-                    document.getElementById('backgroundBlur').value = backgroundSettings.blur;
-                    document.getElementById('blurValue').textContent = backgroundSettings.blur + 'px';
+                    asGetById('backgroundFit').value = backgroundSettings.fit;
+                    asGetById('backgroundOpacity').value = backgroundSettings.opacity;
+                    asGetById('opacityValue').textContent = Math.round(backgroundSettings.opacity * 100) + '%';
+                    asGetById('backgroundBlur').value = backgroundSettings.blur;
+                    asGetById('blurValue').textContent = backgroundSettings.blur + 'px';
                     
                     // 更新预览
-                    var preview = document.getElementById('backgroundPreview');
+                    var preview = asGetById('backgroundPreview');
                     preview.innerHTML = '';
                     preview.style.backgroundImage = 'url(' + backgroundSettings.image + ')';
                     preview.style.backgroundSize = backgroundSettings.fit || 'cover';
@@ -6014,7 +6209,7 @@
             options = { message: options };
         }
         
-        var container = document.getElementById('systemToastContainer');
+        var container = asGetById('systemToastContainer');
         if (!container) {
             container = document.createElement('div');
             container.id = 'systemToastContainer';
@@ -6284,13 +6479,13 @@
         var totalPlayTime = Math.floor(totalGames * 0.5);
 
         // 更新已存在的统计元素（部分可能已移除）
-        var elTotalPlayTime = document.getElementById('totalPlayTime');
+        var elTotalPlayTime = asGetById('totalPlayTime');
         if (elTotalPlayTime) elTotalPlayTime.textContent = totalPlayTime + 'h';
-        var elTotalGames = document.getElementById('totalGames');
+        var elTotalGames = asGetById('totalGames');
         if (elTotalGames) elTotalGames.textContent = totalGames;
-        var elTotalWins = document.getElementById('totalWins');
+        var elTotalWins = asGetById('totalWins');
         if (elTotalWins) elTotalWins.textContent = totalWins;
-        var elTotalScore = document.getElementById('totalScore');
+        var elTotalScore = asGetById('totalScore');
         if (elTotalScore) elTotalScore.textContent = totalScore;
 
         loadCheckinStats();
@@ -6381,9 +6576,9 @@
         var unlockedCount = unlockedAchievements.length;
         var progressPercent = Math.min((unlockedCount / totalAchievements) * 100, 100);
         
-        var progressFill = document.getElementById(gameCode + '-progress');
-        var progressText = document.getElementById(gameCode + '-progress-text');
-        var progressPercentText = document.getElementById(gameCode + '-progress-percent');
+        var progressFill = asGetById(gameCode + '-progress');
+        var progressText = asGetById(gameCode + '-progress-text');
+        var progressPercentText = asGetById(gameCode + '-progress-percent');
         
         if (progressFill && progressText) {
             progressFill.style.width = progressPercent + '%';
@@ -6474,7 +6669,7 @@
             return;
         }
         
-        var gameSelectorBtns = document.querySelectorAll('.game-selector-btn');
+        var gameSelectorBtns = asQueryAll('.game-selector-btn');
         gameSelectorBtns.forEach(function(btn) {
             btn.addEventListener('click', function() {
                 gameSelectorBtns.forEach(function(b) {
@@ -7425,7 +7620,7 @@
             allUnlocked = allUnlocked.concat(specialUnlockedAchievements);
         }
         
-        var achievementsContainer = document.getElementById('achievementsList');
+        var achievementsContainer = asGetById('achievementsList');
         achievementsContainer.innerHTML = '';
         
         var filteredAchievements = allAchievements.filter(function(achievement) {
@@ -7661,8 +7856,8 @@
     }
     
     function showDeleteAccountConfirmModal() {
-        var modal = document.getElementById('deleteAccountConfirmModal');
-        var overlay = document.getElementById('deleteAccountOverlay');
+        var modal = asGetById('deleteAccountConfirmModal');
+        var overlay = asGetById('deleteAccountOverlay');
         modal.style.display = 'flex';
         overlay.classList.add('show');
         setTimeout(function() {
@@ -7671,8 +7866,8 @@
     }
     
     function hideDeleteAccountConfirmModal() {
-        var modal = document.getElementById('deleteAccountConfirmModal');
-        var overlay = document.getElementById('deleteAccountOverlay');
+        var modal = asGetById('deleteAccountConfirmModal');
+        var overlay = asGetById('deleteAccountOverlay');
         modal.classList.remove('show');
         overlay.classList.remove('show');
         setTimeout(function() {
@@ -7681,7 +7876,8 @@
     }
     
     function showLogoutConfirmModal() {
-        var modal = document.getElementById('logoutConfirmModal');
+        var modal = asGetById('logoutConfirmModal') || asGetById('asLogoutConfirmModal');
+        if (!modal) return;
         modal.style.display = 'flex';
         setTimeout(function() {
             modal.classList.add('show');
@@ -7689,7 +7885,8 @@
     }
     
     function hideLogoutConfirmModal() {
-        var modal = document.getElementById('logoutConfirmModal');
+        var modal = asGetById('logoutConfirmModal') || asGetById('asLogoutConfirmModal');
+        if (!modal) return;
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -7697,7 +7894,7 @@
     }
     
     function showResetSettingsConfirmModal() {
-        var modal = document.getElementById('resetSettingsConfirmModal');
+        var modal = asGetById('resetSettingsConfirmModal');
         modal.style.display = 'flex';
         setTimeout(function() {
             modal.classList.add('show');
@@ -7705,7 +7902,7 @@
     }
     
     function hideResetSettingsConfirmModal() {
-        var modal = document.getElementById('resetSettingsConfirmModal');
+        var modal = asGetById('resetSettingsConfirmModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -7729,7 +7926,7 @@
     function initDevModeLogoTrigger() {
         var logoSelectors = ['#loginBrandIcon', '.ui-min-logo'];
         logoSelectors.forEach(function (selector) {
-            var logos = document.querySelectorAll(selector);
+            var logos = asQueryAll(selector);
             for (var i = 0; i < logos.length; i++) {
                 logos[i].addEventListener('click', handleDevModeLogoClick);
             }
@@ -7766,7 +7963,7 @@
 
     // 动态创建触发入口所需弹窗（结构与原系统设置页开发者模式弹窗一致）
     function ensureDevModeTriggerModals() {
-        if (document.getElementById('devModePasswordModal')) return;
+        if (asGetById('devModePasswordModal')) return;
 
         var wrap = document.createElement('div');
         wrap.innerHTML =
@@ -7817,46 +8014,46 @@
         }
 
         // 弹窗按钮事件（绑定一次）
-        document.getElementById('devModePasswordCancel').addEventListener('click', function () {
+        asGetById('devModePasswordCancel').addEventListener('click', function () {
             hideTriggerModal('devModePasswordModal');
         });
 
-        document.getElementById('devModePasswordConfirm').addEventListener('click', function () {
-            var password = document.getElementById('devModePasswordInput').value;
+        asGetById('devModePasswordConfirm').addEventListener('click', function () {
+            var password = asGetById('devModePasswordInput').value;
             if (password === 'admin') {
                 enableDevMode();
                 hideTriggerModal('devModePasswordModal');
                 showTriggerModal('devModeSuccessModal');
             } else {
                 showAlert('密码错误');
-                document.getElementById('devModePasswordInput').value = '';
+                asGetById('devModePasswordInput').value = '';
             }
         });
 
         // 支持密码输入框内按回车提交
-        document.getElementById('devModePasswordInput').addEventListener('keyup', function (e) {
+        asGetById('devModePasswordInput').addEventListener('keyup', function (e) {
             if (e.key === 'Enter') {
-                document.getElementById('devModePasswordConfirm').click();
+                asGetById('devModePasswordConfirm').click();
             }
         });
 
-        document.getElementById('devModeSuccessOk').addEventListener('click', function () {
+        asGetById('devModeSuccessOk').addEventListener('click', function () {
             hideTriggerModal('devModeSuccessModal');
             location.reload();
         });
 
-        document.getElementById('exitDevModeCancel').addEventListener('click', function () {
+        asGetById('exitDevModeCancel').addEventListener('click', function () {
             hideTriggerModal('exitDevModeConfirmModal');
         });
 
-        document.getElementById('exitDevModeConfirm').addEventListener('click', function () {
+        asGetById('exitDevModeConfirm').addEventListener('click', function () {
             hideTriggerModal('exitDevModeConfirmModal');
             exitDevMode();
         });
     }
 
     function showTriggerModal(id) {
-        var modal = document.getElementById(id);
+        var modal = asGetById(id);
         if (!modal) return;
         modal.style.display = 'flex';
         setTimeout(function () {
@@ -7865,7 +8062,7 @@
     }
 
     function hideTriggerModal(id) {
-        var modal = document.getElementById(id);
+        var modal = asGetById(id);
         if (!modal) return;
         modal.classList.remove('show');
         setTimeout(function () {
@@ -7935,7 +8132,7 @@
     // 「一键启用/关闭所有小游戏成就」确认弹窗：
     // 系统设置页使用静态 DOM；其他页面（如「关于启动器 → 开发者调试」）按相同结构/样式懒建到 body
     function ensureToggleAchievementsModal() {
-        var existing = document.getElementById('toggleAchievementsConfirmModal');
+        var existing = asGetById('toggleAchievementsConfirmModal');
         if (existing) return existing;
 
         var wrap = document.createElement('div');
@@ -7966,7 +8163,7 @@
     }
     
     function hideToggleAchievementsConfirmModal() {
-        var modal = document.getElementById('toggleAchievementsConfirmModal');
+        var modal = asGetById('toggleAchievementsConfirmModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -7998,32 +8195,33 @@
         return false;
     }
     
+function bindExportImportEvents() {
     // 导出数据确认模态窗口事件监听器
-    document.getElementById('exportDataCancel').addEventListener('click', function() {
-        document.getElementById('exportDataConfirmModal').classList.remove('show');
+    asGetById('exportDataCancel').addEventListener('click', function() {
+        asGetById('exportDataConfirmModal').classList.remove('show');
         setTimeout(function() {
-            document.getElementById('exportDataConfirmModal').style.display = 'none';
+            asGetById('exportDataConfirmModal').style.display = 'none';
         }, 300);
     });
     
-    document.getElementById('exportDataConfirm').addEventListener('click', function() {
-        document.getElementById('exportDataConfirmModal').classList.remove('show');
+    asGetById('exportDataConfirm').addEventListener('click', function() {
+        asGetById('exportDataConfirmModal').classList.remove('show');
         setTimeout(function() {
-            document.getElementById('exportDataConfirmModal').style.display = 'none';
+            asGetById('exportDataConfirmModal').style.display = 'none';
             exportUserData();
         }, 300);
     });
     
     // 导出数据验证模态窗口事件监听器
-    document.getElementById('exportDataVerifyCancel').addEventListener('click', function() {
-        document.getElementById('exportDataVerifyModal').classList.remove('show');
+    asGetById('exportDataVerifyCancel').addEventListener('click', function() {
+        asGetById('exportDataVerifyModal').classList.remove('show');
         setTimeout(function() {
-            document.getElementById('exportDataVerifyModal').style.display = 'none';
+            asGetById('exportDataVerifyModal').style.display = 'none';
         }, 300);
     });
     
-    document.getElementById('exportDataVerifyConfirm').addEventListener('click', function() {
-        var password = document.getElementById('verifyPassword').value;
+    asGetById('exportDataVerifyConfirm').addEventListener('click', function() {
+        var password = asGetById('verifyPassword').value;
         var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
         var user = users.find(function(u) {
             return u.username === currentUser.username;
@@ -8031,9 +8229,9 @@
         
         if (user && user.password === password) {
             // 密码验证成功
-            document.getElementById('exportDataVerifyModal').classList.remove('show');
+            asGetById('exportDataVerifyModal').classList.remove('show');
             setTimeout(function() {
-                document.getElementById('exportDataVerifyModal').style.display = 'none';
+                asGetById('exportDataVerifyModal').style.display = 'none';
                 // 执行导出操作
                 exportUserData();
             }, 300);
@@ -8044,17 +8242,17 @@
     });
     
     // 导入数据模态窗口事件监听器
-    document.getElementById('importDataCancel').addEventListener('click', function() {
-        document.getElementById('importDataModal').classList.remove('show');
+    asGetById('importDataCancel').addEventListener('click', function() {
+        asGetById('importDataModal').classList.remove('show');
         setTimeout(function() {
-            document.getElementById('importDataModal').style.display = 'none';
+            asGetById('importDataModal').style.display = 'none';
         }, 300);
     });
     
-    document.getElementById('importDataConfirm').addEventListener('click', function() {
-        var fileInput = document.getElementById('importFile');
+    asGetById('importDataConfirm').addEventListener('click', function() {
+        var fileInput = asGetById('importFile');
         var file = fileInput.files[0];
-        var password = document.getElementById('importPassword').value;
+        var password = asGetById('importPassword').value;
         
         if (!file) {
             showAlert('请选择一个数据文件');
@@ -8092,9 +8290,9 @@
                 importUserData(importedData);
                 
                 // 关闭模态窗口
-                document.getElementById('importDataModal').classList.remove('show');
+                asGetById('importDataModal').classList.remove('show');
                 setTimeout(function() {
-                    document.getElementById('importDataModal').style.display = 'none';
+                    asGetById('importDataModal').style.display = 'none';
                 }, 300);
             } catch (error) {
                 showAlert('导入失败：数据文件格式错误');
@@ -8104,6 +8302,7 @@
         reader.readAsText(file);
     });
 
+}
     function toggleSingleAchievement(achievementId, game) {
         var currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
         var users = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
@@ -8348,33 +8547,35 @@
         loadGameStats();
     }
     
-    document.getElementById('deleteAccountCancel').addEventListener('click', function() {
+function bindAccountActionEvents() {
+    asGetById('deleteAccountCancel').addEventListener('click', function() {
         hideDeleteAccountConfirmModal();
     });
     
-    document.getElementById('deleteAccountConfirm').addEventListener('click', function() {
+    asGetById('deleteAccountConfirm').addEventListener('click', function() {
         hideDeleteAccountConfirmModal();
         showDeleteAccountFinalConfirmModal();
     });
     
-    document.getElementById('logoutCancel').addEventListener('click', function() {
+    asGetById('logoutCancel').addEventListener('click', function() {
         hideLogoutConfirmModal();
     });
     
-    document.getElementById('logoutConfirm').addEventListener('click', function() {
+    asGetById('logoutConfirm').addEventListener('click', function() {
         hideLogoutConfirmModal();
         handleLogout();
     });
     
-    document.getElementById('resetSettingsCancel').addEventListener('click', function() {
+    asGetById('resetSettingsCancel').addEventListener('click', function() {
         hideResetSettingsConfirmModal();
     });
     
-    document.getElementById('resetSettingsConfirm').addEventListener('click', function() {
+    asGetById('resetSettingsConfirm').addEventListener('click', function() {
         hideResetSettingsConfirmModal();
         resetAllSettings();
     });
     
+}
     // 获取注销账号验证码
     function fetchDeleteAccountCaptcha(event) {
         if (event) {
@@ -8382,7 +8583,7 @@
             event.preventDefault();
         }
         
-        const captchaEl = document.getElementById('deleteAccountCaptchaImage');
+        const captchaEl = asGetById('deleteAccountCaptchaImage');
         
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let code = '';
@@ -8406,10 +8607,10 @@
     }
 
     function showDeleteAccountFinalConfirmModal() {
-        var modal = document.getElementById('deleteAccountFinalConfirmModal');
-        var input = document.getElementById('deleteAccountConfirmInput');
-        var checkbox = document.getElementById('deleteAccountAgreeCheckbox');
-        var captchaInput = document.getElementById('deleteAccountCaptchaInput');
+        var modal = asGetById('deleteAccountFinalConfirmModal');
+        var input = asGetById('deleteAccountConfirmInput');
+        var checkbox = asGetById('deleteAccountAgreeCheckbox');
+        var captchaInput = asGetById('deleteAccountCaptchaInput');
         input.value = '';
         captchaInput.value = '';
         checkbox.checked = false;
@@ -8424,8 +8625,8 @@
     }
     
     function hideDeleteAccountFinalConfirmModal() {
-        var modal = document.getElementById('deleteAccountFinalConfirmModal');
-        var overlay = document.getElementById('deleteAccountOverlay');
+        var modal = asGetById('deleteAccountFinalConfirmModal');
+        var overlay = asGetById('deleteAccountOverlay');
         modal.classList.remove('show');
         overlay.classList.remove('show');
         setTimeout(function() {
@@ -8434,7 +8635,7 @@
     }
     
     function handleTermsAction() {
-        var checkbox = document.getElementById('termsAgreementCheckbox');
+        var checkbox = asGetById('termsAgreementCheckbox');
         if (checkbox.checked) {
             showTermsAgreementModal();
         } else {
@@ -8443,7 +8644,7 @@
     }
     
     function handlePrivacyAction() {
-        var checkbox = document.getElementById('privacyAgreementCheckbox');
+        var checkbox = asGetById('privacyAgreementCheckbox');
         if (checkbox.checked) {
             showTermsAgreementModal();
         } else {
@@ -8452,7 +8653,7 @@
     }
     
     function showTermsAgreementModal() {
-        var modal = document.getElementById('termsAgreementModal');
+        var modal = asGetById('termsAgreementModal');
         modal.style.display = 'flex';
         setTimeout(function() {
             modal.classList.add('show');
@@ -8460,7 +8661,7 @@
     }
     
     function hideTermsAgreementModal() {
-        var modal = document.getElementById('termsAgreementModal');
+        var modal = asGetById('termsAgreementModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -8469,7 +8670,7 @@
     
     function showRejectTermsConfirmModal() {
         hideTermsAgreementModal();
-        var modal = document.getElementById('rejectTermsConfirmModal');
+        var modal = asGetById('rejectTermsConfirmModal');
         modal.style.display = 'flex';
         setTimeout(function() {
             modal.classList.add('show');
@@ -8477,7 +8678,7 @@
     }
     
     function hideRejectTermsConfirmModal() {
-        var modal = document.getElementById('rejectTermsConfirmModal');
+        var modal = asGetById('rejectTermsConfirmModal');
         modal.classList.remove('show');
         setTimeout(function() {
             modal.style.display = 'none';
@@ -8522,18 +8723,19 @@
         
         document.body.classList.add('page-transition-out');
         setTimeout(function() {
-            window.location.href = '../index.html';
+            window.location.href = asIndexHref();
         }, 500);
     }
     
-    document.getElementById('deleteAccountFinalCancel').addEventListener('click', function() {
+function bindDeleteAccountFinalEvents() {
+    asGetById('deleteAccountFinalCancel').addEventListener('click', function() {
         hideDeleteAccountFinalConfirmModal();
     });
     
-    document.getElementById('deleteAccountFinalConfirm').addEventListener('click', function() {
-        var input = document.getElementById('deleteAccountConfirmInput');
-        var checkbox = document.getElementById('deleteAccountAgreeCheckbox');
-        var captchaInput = document.getElementById('deleteAccountCaptchaInput');
+    asGetById('deleteAccountFinalConfirm').addEventListener('click', function() {
+        var input = asGetById('deleteAccountConfirmInput');
+        var checkbox = asGetById('deleteAccountAgreeCheckbox');
+        var captchaInput = asGetById('deleteAccountCaptchaInput');
         var confirmText = input.value.trim();
         var isAgreed = checkbox.checked;
         var captchaValue = captchaInput.value.trim().toUpperCase();
@@ -8554,16 +8756,17 @@
         }
     });
     
+}
     function loadCheckinStats() {
         var currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
         if (!currentUser.username) {
-            var elTotalCheckinDays = document.getElementById('totalCheckinDays');
+            var elTotalCheckinDays = asGetById('totalCheckinDays');
             if (elTotalCheckinDays) elTotalCheckinDays.textContent = '0';
-            var elCheckinPoints = document.getElementById('checkinPoints');
+            var elCheckinPoints = asGetById('checkinPoints');
             if (elCheckinPoints) elCheckinPoints.textContent = '0';
-            var elConsecutiveDays = document.getElementById('consecutiveDays');
+            var elConsecutiveDays = asGetById('consecutiveDays');
             if (elConsecutiveDays) elConsecutiveDays.textContent = '0';
-            var elMonthCheckinDays = document.getElementById('monthCheckinDays');
+            var elMonthCheckinDays = asGetById('monthCheckinDays');
             if (elMonthCheckinDays) elMonthCheckinDays.textContent = '0';
             return;
         }
@@ -8643,18 +8846,18 @@
         
         monthCheckinDays = Object.keys(checkinData).length;
         
-        var elTotalCheckinDays = document.getElementById('totalCheckinDays');
+        var elTotalCheckinDays = asGetById('totalCheckinDays');
         if (elTotalCheckinDays) elTotalCheckinDays.textContent = totalCheckinDays;
-        var elCheckinPoints = document.getElementById('checkinPoints');
+        var elCheckinPoints = asGetById('checkinPoints');
         if (elCheckinPoints) elCheckinPoints.textContent = totalPoints;
-        var elConsecutiveDays = document.getElementById('consecutiveDays');
+        var elConsecutiveDays = asGetById('consecutiveDays');
         if (elConsecutiveDays) elConsecutiveDays.textContent = consecutiveDays;
-        var elMonthCheckinDays = document.getElementById('monthCheckinDays');
+        var elMonthCheckinDays = asGetById('monthCheckinDays');
         if (elMonthCheckinDays) elMonthCheckinDays.textContent = monthCheckinDays;
     }
     
     function initializeTermsNavigation() {
-        var navItems = document.querySelectorAll('.terms-nav-item');
+        var navItems = asQueryAll('.terms-nav-item');
         
         navItems.forEach(function(item) {
             item.addEventListener('click', function() {
@@ -8685,8 +8888,9 @@
         });
     }
 
+function bindAgreementLinkEvents() {
     // 处理用户协议链接
-    document.querySelectorAll('.agreement-link').forEach(function(link) {
+    asQueryAll('.agreement-link').forEach(function(link) {
         link.addEventListener('click', function(e) {
             e.preventDefault();
             var type = this.getAttribute('data-type');
@@ -8698,9 +8902,10 @@
         });
     });
 
+}
     // 显示用户协议模态框
     function showTermsModal() {
-        var termsModal = document.getElementById('termsModal');
+        var termsModal = asGetById('termsModal');
         if (termsModal) {
             termsModal.style.display = 'flex';
             setTimeout(function() {
@@ -8711,7 +8916,7 @@
 
     // 显示隐私政策模态框
     function showPrivacyModal() {
-        var privacyModal = document.getElementById('privacyModal');
+        var privacyModal = asGetById('privacyModal');
         if (privacyModal) {
             privacyModal.style.display = 'flex';
             setTimeout(function() {
@@ -8826,7 +9031,7 @@
     
     // 打开预设背景选择窗口
     function openPresetBackgroundModal() {
-        var modal = document.getElementById('presetBackgroundModal');
+        var modal = asGetById('presetBackgroundModal');
         if (modal) {
             modal.classList.add('show');
             selectedPresetBackground = null;
@@ -8845,7 +9050,7 @@
     
     // 关闭预设背景选择窗口
     function closePresetBackgroundModal() {
-        var modal = document.getElementById('presetBackgroundModal');
+        var modal = asGetById('presetBackgroundModal');
         if (modal) {
             modal.classList.remove('show');
             selectedPresetBackground = null;
@@ -8854,8 +9059,8 @@
     
     // 移动端触摸滑动支持
     function initPresetBackgroundTouchSupport() {
-        var modal = document.getElementById('presetBackgroundModal');
-        var container = document.querySelector('.preset-background-container');
+        var modal = asGetById('presetBackgroundModal');
+        var container = asQuery('.preset-background-container');
         if (!modal || !container) return;
         
         var startY = 0;
@@ -8908,7 +9113,7 @@
     
     // 渲染预设背景图片
     function renderPresetBackgrounds() {
-        var grid = document.getElementById('presetBackgroundGrid');
+        var grid = asGetById('presetBackgroundGrid');
         if (!grid) return;
         
         grid.innerHTML = '';
@@ -8916,12 +9121,13 @@
         presetBackgrounds.forEach(function(background) {
             var item = document.createElement('div');
             item.className = 'preset-background-item' + (selectedPresetBackground && selectedPresetBackground.id === background.id ? ' selected' : '');
-            item.setAttribute('data-url', background.url);
+            var presetAssetUrl = asAssetUrl(background.url);
+            item.setAttribute('data-url', presetAssetUrl);
             item.setAttribute('data-name', background.name);
             item.setAttribute('data-id', background.id);
             
             item.innerHTML = `
-                <img src="${background.url}" alt="${background.name}" loading="lazy">
+                <img src="${presetAssetUrl}" alt="${background.name}" loading="lazy">
                 <div class="preset-background-name">${background.name}</div>
                 ${selectedPresetBackground && selectedPresetBackground.id === background.id ? '<div class="preset-background-check"><i class="fas fa-check"></i></div>' : ''}
             `;
@@ -8937,7 +9143,7 @@
     // 切换预设背景选中状态
     function togglePresetBackgroundSelection(background) {
         // 清除之前的选中状态
-        var previousSelected = document.querySelector('.preset-background-item.selected');
+        var previousSelected = asQuery('.preset-background-item.selected');
         if (previousSelected) {
             previousSelected.classList.remove('selected');
             var checkIcon = previousSelected.querySelector('.preset-background-check');
@@ -8951,7 +9157,7 @@
             selectedPresetBackground = null;
         } else {
             selectedPresetBackground = background;
-            var currentItem = document.querySelector('.preset-background-item[data-id="' + background.id + '"]');
+            var currentItem = asQuery('.preset-background-item[data-id="' + background.id + '"]');
             if (currentItem) {
                 currentItem.classList.add('selected');
                 var checkDiv = document.createElement('div');
@@ -8966,7 +9172,7 @@
     
     // 更新确认按钮状态
     function updateConfirmButtonState() {
-        var confirmBtn = document.getElementById('confirmPresetBtn');
+        var confirmBtn = asGetById('confirmPresetBtn');
         if (confirmBtn) {
             confirmBtn.disabled = !selectedPresetBackground;
         }
@@ -8976,11 +9182,11 @@
     function confirmPresetBackground() {
         if (!selectedPresetBackground) return;
         
-        var url = selectedPresetBackground.url;
+        var url = asAssetUrl(selectedPresetBackground.url);
         var name = selectedPresetBackground.name;
         
         // 更新预览
-        var preview = document.getElementById('backgroundPreview');
+        var preview = asGetById('backgroundPreview');
         if (preview) {
             // 清空innerHTML，移除之前上传的img标签等内容
             preview.innerHTML = '';
@@ -8995,9 +9201,9 @@
         showBackgroundDetails();
         
         // 保存背景设置
-        var fit = document.getElementById('backgroundFit').value;
-        var opacity = parseFloat(document.getElementById('backgroundOpacity').value);
-        var blur = parseInt(document.getElementById('backgroundBlur').value);
+        var fit = asGetById('backgroundFit').value;
+        var opacity = parseFloat(asGetById('backgroundOpacity').value);
+        var blur = parseInt(asGetById('backgroundBlur').value);
         
         // 将本地相对路径转换为相对于根目录的路径
         var savedUrl = url;
@@ -9248,13 +9454,24 @@
             showDate: true,
             dateText: 'S2 · 锚点',
             is3D: true
+        },
+        {
+            // 2027 新年签到第 5 天限定 3D 动态壁纸（新年金红主题）
+            id: 'bg-3d-newyear-2027',
+            name: '2027·新元流光',
+            gradient: 'radial-gradient(ellipse at 50% 65%, #2a1020 0%, #140b1f 55%, #07040f 100%)',
+            category: 'special',
+            locked: true,
+            is3D: true,
+            unlockType: 'event',
+            unlockSource: 'center_newyear_2027'
         }
     ];
     
     var selectedDefaultBackground = null;
     
     function openDefaultBackgroundModal() {
-        var modal = document.getElementById('defaultBackgroundModal');
+        var modal = asGetById('defaultBackgroundModal');
         if (modal) {
             modal.classList.add('show');
             selectedDefaultBackground = null;
@@ -9264,7 +9481,7 @@
     }
     
     function closeDefaultBackgroundModal() {
-        var modal = document.getElementById('defaultBackgroundModal');
+        var modal = asGetById('defaultBackgroundModal');
         if (modal) {
             modal.classList.remove('show');
             selectedDefaultBackground = null;
@@ -9314,7 +9531,7 @@
     }
     
     function renderDefaultBackgrounds() {
-        var grid = document.getElementById('defaultBackgroundGrid');
+        var grid = asGetById('defaultBackgroundGrid');
         if (!grid) return;
         
         grid.innerHTML = '';
@@ -9394,9 +9611,10 @@
                 ? '<div class="background-particles"><div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div><div class="particle p4"></div><div class="particle p5"></div><div class="particle p6"></div></div>' 
                 : '';
             
-            var dynamicBadge = background.isDynamic 
-                ? '<div class="background-dynamic-badge">动态背景</div>' 
-                : '';
+            // 3D 背景优先显示「3D动态背景」标签，其余动态背景显示「动态背景」
+            var dynamicBadge = background.is3D
+                ? '<div class="background-dynamic-badge">3D动态背景</div>'
+                : (background.isDynamic ? '<div class="background-dynamic-badge">动态背景</div>' : '');
             
             item.innerHTML = `
                 <div class="default-bg-gradient" style="${gradientStyle}"></div>
@@ -9431,6 +9649,8 @@
                 unlockMethod = '解锁方式：该背景已无法获取，测试用兑换码已失效';
             } else if (background.unlockType === 'mail') {
                 unlockMethod = '解锁方式：通过邮件获取';
+            } else if (background.unlockType === 'event') {
+                unlockMethod = '解锁方式：通过活动中心获取';
             } else {
                 unlockMethod = '解锁方式：通过兑换码获取';
             }
@@ -9442,7 +9662,7 @@
             return;
         }
         
-        var previousSelected = document.querySelector('#defaultBackgroundGrid .preset-background-item.selected');
+        var previousSelected = asQuery('#defaultBackgroundGrid .preset-background-item.selected');
         if (previousSelected) {
             previousSelected.classList.remove('selected');
             var checkIcon = previousSelected.querySelector('.preset-background-check');
@@ -9455,7 +9675,7 @@
             selectedDefaultBackground = null;
         } else {
             selectedDefaultBackground = background;
-            var currentItem = document.querySelector('#defaultBackgroundGrid .preset-background-item[data-id="' + background.id + '"]');
+            var currentItem = asQuery('#defaultBackgroundGrid .preset-background-item[data-id="' + background.id + '"]');
             if (currentItem) {
                 currentItem.classList.add('selected');
                 var checkDiv = document.createElement('div');
@@ -9469,7 +9689,7 @@
     }
     
     function updateDefaultBgConfirmButtonState() {
-        var confirmBtn = document.getElementById('confirmDefaultBgBtn');
+        var confirmBtn = asGetById('confirmDefaultBgBtn');
         if (confirmBtn) {
             confirmBtn.disabled = !selectedDefaultBackground;
         }
@@ -9536,17 +9756,17 @@
             return;
         }
         
-        var offlineModeTag = document.getElementById('accountOfflineModeTag');
+        var offlineModeTag = asGetById('accountOfflineModeTag');
         if (offlineModeTag) {
             offlineModeTag.style.display = 'inline-flex';
         }
         
-        var accountSection = document.getElementById('section-account');
-        var securitySection = document.getElementById('section-security');
-        var achievementsSection = document.getElementById('section-achievements');
-        var devicesSection = document.getElementById('section-devices');
-        var advancedSection = document.getElementById('section-advanced');
-        var accountManagementSection = document.getElementById('section-account-management');
+        var accountSection = asGetById('section-account');
+        var securitySection = asGetById('section-security');
+        var achievementsSection = asGetById('section-achievements');
+        var devicesSection = asGetById('section-devices');
+        var advancedSection = asGetById('section-advanced');
+        var accountManagementSection = asGetById('section-account-management');
         
         function disableElement(element, disabledClass) {
             if (!element) return;
@@ -9585,7 +9805,7 @@
         disableElement(devicesSection);
         
         if (advancedSection) {
-            var presetBackgroundBtn = document.getElementById('presetBackgroundBtn');
+            var presetBackgroundBtn = asGetById('presetBackgroundBtn');
             if (presetBackgroundBtn) {
                 presetBackgroundBtn.disabled = true;
                 presetBackgroundBtn.style.opacity = '0.5';
@@ -9620,12 +9840,12 @@
     // 绑定简约设计顶部导航栏事件
     function bindMinimalistSettingsNav(currentUser) {
         // 同步用户信息到顶部导航栏
-        var uiMinUsername = document.getElementById('uiMinUsername');
-        var uiMinUserId = document.getElementById('uiMinUserId');
-        var uiMinDropdownUsername = document.getElementById('uiMinDropdownUsername');
-        var uiMinDropdownUserid = document.getElementById('uiMinDropdownUserid');
-        var uiMinLevelBadge = document.getElementById('uiMinLevelBadge');
-        var uiMinDropdownLevel = document.getElementById('uiMinDropdownLevel');
+        var uiMinUsername = asGetById('uiMinUsername');
+        var uiMinUserId = asGetById('uiMinUserId');
+        var uiMinDropdownUsername = asGetById('uiMinDropdownUsername');
+        var uiMinDropdownUserid = asGetById('uiMinDropdownUserid');
+        var uiMinLevelBadge = asGetById('uiMinLevelBadge');
+        var uiMinDropdownLevel = asGetById('uiMinDropdownLevel');
         
         if (uiMinUsername && currentUser && currentUser.username) {
             uiMinUsername.textContent = currentUser.username;
@@ -9659,7 +9879,7 @@
         }
         
         // 返回按钮
-        var backBtn = document.getElementById('uiMinBackBtn');
+        var backBtn = asGetById('uiMinBackBtn');
         if (backBtn) {
             backBtn.addEventListener('click', function() {
                 goBack();
@@ -9667,13 +9887,13 @@
         }
         
         // 多级下拉菜单 - hover展开
-        document.querySelectorAll('#uiMinTopnav .ui-min-dropdown-menu').forEach(function(menu) {
+        asQueryAll('#uiMinTopnav .ui-min-dropdown-menu').forEach(function(menu) {
             var navItem = menu.querySelector('.ui-min-nav-item');
             
             navItem.addEventListener('click', function(e) {
                 e.stopPropagation();
                 // 关闭其他打开的菜单
-                document.querySelectorAll('#uiMinTopnav .ui-min-dropdown-menu.open').forEach(function(m) {
+                asQueryAll('#uiMinTopnav .ui-min-dropdown-menu.open').forEach(function(m) {
                     if (m !== menu) m.classList.remove('open');
                 });
                 menu.classList.toggle('open');
@@ -9701,12 +9921,12 @@
         });
         
         // 直接导航项点击（实验室/实验性功能）
-        document.querySelectorAll('#uiMinTopnav .ui-min-nav-item[data-nav]').forEach(function(item) {
+        asQueryAll('#uiMinTopnav .ui-min-nav-item[data-nav]').forEach(function(item) {
             item.addEventListener('click', function() {
                 var nav = this.getAttribute('data-nav');
                 
                 // 关闭所有打开的下拉菜单
-                document.querySelectorAll('#uiMinTopnav .ui-min-dropdown-menu.open').forEach(function(m) {
+                asQueryAll('#uiMinTopnav .ui-min-dropdown-menu.open').forEach(function(m) {
                     m.classList.remove('open');
                 });
                 
@@ -9735,7 +9955,7 @@
         // 点击页面其他地方关闭下拉菜单
         document.addEventListener('click', function(e) {
             if (!e.target.closest('#uiMinTopnav')) {
-                document.querySelectorAll('#uiMinTopnav .ui-min-dropdown-menu.open').forEach(function(m) {
+                asQueryAll('#uiMinTopnav .ui-min-dropdown-menu.open').forEach(function(m) {
                     m.classList.remove('open');
                 });
             }
@@ -9743,9 +9963,9 @@
         
         // 更新导航栏active状态
         function updateNavActiveState(nav) {
-            var oldActiveNavItem = document.querySelector('#uiMinTopnav .ui-min-nav-item.active');
-            var oldActiveDropdownItem = document.querySelector('#uiMinTopnav .ui-min-dropdown-item.active');
-            var oldActiveDropdownMenu = document.querySelector('#uiMinTopnav .ui-min-dropdown-menu.active');
+            var oldActiveNavItem = asQuery('#uiMinTopnav .ui-min-nav-item.active');
+            var oldActiveDropdownItem = asQuery('#uiMinTopnav .ui-min-dropdown-item.active');
+            var oldActiveDropdownMenu = asQuery('#uiMinTopnav .ui-min-dropdown-menu.active');
 
             if (oldActiveNavItem) {
                 oldActiveNavItem.classList.add('animating-out');
@@ -9754,7 +9974,7 @@
                     oldActiveNavItem.classList.remove('animating-out');
                 }, 320);
             } else {
-                document.querySelectorAll('#uiMinTopnav .ui-min-nav-item').forEach(function(i) {
+                asQueryAll('#uiMinTopnav .ui-min-nav-item').forEach(function(i) {
                     i.classList.remove('active');
                 });
             }
@@ -9764,7 +9984,7 @@
                     oldActiveDropdownItem.classList.remove('active');
                 }, 320);
             } else {
-                document.querySelectorAll('#uiMinTopnav .ui-min-dropdown-item').forEach(function(i) {
+                asQueryAll('#uiMinTopnav .ui-min-dropdown-item').forEach(function(i) {
                     i.classList.remove('active');
                 });
             }
@@ -9779,14 +9999,14 @@
                     }
                 }, 320);
             } else {
-                document.querySelectorAll('#uiMinTopnav .ui-min-dropdown-menu').forEach(function(i) {
+                asQueryAll('#uiMinTopnav .ui-min-dropdown-menu').forEach(function(i) {
                     i.classList.remove('active');
                 });
             }
             
             // 查找并设置对应的active状态
             // 直接导航项
-            var directItem = document.querySelector('#uiMinTopnav .ui-min-nav-item[data-nav="' + nav + '"]');
+            var directItem = asQuery('#uiMinTopnav .ui-min-nav-item[data-nav="' + nav + '"]');
             if (directItem) {
                 setTimeout(function() {
                     directItem.classList.add('active');
@@ -9795,7 +10015,7 @@
             }
             
             // 下拉菜单项 - 需要同时设置父菜单的active状态
-            var dropdownItem = document.querySelector('#uiMinTopnav .ui-min-dropdown-item[data-nav="' + nav + '"]');
+            var dropdownItem = asQuery('#uiMinTopnav .ui-min-dropdown-item[data-nav="' + nav + '"]');
             if (dropdownItem) {
                 setTimeout(function() {
                     dropdownItem.classList.add('active');
@@ -9815,7 +10035,7 @@
         
         // 更新侧边栏active状态
         function updateSidebarActive(nav) {
-            document.querySelectorAll('.menu-item').forEach(function(item) {
+            asQueryAll('.menu-item').forEach(function(item) {
                 item.classList.remove('active');
                 if (item.getAttribute('data-section') === nav) {
                     item.classList.add('active');
@@ -9824,8 +10044,8 @@
         }
         
         // 用户下拉框
-        var userMenuBtn = document.getElementById('uiMinUserMenuBtn');
-        var userDropdown = document.getElementById('uiMinUserDropdown');
+        var userMenuBtn = asGetById('uiMinUserMenuBtn');
+        var userDropdown = asGetById('uiMinUserDropdown');
         if (userMenuBtn && userDropdown) {
             userMenuBtn.addEventListener('click', function(e) {
                 e.stopPropagation();
@@ -9835,7 +10055,7 @@
             });
             
             document.addEventListener('click', function(e) {
-                var userAreaEl = document.getElementById('uiMinUserArea');
+                var userAreaEl = asGetById('uiMinUserArea');
                 if (userDropdown.classList.contains('show') && 
                     !userDropdown.contains(e.target) && 
                     !userMenuBtn.contains(e.target) &&
@@ -9847,7 +10067,7 @@
         }
         
         // 下拉菜单项点击
-        document.querySelectorAll('#uiMinUserDropdown .ui-min-dropdown-item').forEach(function(item) {
+        asQueryAll('#uiMinUserDropdown .ui-min-dropdown-item').forEach(function(item) {
             item.addEventListener('click', function() {
                 var action = this.getAttribute('data-action');
                 userDropdown.classList.remove('show');
@@ -9856,7 +10076,7 @@
                 if (action === 'backToLogin') {
                     showConfirm('是否要退回至登录页？\n保持登录状态，仅返回登录页面', function() {
                         sessionStorage.removeItem('isInGameCenter');
-                        window.location.href = '../index.html';
+                        window.location.href = asIndexHref();
                     });
                 } else if (action === 'logout') {
                     showConfirm('是否要退出登录？\n退出后需要重新登录才能使用启动器', function() {
@@ -9871,7 +10091,7 @@
                         localStorage.removeItem('skipSecurityVerify');
                         localStorage.removeItem('skipSecurityVerifyExpire');
                         sessionStorage.clear();
-                        window.location.href = '../index.html';
+                        window.location.href = asIndexHref();
                     });
                 }
             });
@@ -9883,7 +10103,7 @@
         var previousPage = localStorage.getItem('previousPage');
         
         var homePage = '../html/homepage4.0.html';
-        var loginPage = '../index.html';
+        var loginPage = asIndexHref();
         
         if (referrer && (referrer.includes('homepage') || referrer.includes('index'))) {
             window.location.href = referrer;
@@ -9900,7 +10120,11 @@
     
     // 外部链接确认弹窗（启动器统一弹窗样式）
     function showLeaveConfirmModal(url) {
-        var existingModal = document.getElementById('leaveConfirmModal');
+        if (isAsEmbedded() && typeof window.showLeaveConfirmModal === 'function' && window.showLeaveConfirmModal !== showLeaveConfirmModal) {
+            window.showLeaveConfirmModal(url);
+            return;
+        }
+        var existingModal = asGetById('leaveConfirmModal');
         if (existingModal) {
             existingModal.remove();
         }
@@ -9960,7 +10184,7 @@
     }
     
     function closeLeaveConfirmModal() {
-        var modal = document.getElementById('leaveConfirmModal');
+        var modal = asGetById('leaveConfirmModal');
         if (modal) {
             modal.classList.remove('show');
             setTimeout(function() {
@@ -9976,14 +10200,14 @@
 
     // ================= 更多主题弹窗 =================
     function openMoreThemesModal() {
-        var modal = document.getElementById('moreThemesModal');
+        var modal = asGetById('moreThemesModal');
         if (!modal) return;
         updateMoreThemesSelected();
         modal.classList.add('show');
     }
 
     function closeMoreThemesModal() {
-        var modal = document.getElementById('moreThemesModal');
+        var modal = asGetById('moreThemesModal');
         if (modal) {
             modal.classList.remove('show');
         }
@@ -10000,7 +10224,7 @@
             currentTheme = users[userIndex].userProfile.theme;
         }
 
-        document.querySelectorAll('.more-theme-card').forEach(function(card) {
+        asQueryAll('.more-theme-card').forEach(function(card) {
             if (card.getAttribute('data-theme') === currentTheme) {
                 card.classList.add('selected');
             } else {
@@ -10010,12 +10234,12 @@
     }
 
     function bindMoreThemesModal() {
-        var modal = document.getElementById('moreThemesModal');
+        var modal = asGetById('moreThemesModal');
         if (!modal) return;
 
-        var backdrop = document.getElementById('moreThemesBackdrop');
-        var closeBtn = document.getElementById('moreThemesClose');
-        var cancelBtn = document.getElementById('moreThemesCancel');
+        var backdrop = asGetById('moreThemesBackdrop');
+        var closeBtn = asGetById('moreThemesClose');
+        var cancelBtn = asGetById('moreThemesCancel');
 
         if (backdrop) {
             backdrop.addEventListener('click', closeMoreThemesModal);
@@ -10033,7 +10257,7 @@
             }
         });
 
-        document.querySelectorAll('.more-theme-card').forEach(function(card) {
+        asQueryAll('.more-theme-card').forEach(function(card) {
             card.addEventListener('click', function(e) {
                 if (e.target.closest('.more-theme-info-btn')) {
                     return;
@@ -10051,7 +10275,7 @@
 
 
                 // 立即更新选中态
-                document.querySelectorAll('.more-theme-card').forEach(function(c) {
+                asQueryAll('.more-theme-card').forEach(function(c) {
                     c.classList.remove('selected');
                 });
                 this.classList.add('selected');
@@ -10064,7 +10288,7 @@
             });
         });
 
-        document.querySelectorAll('.more-theme-info-btn').forEach(function(btn) {
+        asQueryAll('.more-theme-info-btn').forEach(function(btn) {
             btn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 var theme = this.getAttribute('data-theme');
@@ -10076,7 +10300,7 @@
     }
 
     function showThemeVersionModal(themeName) {
-        var modal = document.getElementById('themeVersionModal');
+        var modal = asGetById('themeVersionModal');
         if (!modal) return;
 
         var versionInfo = null;
@@ -10084,12 +10308,12 @@
             versionInfo = getThemeVersionInfo(themeName);
         }
 
-        document.getElementById('themeVersionNumber').textContent = versionInfo?.version || '未知';
-        document.getElementById('themeReleaseDate').textContent = versionInfo?.releaseDate || '未知';
-        document.getElementById('themeUpdateDate').textContent = versionInfo?.updateDate || '未知';
-        document.getElementById('themeStatus').textContent = versionInfo?.status || '未知';
+        asGetById('themeVersionNumber').textContent = versionInfo?.version || '未知';
+        asGetById('themeReleaseDate').textContent = versionInfo?.releaseDate || '未知';
+        asGetById('themeUpdateDate').textContent = versionInfo?.updateDate || '未知';
+        asGetById('themeStatus').textContent = versionInfo?.status || '未知';
 
-        var statusContainer = document.getElementById('themeStatusContainer');
+        var statusContainer = asGetById('themeStatusContainer');
         statusContainer.classList.remove('beta', 'optimizing', 'release');
         if (versionInfo?.status === '公开测试版') {
             statusContainer.classList.add('beta');
@@ -10103,19 +10327,19 @@
     }
 
     function closeThemeVersionModal() {
-        var modal = document.getElementById('themeVersionModal');
+        var modal = asGetById('themeVersionModal');
         if (modal) {
             modal.classList.remove('show');
         }
     }
 
     function bindThemeVersionModal() {
-        var modal = document.getElementById('themeVersionModal');
+        var modal = asGetById('themeVersionModal');
         if (!modal) return;
 
-        var backdrop = document.getElementById('themeVersionBackdrop');
-        var closeBtn = document.getElementById('themeVersionClose');
-        var closeBtn2 = document.getElementById('themeVersionCloseBtn');
+        var backdrop = asGetById('themeVersionBackdrop');
+        var closeBtn = asGetById('themeVersionClose');
+        var closeBtn2 = asGetById('themeVersionCloseBtn');
 
         if (backdrop) {
             backdrop.addEventListener('click', closeThemeVersionModal);
@@ -10152,7 +10376,7 @@
                 </div>
             </div>
         `;
-        document.body.appendChild(noticeModal);
+        asAppendLayer(noticeModal);
 
         var backdrop = noticeModal.querySelector('.theme-notice-backdrop');
         var okBtn = noticeModal.querySelector('.theme-notice-btn');
@@ -10174,6 +10398,9 @@
         var target = e.target;
         while (target && target !== document) {
             if (target.tagName === 'A' && target.getAttribute('target') === '_blank') {
+                if (isAsEmbedded() && !(target.closest && target.closest('#accountSettingsRoot'))) {
+                    break;
+                }
                 e.preventDefault();
                 var href = target.getAttribute('href');
                 if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
@@ -10188,7 +10415,7 @@
     // 弹窗键盘快捷键支持
     function getVisibleModal() {
         var modals = [
-            { id: 'alertModal', confirmBtn: 'alertConfirm', cancelBtn: null },
+            { id: 'alertModal', confirmBtn: 'asAlertConfirm', cancelBtn: null },
             { id: 'editModal', confirmBtn: 'editConfirm', cancelBtn: 'editCancel' },
             { id: 'bindModal', confirmBtn: 'bindConfirm', cancelBtn: 'bindCancel' },
             { id: 'deleteAccountConfirmModal', confirmBtn: 'deleteAccountConfirm', cancelBtn: 'deleteAccountCancel' },
@@ -10221,8 +10448,13 @@
         ];
         
         for (var i = 0; i < modals.length; i++) {
-            var modalEl = document.getElementById(modals[i].id);
+            var modalEl = asGetById(modals[i].id);
             if (modalEl) {
+                if (isAsEmbedded()) {
+                    var ownedBySettings = (modalEl.closest && (modalEl.closest('#accountSettingsRoot') || modalEl.closest('#asPortalRoot'))) ||
+                        ['devModePasswordModal', 'devModeSuccessModal', 'exitDevModeConfirmModal', 'toggleAchievementsConfirmModal'].indexOf(modals[i].id) !== -1;
+                    if (!ownedBySettings) continue;
+                }
                 var isVisible = modalEl.style.display === 'flex' || modalEl.classList.contains('show');
                 if (isVisible) {
                     return {
@@ -10244,32 +10476,32 @@
         
         if (e.key === 'Enter') {
             e.preventDefault();
-            var confirmBtn = document.getElementById(info.confirmBtn);
+            var confirmBtn = asGetById(info.confirmBtn);
             if (confirmBtn) {
                 confirmBtn.click();
             } else if (info.rejectBtn) {
-                var rejectBtn = document.getElementById(info.rejectBtn);
+                var rejectBtn = asGetById(info.rejectBtn);
                 if (rejectBtn) {
                     rejectBtn.click();
                 }
             } else if (info.closeBtn) {
-                var closeBtn = document.getElementById(info.closeBtn);
+                var closeBtn = asGetById(info.closeBtn);
                 if (closeBtn) {
                     closeBtn.click();
                 }
             }
         } else if (e.key === 'Escape') {
             e.preventDefault();
-            var cancelBtn = document.getElementById(info.cancelBtn);
+            var cancelBtn = asGetById(info.cancelBtn);
             if (cancelBtn) {
                 cancelBtn.click();
             } else if (info.closeBtn) {
-                var closeBtn = document.getElementById(info.closeBtn);
+                var closeBtn = asGetById(info.closeBtn);
                 if (closeBtn) {
                     closeBtn.click();
                 }
             } else if (info.confirmBtn) {
-                var confirmBtn = document.getElementById(info.confirmBtn);
+                var confirmBtn = asGetById(info.confirmBtn);
                 if (confirmBtn) {
                     confirmBtn.click();
                 }
@@ -10283,37 +10515,38 @@
         }
     });
     
-    var stickyNotesToggle = document.getElementById('enableStickyNotes');
+function bindEnhancedFeatureControls() {
+    var stickyNotesToggle = asGetById('enableStickyNotes');
     if (stickyNotesToggle) {
         var isStickyNotesEnabled = localStorage.getItem('stickyNotesEnabled') === 'true';
         stickyNotesToggle.checked = isStickyNotesEnabled;
     }
     
-    var weatherFeatureToggle = document.getElementById('enableWeatherFeature');
+    var weatherFeatureToggle = asGetById('enableWeatherFeature');
     if (weatherFeatureToggle) {
         var isWeatherFeatureEnabled = localStorage.getItem('weatherFeatureEnabled') === 'true';
         weatherFeatureToggle.checked = isWeatherFeatureEnabled;
     }
     
-    var calendarToggle = document.getElementById('enableCalendar');
+    var calendarToggle = asGetById('enableCalendar');
     if (calendarToggle) {
         var isCalendarEnabled = localStorage.getItem('calendarEnabled') === 'true';
         calendarToggle.checked = isCalendarEnabled;
     }
     
-    var redeemCodeToggle = document.getElementById('enableRedeemCode');
+    var redeemCodeToggle = asGetById('enableRedeemCode');
     if (redeemCodeToggle) {
         var isRedeemCodeEnabled = localStorage.getItem('redeemCodeEnabled') === 'true';
         redeemCodeToggle.checked = isRedeemCodeEnabled;
     }
 
-    var networkSpeedTestToggle = document.getElementById('enableNetworkSpeedTest');
+    var networkSpeedTestToggle = asGetById('enableNetworkSpeedTest');
     if (networkSpeedTestToggle) {
         var isNetworkSpeedTestFeatureEnabled = localStorage.getItem('networkSpeedTestEnabled') === 'true';
         networkSpeedTestToggle.checked = isNetworkSpeedTestFeatureEnabled;
     }
     
-    var globalThemeColorPicker = document.getElementById('globalThemeColorPicker');
+    var globalThemeColorPicker = asGetById('globalThemeColorPicker');
     if (globalThemeColorPicker) {
         var savedColor = localStorage.getItem('globalThemeColor');
         if (savedColor) {
@@ -10322,21 +10555,22 @@
         globalThemeColorPicker.addEventListener('input', updateGlobalThemeColorPreview);
     }
     
-    var applyGlobalThemeColorBtn = document.getElementById('applyGlobalThemeColor');
+    var applyGlobalThemeColorBtn = asGetById('applyGlobalThemeColor');
     if (applyGlobalThemeColorBtn) {
         applyGlobalThemeColorBtn.addEventListener('click', applyGlobalThemeColor);
     }
     
-    var resetGlobalThemeColorBtn = document.getElementById('resetGlobalThemeColor');
+    var resetGlobalThemeColorBtn = asGetById('resetGlobalThemeColor');
     if (resetGlobalThemeColorBtn) {
         resetGlobalThemeColorBtn.addEventListener('click', resetGlobalThemeColor);
     }
     
-    var enhancedFeaturesToggleBtn = document.getElementById('enhancedFeaturesToggleBtn');
+    var enhancedFeaturesToggleBtn = asGetById('enhancedFeaturesToggleBtn');
     if (enhancedFeaturesToggleBtn) {
         enhancedFeaturesToggleBtn.addEventListener('click', toggleEnhancedFeatures);
     }
     
+}
     // Only run account-settings specific UI updates on the account settings page
     if (isAccountSettingsPage) {
         updateGlobalThemeColorPreview();
@@ -10518,9 +10752,11 @@ function adjustColorBrightness(color, percent) {
 }
 
 function applyGlobalThemeColorToPage(color) {
+    var asEmbedded = !!document.getElementById('accountSettingsRoot');
+    var asStyleId = asEmbedded ? 'as-global-theme-color-style' : 'global-theme-color-style';
     var style = document.createElement('style');
-    style.id = 'global-theme-color-style';
-    var existingStyle = document.getElementById('global-theme-color-style');
+    style.id = asStyleId;
+    var existingStyle = document.getElementById(asStyleId);
     if (existingStyle) {
         existingStyle.remove();
     }
@@ -10689,6 +10925,25 @@ function applyGlobalThemeColorToPage(color) {
         }
     `;
     
+    // 内嵌模式：将选择器作用域限定到 #accountSettingsRoot，同时同步启动器全局主题色
+    if (asEmbedded) {
+        style.textContent = style.textContent.replace(/(^|\})\s*([^{}@]+)\{/g, function(m, brace, selText) {
+            var sels = selText.split(',').map(function(s) {
+                s = s.trim();
+                if (!s) return '';
+                if (s === ':root') return s;
+                if (/^body\.dark-mode\b/.test(s)) {
+                    return s.replace(/^body\.dark-mode\s+/, 'body.dark-mode #accountSettingsRoot ');
+                }
+                return '#accountSettingsRoot ' + s;
+            }).filter(Boolean).join(', ');
+            return brace + '\n' + sels + ' {';
+        });
+        if (typeof window.applyGlobalThemeColorToLoginPage === 'function') {
+            try { window.applyGlobalThemeColorToLoginPage(color); } catch (e) {}
+        }
+    }
+    
     document.head.appendChild(style);
 }
 
@@ -10795,4 +11050,317 @@ function updateEnhancedFeaturesToggleState() {
             }
         });
     }
+
+    // ==================== 账户资料统一修改（关于启动器 ↔ 系统设置互通） ====================
+    // 用户名 / 个性签名 / 邮箱地址 / 手机号码的唯一修改入口。
+    // 邮箱与手机号需先验证账户密码，再输入验证码，全部通过后才允许写入新值；
+    // 所有改动统一写回 registeredUsers 与 currentUser，两个页面读取同一份本地数据，天然保持同步。
+    (function initPreAccountForm() {
+        function esc(str) {
+            return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+            });
+        }
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem('registeredUsers') || '[]') || []; } catch (e) { return []; }
+        }
+        function saveUsers(users) {
+            try { localStorage.setItem('registeredUsers', JSON.stringify(users)); } catch (e) {}
+        }
+        function getCurrentUsername() {
+            try { return (JSON.parse(localStorage.getItem('currentUser') || '{}') || {}).username || ''; } catch (e) { return ''; }
+        }
+        function findUserIndex(users, username) {
+            for (var i = 0; i < users.length; i++) {
+                if (users[i] && users[i].username === username) return i;
+            }
+            return -1;
+        }
+        function formatRegTime(value) {
+            if (!value) return '';
+            var d = new Date(value);
+            if (isNaN(d.getTime())) return '';
+            var m = String(d.getMonth() + 1).padStart(2, '0');
+            var day = String(d.getDate()).padStart(2, '0');
+            return d.getFullYear() + '/' + m + '/' + day;
+        }
+        function getSnapshot() {
+            var users = getUsers();
+            var idx = findUserIndex(users, getCurrentUsername());
+            if (idx === -1) return null;
+            var user = users[idx];
+            return {
+                username: user.username || '',
+                userId: user.userId || '',
+                regTime: formatRegTime(user.createdAt),
+                email: user.email || '',
+                phone: user.phone || '',
+                bio: (user.userProfile && user.userProfile.bio) || ''
+            };
+        }
+        function notifyChange(field, value) {
+            try {
+                window.dispatchEvent(new CustomEvent('pre-account-updated', { detail: { field: field, value: value } }));
+            } catch (e) {}
+        }
+        function toast(msg) {
+            if (typeof showAlert === 'function') {
+                try { showAlert(msg); return; } catch (e) {}
+            }
+            if (window.console && console.log) console.log('[账户] ' + msg);
+        }
+
+        /* 统一风格弹窗（图标方块 + 居中标题 + 描述 + 输入框 + 灰/粉双按钮） */
+        function openModal(opts) {
+            opts = opts || {};
+            var mask = document.createElement('div');
+            mask.className = 'pre-modal-mask';
+
+            var fieldsHtml = '';
+            (opts.fields || []).forEach(function (f) {
+                var value = esc(f.value || '');
+                var attrs = ' class="pre-modal-input" data-key="' + esc(f.key) + '"'
+                    + ' placeholder="' + esc(f.placeholder || '') + '"'
+                    + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '');
+                var input;
+                if (f.type === 'textarea') {
+                    input = '<textarea' + attrs + '>' + value + '</textarea>';
+                } else {
+                    input = '<input type="' + esc(f.type || 'text') + '"' + attrs + ' value="' + value + '">';
+                }
+                fieldsHtml += '<label class="pre-modal-field"><span class="pre-modal-label">' + esc(f.label || '') + '</span>' + input + '</label>';
+            });
+
+            mask.innerHTML = ''
+                + '<div class="pre-modal-box" role="dialog" aria-modal="true">'
+                +   '<div class="pre-modal-icon"><i class="' + esc(opts.icon || 'fas fa-pen') + '"></i></div>'
+                +   '<div class="pre-modal-title">' + esc(opts.title || '') + '</div>'
+                +   (opts.desc ? '<div class="pre-modal-text">' + opts.desc + '</div>' : '')
+                +   (fieldsHtml ? '<div class="pre-modal-fields">' + fieldsHtml + '</div>' : '')
+                +   '<div class="pre-modal-error"></div>'
+                +   '<div class="pre-modal-actions">'
+                +     '<button type="button" class="pre-modal-btn pre-modal-cancel">' + esc(opts.cancelText || '取消') + '</button>'
+                +     '<button type="button" class="pre-modal-btn pre-modal-ok">' + esc(opts.okText || '确定') + '</button>'
+                +   '</div>'
+                + '</div>';
+            document.body.appendChild(mask);
+
+            var errorEl = mask.querySelector('.pre-modal-error');
+            var closed = false;
+
+            function onKey(e) {
+                if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    close();
+                } else if (e.key === 'Enter' && opts.submitOnEnter !== false) {
+                    var tag = (e.target && e.target.tagName) || '';
+                    if (tag === 'TEXTAREA') return;
+                    submit();
+                }
+            }
+            function close() {
+                if (closed) return;
+                closed = true;
+                document.removeEventListener('keydown', onKey, true);
+                mask.classList.remove('pre-modal-show');
+                setTimeout(function () {
+                    if (mask.parentNode) mask.parentNode.removeChild(mask);
+                }, 220);
+            }
+            function submit() {
+                var values = {};
+                var inputs = mask.querySelectorAll('[data-key]');
+                for (var i = 0; i < inputs.length; i++) {
+                    values[inputs[i].getAttribute('data-key')] = inputs[i].value;
+                }
+                setError('');
+                if (typeof opts.onOk === 'function') opts.onOk(values, api);
+            }
+            function setError(msg) {
+                errorEl.textContent = msg || '';
+                errorEl.style.display = msg ? 'block' : 'none';
+            }
+
+            var api = { close: close, setError: setError, submit: submit };
+
+            mask.querySelector('.pre-modal-cancel').addEventListener('click', function () {
+                close();
+                if (typeof opts.onCancel === 'function') opts.onCancel();
+            });
+            mask.querySelector('.pre-modal-ok').addEventListener('click', submit);
+            mask.addEventListener('click', function (e) {
+                if (e.target === mask) close();
+            });
+            document.addEventListener('keydown', onKey, true);
+
+            mask.style.display = 'flex';
+            requestAnimationFrame(function () { mask.classList.add('pre-modal-show'); });
+            setTimeout(function () {
+                var first = mask.querySelector('[data-key]');
+                if (first) first.focus();
+            }, 80);
+            return api;
+        }
+
+        /* 第一步：验证账户密码 */
+        function verifyPassword(purpose, next) {
+            openModal({
+                icon: 'fas fa-shield-halved',
+                title: '验证账户密码',
+                desc: '为保障账户安全，' + esc(purpose) + '前需先验证当前账户的登录密码。',
+                fields: [{ key: 'password', label: '账户密码', type: 'password', placeholder: '请输入当前登录密码' }],
+                okText: '下一步',
+                onOk: function (values, api) {
+                    var users = getUsers();
+                    var idx = findUserIndex(users, getCurrentUsername());
+                    if (idx === -1) { api.setError('未找到当前账户信息'); return; }
+                    var inputPwd = String(values.password || '');
+                    if (!inputPwd) { api.setError('请输入账户密码'); return; }
+                    if (inputPwd !== users[idx].password) { api.setError('密码错误，请重新输入'); return; }
+                    api.close();
+                    next();
+                }
+            });
+        }
+
+        /* 第二步：验证验证码 */
+        function verifyCode(purpose, next) {
+            var code = String(Math.floor(100000 + Math.random() * 900000));
+            openModal({
+                icon: 'fas fa-envelope-open-text',
+                title: '验证验证码',
+                desc: '验证码已发送至当前设备：<span class="pre-modal-code">' + code + '</span><br>请输入该验证码完成' + esc(purpose) + '验证。',
+                fields: [{ key: 'code', label: '验证码', type: 'text', placeholder: '请输入 6 位验证码', maxlength: 6 }],
+                okText: '验证',
+                onOk: function (values, api) {
+                    var inputCode = String(values.code || '').trim();
+                    if (!inputCode) { api.setError('请输入验证码'); return; }
+                    if (inputCode !== code) { api.setError('验证码错误，请重新输入'); return; }
+                    api.close();
+                    next();
+                }
+            });
+        }
+
+        /* 修改用户名 */
+        function changeUsername(onDone) {
+            var snap = getSnapshot();
+            if (!snap) { toast('未找到当前账户信息'); return; }
+            openModal({
+                icon: 'fas fa-user-pen',
+                title: '修改用户名',
+                desc: '用户名长度为 3 - 20 个字符，修改后将同步到系统设置与大厅显示。',
+                fields: [{ key: 'username', label: '新用户名', value: snap.username, placeholder: '请输入新的用户名', maxlength: 20 }],
+                okText: '保存',
+                onOk: function (values, api) {
+                    var name = String(values.username || '').trim();
+                    if (name.length < 3) { api.setError('用户名至少 3 个字符'); return; }
+                    if (name.length > 20) { api.setError('用户名不能超过 20 个字符'); return; }
+                    var users = getUsers();
+                    var idx = findUserIndex(users, snap.username);
+                    if (idx === -1) { api.setError('未找到当前账户信息'); return; }
+                    for (var i = 0; i < users.length; i++) {
+                        if (i !== idx && users[i] && users[i].username === name) {
+                            api.setError('该用户名已被占用');
+                            return;
+                        }
+                    }
+                    if (name !== snap.username) {
+                        users[idx].username = name;
+                        saveUsers(users);
+                        try {
+                            var cu = JSON.parse(localStorage.getItem('currentUser') || '{}') || {};
+                            cu.username = name;
+                            localStorage.setItem('currentUser', JSON.stringify(cu));
+                        } catch (e) {}
+                    }
+                    api.close();
+                    notifyChange('username', name);
+                    toast('用户名已更新');
+                    if (typeof onDone === 'function') onDone(name);
+                }
+            });
+        }
+
+        /* 修改个性签名 */
+        function changeBio(onDone) {
+            var snap = getSnapshot();
+            if (!snap) { toast('未找到当前账户信息'); return; }
+            openModal({
+                icon: 'fas fa-signature',
+                title: '修改个性签名',
+                desc: '个性签名最多 100 个字符，保存后同步到系统设置页。',
+                fields: [{ key: 'bio', label: '个性签名', type: 'textarea', value: snap.bio, placeholder: '写点什么...', maxlength: 100 }],
+                okText: '保存',
+                submitOnEnter: false,
+                onOk: function (values, api) {
+                    var bio = String(values.bio || '').trim();
+                    if (bio.length > 100) { api.setError('个性签名不能超过 100 个字符'); return; }
+                    var users = getUsers();
+                    var idx = findUserIndex(users, snap.username);
+                    if (idx === -1) { api.setError('未找到当前账户信息'); return; }
+                    if (!users[idx].userProfile) users[idx].userProfile = {};
+                    users[idx].userProfile.bio = bio;
+                    saveUsers(users);
+                    api.close();
+                    notifyChange('bio', bio);
+                    toast('个性签名已更新');
+                    if (typeof onDone === 'function') onDone(bio);
+                }
+            });
+        }
+
+        /* 修改 / 绑定邮箱、手机号：密码 → 验证码 → 设置新值 */
+        function changeContact(type, onDone) {
+            var isEmail = type === 'email';
+            var label = isEmail ? '邮箱地址' : '手机号码';
+            var snap = getSnapshot();
+            if (!snap) { toast('未找到当前账户信息'); return; }
+
+            verifyPassword(label, function () {
+                verifyCode(label, function () {
+                    openModal({
+                        icon: isEmail ? 'fas fa-envelope' : 'fas fa-mobile-screen-button',
+                        title: (snap[type] ? '修改' : '绑定') + label,
+                        desc: '身份验证已通过，请输入新的' + esc(label) + '。',
+                        fields: [{
+                            key: 'value',
+                            label: '新' + label,
+                            type: isEmail ? 'email' : 'tel',
+                            value: snap[type] || '',
+                            placeholder: '请输入' + label
+                        }],
+                        okText: '保存',
+                        onOk: function (values, api) {
+                            var val = String(values.value || '').trim();
+                            if (!val) { api.setError('请输入' + label); return; }
+                            if (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) { api.setError('邮箱格式不正确'); return; }
+                            if (!isEmail && !/^1[3-9]\d{9}$/.test(val)) { api.setError('请输入正确的 11 位手机号码'); return; }
+                            var users = getUsers();
+                            var idx = findUserIndex(users, snap.username);
+                            if (idx === -1) { api.setError('未找到当前账户信息'); return; }
+                            users[idx][type] = val;
+                            saveUsers(users);
+                            try {
+                                var cu = JSON.parse(localStorage.getItem('currentUser') || '{}') || {};
+                                cu[type] = val;
+                                localStorage.setItem('currentUser', JSON.stringify(cu));
+                            } catch (e) {}
+                            api.close();
+                            notifyChange(type, val);
+                            toast(label + '已更新');
+                            if (typeof onDone === 'function') onDone(val);
+                        }
+                    });
+                });
+            });
+        }
+
+        window.PreAccountForm = {
+            getSnapshot: getSnapshot,
+            changeUsername: changeUsername,
+            changeBio: changeBio,
+            changeContact: changeContact
+        };
+    })();
 }

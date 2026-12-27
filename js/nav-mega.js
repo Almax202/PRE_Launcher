@@ -180,6 +180,116 @@
         try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(arr)); } catch (e) { /* 忽略存储异常 */ }
     }
 
+    /* 清空最近搜索二次确认弹窗 */
+    function openClearHistoryConfirm(onConfirm) {
+        var modal = document.getElementById('nmClearHistoryModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.className = 'nm-confirm-mask';
+            modal.id = 'nmClearHistoryModal';
+            modal.innerHTML =
+                '<div class="nm-confirm-box" role="dialog" aria-modal="true" aria-labelledby="nmClearHistoryTitle">' +
+                    '<div class="nm-confirm-icon"><i class="fas fa-trash-can"></i></div>' +
+                    '<div class="nm-confirm-title" id="nmClearHistoryTitle">清空最近搜索</div>' +
+                    '<div class="nm-confirm-text">确定要清空全部最近搜索记录吗？清空后不可恢复。</div>' +
+                    '<div class="nm-confirm-actions">' +
+                        '<button type="button" class="nm-confirm-btn nm-confirm-cancel">取消</button>' +
+                        '<button type="button" class="nm-confirm-btn nm-confirm-ok">确定清空</button>' +
+                    '</div>' +
+                '</div>';
+            document.body.appendChild(modal);
+
+            modal.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (e.target === modal) close();
+            });
+            modal.querySelector('.nm-confirm-cancel').addEventListener('click', close);
+            modal.querySelector('.nm-confirm-ok').addEventListener('click', function () {
+                try { localStorage.removeItem(SEARCH_HISTORY_KEY); } catch (err) {}
+                close();
+                if (typeof modal._nmOnConfirm === 'function') modal._nmOnConfirm();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && modal.classList.contains('nm-show')) {
+                    e.stopPropagation();
+                    close();
+                }
+            }, true);
+        }
+
+        function close() {
+            modal.classList.remove('nm-show');
+            setTimeout(function () {
+                if (!modal.classList.contains('nm-show')) modal.style.display = 'none';
+            }, 220);
+        }
+
+        modal.style.display = 'flex';
+        modal._nmOnConfirm = onConfirm;
+        requestAnimationFrame(function () {
+            modal.classList.add('nm-show');
+        });
+    }
+
+    /* ==================== 全站统一二次确认弹窗 ====================
+     * 启动器默认确认弹窗样式（图标方块 + 居中标题 + 描述 + 灰色取消 / 粉色确认），
+     * 供活动公告、版本更新记录、开发者公告、邮件系统等二次确认场景复用。
+     * 用法：showLauncherConfirm({ icon, title, desc, confirmText, cancelText, onConfirm, onCancel })
+     */
+    function showLauncherConfirm(opts) {
+        opts = opts || {};
+        var modal = document.createElement('div');
+        modal.className = 'nm-confirm-mask nm-confirm-global';
+        modal.innerHTML =
+            '<div class="nm-confirm-box" role="dialog" aria-modal="true">' +
+                '<div class="nm-confirm-icon"><i class="' + escHtml(opts.icon || 'fas fa-circle-question') + '"></i></div>' +
+                '<div class="nm-confirm-title">' + escHtml(opts.title || '确认操作') + '</div>' +
+                '<div class="nm-confirm-text">' + escHtml(opts.desc || '') + '</div>' +
+                '<div class="nm-confirm-actions">' +
+                    '<button type="button" class="nm-confirm-btn nm-confirm-cancel">' + escHtml(opts.cancelText || '取消') + '</button>' +
+                    '<button type="button" class="nm-confirm-btn nm-confirm-ok">' + escHtml(opts.confirmText || '确定') + '</button>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(modal);
+
+        var closed = false;
+        function close() {
+            if (closed) return;
+            closed = true;
+            modal.classList.remove('nm-show');
+            document.removeEventListener('keydown', onKey, true);
+            setTimeout(function () {
+                if (modal.parentNode) modal.parentNode.removeChild(modal);
+            }, 220);
+        }
+        function onKey(e) {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                close();
+            }
+        }
+
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) close();
+        });
+        modal.querySelector('.nm-confirm-cancel').addEventListener('click', function () {
+            close();
+            if (typeof opts.onCancel === 'function') opts.onCancel();
+        });
+        modal.querySelector('.nm-confirm-ok').addEventListener('click', function () {
+            close();
+            if (typeof opts.onConfirm === 'function') opts.onConfirm();
+        });
+        document.addEventListener('keydown', onKey, true);
+
+        modal.style.display = 'flex';
+        requestAnimationFrame(function () {
+            modal.classList.add('nm-show');
+        });
+        return modal;
+    }
+    window.showLauncherConfirm = showLauncherConfirm;
+
     /* ==================== 构建 DOM ==================== */
     function createPanel() {
         panel = document.createElement('div');
@@ -339,7 +449,10 @@
 
             if (hist.length) {
                 html += '<div class="nm-sg">' +
-                    '<div class="nm-sg-title"><i class="fas fa-clock-rotate-left"></i>最近搜索</div>' +
+                    '<div class="nm-sg-title nm-sg-title-history">' +
+                        '<i class="fas fa-clock-rotate-left"></i><span>最近搜索</span>' +
+                        '<button type="button" class="nm-clear-history" title="清空最近搜索"><i class="fas fa-trash-can"></i>清空最近搜索</button>' +
+                    '</div>' +
                     '<div class="nm-chips">' + chipsHtml(hist, 'nm-chip-history') + '</div>' +
                 '</div>';
             }
@@ -462,6 +575,15 @@
         }
 
         body.addEventListener('click', function (e) {
+            // 面板内容会在点击后重绘（快捷跳转 / 搜索结果 / 分类切换），
+            // 被点击的节点随即脱离文档，若不在此拦截冒泡，全局空白点击监听会误判为
+            // “点击了面板外部”并立刻收起面板，导致快捷跳转看起来没有生效。
+            e.stopPropagation();
+            var clearHistBtn = e.target.closest('.nm-clear-history');
+            if (clearHistBtn) {
+                openClearHistoryConfirm(renderSuggest);
+                return;
+            }
             var resultBtn = e.target.closest('.nm-sr-item');
             if (resultBtn) {
                 jumpToResult(parseInt(resultBtn.getAttribute('data-idx'), 10));
@@ -474,7 +596,16 @@
                 Array.prototype.forEach.call(centerNav.children, function (child) {
                     if (groupKey(child) === key) target = child;
                 });
-                if (target) openPanel(target, { pinned: true });
+                if (target) {
+                    // 窄屏不展开下滑面板，直接进入该分类的首个功能
+                    if (window.innerWidth <= 900) {
+                        var groupEntries = entriesOf(target);
+                        closePanel();
+                        if (groupEntries.length && groupEntries[0].el) groupEntries[0].el.click();
+                    } else {
+                        openPanel(target, { pinned: true });
+                    }
+                }
                 return;
             }
             var chip = e.target.closest('.nm-chip');
@@ -484,7 +615,12 @@
                     input.value = q;
                     clearBtn.style.display = 'grid';
                     renderResults(q);
-                    input.focus();
+                    // 命中结果时直接跳转，作为快捷入口；无结果时保留关键词供继续修改
+                    if (state.results.length) {
+                        jumpToResult(0);
+                    } else {
+                        input.focus();
+                    }
                 }
             }
         });
@@ -642,6 +778,8 @@
         }
 
         // 多条目 / 搜索条目：拦截原有下拉逻辑，由面板接管
+        // 窄屏下滑面板不展开，继续交由页面原有下拉逻辑处理，避免点击无响应
+        if (window.innerWidth <= 900) return;
         e.preventDefault();
         e.stopPropagation();
         if (e.stopImmediatePropagation) e.stopImmediatePropagation();

@@ -60,7 +60,8 @@ function _ltItemIconHtml(icon, color) {
         var src = (typeof WAREHOUSE_ITEMS !== 'undefined') ? WAREHOUSE_ITEMS : {};
         Object.keys(src).forEach(function (id) {
             var it = src[id];
-            if (!it || it.category === 'badge') return;        // 排除勋章
+            if (!it || it.lottery !== true) return;             // 仅仓库中显式标记 lottery: true 的物品可入池；新增物品默认不加入
+            if (it.category === 'badge') return;                // 排除勋章
             if (id === 'exchange_card') return;                 // 排除自选物品兑换卡
             if (id.indexOf('precoin_supply_') === 0) return;    // 排除 PRE Coin 补给包系列
             if (id.indexOf('luck_coin') === 0) return;          // 排除所有幸运币系列：仅作投币提升概率，不再作为奖品抽取，避免挤占其他物品概率
