@@ -2,7 +2,7 @@
 
 > 一款由 PREAlmax 个人开发、面向玩家的一体化网页游戏启动器
 >
-> 最后编辑日期：2026 年 12 月 22 日
+> 最后编辑日期：2026 年 12 月 27 日
 >
 > 版权归属：© 2014-2027 PREAlmax, All rights reserved.
 
@@ -32,8 +32,8 @@ PRE Launcher 是一款由 PREAlmax（GPY Games Studio）独立开发、完全免
 | --- | --- |
 | 名称 | PRE Launcher |
 | 开发者 | PREAlmax |
-| 当前版本 | 2.6.2.5（RC 阶段，持续迭代） |
-| 系统 | GrainOS 1.0.0.0 |
+| 当前版本 | GrainOS 1.0.0.0 |
+| 系统 | GrainOS |
 | 技术栈 | HTML5 / CSS3 / JavaScript / React / Lucide Icons |
 | 适用平台 | Windows / macOS / Linux / Android / iOS（现代浏览器） |
 | 软件许可 | MIT License |
