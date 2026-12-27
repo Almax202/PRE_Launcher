@@ -218,7 +218,7 @@ const versionHistoryData = {
     launcherUpdateContent: [
         {
             version: "GrainOS 1.0.0.0",
-            date: "2026-12-21",
+            date: "2026-12-27",
             tag: "major",
             tagText: "重大更新",
             images: [],

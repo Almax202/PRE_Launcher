@@ -25,12 +25,12 @@ const versionInfo = {
     abyss: "RC 1.1.5",
 
     // 星灯小镇（JRPG · 剧情向卡牌）版本号
-    starlit: "Beta 0.1.0.3a",
+    starlit: "Beta 0.1.0.4a",
 
     // 内部版本号
     // 格式：PL + 年月日(六位) + 更新类型(M 重大 / I 重要 / N 常规 / P 补丁) + GrainOS 版本号 + 补丁批次 + 累积更新批次 + 组件版本
     // 示例：PL261221_N_G1.0.0.0.D1.159.L7
-    launcher: "PL261221_N_G1.0.0.0_D1_159_L7",
+    launcher: "PL261227_N_G1.0.0.0_D1_160_L7",
     
     // 主题版本信息
     // status字段可选值说明：
@@ -248,8 +248,8 @@ const launcherInfo = {
     name: "PRE Launcher",
     version: getVersion('login'),
     internalVersion: getVersion('launcher'),    
-    buildDate: "2026-12-22",
-    patchDate: "2026-12-22",
+    buildDate: "2026-12-27",
+    patchDate: "2026-12-27",
     copyright: "© 2014-2027 PREAlmax, All rights reserved.",
     developer: "PREAlmax",
     fontUsage: "",
