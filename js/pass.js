@@ -31,7 +31,7 @@ var PASS_CONFIG = {
     exFreeItem: 'rand_box_2',    // EX 溢出：免费每级奖励「随机物品箱 · 中级」×1
     exPremiumItem: 'rand_box_3', // EX 溢出：付费每级额外奖励「随机物品箱 · 高级」×1
     startTime: '2026-12-09T20:00:00Z',   // 赛季起始时间 (UTC) = 2026-12-10 04:00 (UTC+8)
-    endTime: '2027-02-10T20:00:00Z',     // 赛季结束时间 (UTC) = 2027-02-11 04:00 (UTC+8)
+    endTime: '2027-02-07T20:00:00Z',     // 赛季结束时间 (UTC) = 2027-02-08 04:00 (UTC+8)，自开启起满 60 天
     // ★ 每周加成（深渊回响）赛季时间绑定：仅在此时间窗内可获取通行证经验；null = 跟随 startTime ~ endTime（赛季结束后自动进入休赛期，下一赛季开启后自动恢复），也可填 ['开始ISO','结束ISO'] 快速调整
     weeklyBonusSeasonWindow: null,
     seasonLabel: '第二赛季'              // 赛季限定物品标记：等级奖励物品名称后缀与赛季继承折算依据
