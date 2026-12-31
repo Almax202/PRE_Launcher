@@ -367,9 +367,9 @@ var WAREHOUSE_ITEMS = {
     mystery_gift: {
         name: '神秘礼物', icon: 'fas fa-gift', color: '#c39d3f',
         category: 'misc', rarity: 'legendary', showSource: true,
-        desc: '一封冬日邮件里送来的神秘礼物，里面装着一只奶蛙。',
+        desc: '一封冬日邮件里送来的神秘礼物，里面装着一只奶蛙。使用后可获得 500 PRE Coin。',
         flavorText: '请善待这只奶蛙，它唱歌时的样子，值得被反复观看。\n——所以，到底是谁把这鬼东西寄到我家门口的？',
-        source: '邮件「冬季快乐」 / 商店购买 / 随机物品箱', usable: false, viewer: 'winter_gift', lottery: true
+        source: '邮件「冬季快乐」 / 商店购买 / 随机物品箱', usable: true, _precoinGain: 500, viewer: 'winter_gift', lottery: true
     }
 };
 

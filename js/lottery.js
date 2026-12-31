@@ -4,6 +4,8 @@
 //   - 每日抽取：每日 UTC+8 凌晨 04:00 刷新，每天 1 次
 //   - 每周抽取：每周一 UTC+8 凌晨 04:00 刷新，每周 3 次
 //   - 月度抽取：每月 1 日 UTC+8 凌晨 04:00 刷新，每月 5 次
+//   - 新年抽取：2027 新年特殊活动限定，2027-01-01 04:00 ~ 2027-01-15 04:00 (UTC+8)，
+//                每日 04:00 刷新、每天 1 次，每次必得任意一件传说档位物品
 // 奖池：仓库目录全部道具（排除：勋章 / 自选物品兑换卡 / PRE Coin 补给包系列；
 //       组合包仅存在于商店目录，仓库目录天然不含，无需排除；
 //       幸运币系列（luck_coin*）仅作投币提升概率使用，不再作为奖品抽取，避免挤占其他物品概率；
@@ -34,11 +36,36 @@ function _ltItemIconHtml(icon, color) {
     var LT_HISTORY_DAYS = 90; // 获奖历史保留天数
     var LT_HISTORY_CAP = 300; // 获奖历史条数上限（防膨胀）
 
+    // ==================== 2027 新年抽取（特殊活动） ====================
+    // 活动时间：2027-01-01 04:00:00 ~ 2027-01-15 04:00:00（UTC+8），共 14 天
+    // 玩法：活动期间每日 04:00 刷新出 1 次抽取机会，每次必得任意一件传说档位物品
+    var LT_EVENT_NEWYEAR = {
+        type: 'newyear',
+        startText: '2027-01-01 04:00:00',
+        endText: '2027-01-15 04:00:00',
+        startMs: Date.UTC(2026, 11, 31, 20, 0, 0), // 2027-01-01 04:00 (UTC+8) → UTC
+        endMs: Date.UTC(2027, 0, 14, 20, 0, 0)     // 2027-01-15 04:00 (UTC+8) → UTC
+    };
+
+    // 活动状态：upcoming 未开始 / active 进行中 / ended 已结束
+    function _ltEventState() {
+        var now = Date.now();
+        if (now < LT_EVENT_NEWYEAR.startMs) return 'upcoming';
+        if (now > LT_EVENT_NEWYEAR.endMs) return 'ended';
+        return 'active';
+    }
+
+    // 活动是否可抽取（开发者「无限次抽取」开启时同样允许用于测试）
+    function _ltNewyearAvailable() {
+        return _ltEventState() === 'active' || (ltDevFlags().unlimited && ltIsDevMode());
+    }
+
     // ==================== 抽取类型配置 ====================
     var LT_TYPES = {
         daily:   { name: '每日抽取', short: '今日', icon: 'fas fa-sun',             max: 1, color: '#667eea', refresh: '每日 04:00 刷新' },
         weekly:  { name: '每周抽取', short: '本周', icon: 'fas fa-calendar-week',   max: 3, color: '#f39c12', refresh: '每周一 04:00 刷新' },
-        monthly: { name: '月度抽取', short: '本月', icon: 'fas fa-calendar-alt',    max: 5, color: '#e91e63', refresh: '每月 1 日 04:00 刷新' }
+        monthly: { name: '月度抽取', short: '本月', icon: 'fas fa-calendar-alt',    max: 5, color: '#e91e63', refresh: '每月 1 日 04:00 刷新' },
+        newyear: { name: '新年抽取', short: '今日', icon: 'fas fa-champagne-glasses', max: 1, color: '#ff4d6d', refresh: '每日 04:00 刷新', event: true }
     };
 
     // ==================== 概率配置（按价值分档，权重越高越易出） ====================
@@ -142,7 +169,7 @@ function _ltItemIconHtml(icon, color) {
     function _ltPeriodKey(type) {
         var s = _ltAnchor();
         var y = s.getUTCFullYear(), m = s.getUTCMonth(), d = s.getUTCDate();
-        if (type === 'daily') {
+        if (type === 'daily' || type === 'newyear') {
             return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + d).slice(-2);
         }
         if (type === 'monthly') {
@@ -165,7 +192,7 @@ function _ltItemIconHtml(icon, color) {
         var y = now8.getUTCFullYear(), m = now8.getUTCMonth(), d = now8.getUTCDate();
         var t = now8.getTime();
         var day4 = Date.UTC(y, m, d, 4, 0, 0);
-        if (type === 'daily') {
+        if (type === 'daily' || type === 'newyear') {
             return (t < day4 ? day4 : Date.UTC(y, m, d + 1, 4, 0, 0)) - t;
         }
         if (type === 'weekly') {
@@ -176,8 +203,7 @@ function _ltItemIconHtml(icon, color) {
         return (t < Date.UTC(y, m, 1, 4, 0, 0) ? Date.UTC(y, m, 1, 4, 0, 0) : Date.UTC(y, m + 1, 1, 4, 0, 0)) - t;
     }
 
-    function _ltCountdownText(type) {
-        var ms = _ltNextRefreshMs(type);
+    function _ltFormatDuration(ms) {
         if (ms < 0) ms = 0;
         var totalMin = Math.floor(ms / 60000);
         var days = Math.floor(totalMin / 1440);
@@ -186,6 +212,10 @@ function _ltItemIconHtml(icon, color) {
         if (days > 0) return days + ' 天 ' + hours + ' 小时 ' + mins + ' 分';
         if (hours > 0) return hours + ' 小时 ' + mins + ' 分';
         return mins + ' 分钟';
+    }
+
+    function _ltCountdownText(type) {
+        return _ltFormatDuration(_ltNextRefreshMs(type));
     }
 
     // ==================== 账户隔离存储 ====================
@@ -203,7 +233,7 @@ function _ltItemIconHtml(icon, color) {
         } catch (e) {}
         if (!data || typeof data !== 'object') data = {};
         if (!Array.isArray(data.history)) data.history = [];
-        ['daily', 'weekly', 'monthly'].forEach(function (k) {
+        ['daily', 'weekly', 'monthly', 'newyear'].forEach(function (k) {
             if (!data[k] || typeof data[k] !== 'object') data[k] = {};
             var pk = _ltPeriodKey(k);
             if (data[k].period !== pk) { data[k].period = pk; data[k].used = 0; } // 跨期自动重置
@@ -345,26 +375,50 @@ function _ltItemIconHtml(icon, color) {
         }
         #lotteryModal .lt-close:hover { background: #e74c3c; color: #fff; transform: rotate(90deg); }
 
-        /* ====== 主体（单栏居中） ====== */
+        /* ====== 主体（左侧抽取类型 + 中间分隔线 + 右侧抽奖机） ====== */
         #lotteryModal .lt-body { flex: 1; min-height: 0; overflow: hidden; }
         #lotteryModal .lt-main {
             width: 100%; height: 100%; overflow-y: auto;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 24px 30px 26px; gap: 20px;
+            display: flex; align-items: center; justify-content: center;
+            padding: 24px 30px 26px;
             scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent;
         }
         #lotteryModal .lt-main::-webkit-scrollbar { width: 8px; }
         #lotteryModal .lt-main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 8px; }
+        #lotteryModal .lt-stage {
+            display: flex; align-items: stretch; justify-content: center;
+            gap: 26px; width: min(1300px, 100%); min-height: 0;
+        }
+        #lotteryModal .lt-side {
+            width: 200px; flex-shrink: 0;
+            display: flex; flex-direction: column; justify-content: center; gap: 12px;
+        }
+        #lotteryModal .lt-side-label {
+            font-size: 10.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+            color: #a9a2d0; display: flex; align-items: center; gap: 7px; padding-left: 6px;
+        }
+        #lotteryModal .lt-side-label i { color: #f7b733; font-size: 11px; }
+        #lotteryModal .lt-divider {
+            width: 2px; align-self: stretch; flex-shrink: 0; border-radius: 2px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.32) 15%, rgba(255,255,255,0.32) 85%, rgba(255,255,255,0.04) 100%);
+            box-shadow: 0 0 14px rgba(255,255,255,0.12);
+        }
+        #lotteryModal .lt-content {
+            flex: 1; min-width: 0;
+            display: flex; flex-direction: column; align-items: center; gap: 18px;
+        }
 
-        /* ====== 抽取类型 Tabs ====== */
-        #lotteryModal .lt-tabs { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+        /* ====== 抽取类型 Tabs（左侧竖向排列） ====== */
+        #lotteryModal .lt-tabs { display: flex; flex-direction: column; gap: 10px; width: 100%; }
         #lotteryModal .lt-tab {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 10px 22px; border-radius: 999px; cursor: pointer;
+            display: flex; align-items: center; gap: 9px; width: 100%;
+            padding: 12px 16px; border-radius: 14px; cursor: pointer;
             border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.07);
             color: #cfd0e8; font-size: 13.5px; font-weight: 700; letter-spacing: 0.5px;
-            transition: all 0.22s ease; user-select: none;
+            transition: all 0.22s ease; user-select: none; text-align: left;
         }
+        #lotteryModal .lt-tab > i { width: 17px; text-align: center; flex-shrink: 0; }
+        #lotteryModal .lt-tab .lt-tab-count { margin-left: auto; flex-shrink: 0; }
         #lotteryModal .lt-tab:hover { border-color: rgba(255,255,255,0.45); color: #fff; }
         #lotteryModal .lt-tab.active {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -380,8 +434,74 @@ function _ltItemIconHtml(icon, color) {
         #lotteryModal .lt-tab.active .lt-tab-count { background: rgba(255,255,255,0.28); }
         #lotteryModal .lt-tab-count.done { background: rgba(0,0,0,0.3); color: #9a9ab5; }
 
+        /* 新年抽取：活动限定标签与高亮 */
+        #lotteryModal .lt-tab-event {
+            border-color: rgba(255, 138, 128, 0.55);
+            background: linear-gradient(135deg, rgba(255, 77, 109, 0.20), rgba(247, 183, 51, 0.16));
+            color: #ffe9e6;
+        }
+        #lotteryModal .lt-tab-event:hover { border-color: rgba(255, 180, 160, 0.85); color: #fff; }
+        #lotteryModal .lt-tab-event.active {
+            background: linear-gradient(135deg, #ff4d6d 0%, #f7b733 100%);
+            box-shadow: 0 6px 20px rgba(255, 77, 109, 0.45);
+        }
+        #lotteryModal .lt-tab-tag {
+            padding: 1px 6px; border-radius: 6px; font-size: 9.5px; font-weight: 800; letter-spacing: 1px;
+            background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+        }
+
+        /* ====== 新年抽取活动 Banner（活动规则说明） ====== */
+        #lotteryModal .lt-event-banner {
+            display: none; width: 100%; flex-shrink: 0;
+            border-radius: 18px; padding: 14px 18px 12px; text-align: left;
+            background:
+                radial-gradient(600px 160px at 12% 0%, rgba(255, 138, 128, 0.22), transparent 70%),
+                linear-gradient(135deg, rgba(255, 77, 109, 0.18), rgba(247, 183, 51, 0.10));
+            border: 1px solid rgba(255, 138, 128, 0.42);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.16);
+        }
+        #lotteryModal .lt-event-banner.show { display: block; animation: ltEventIn 0.35s ease; }
+        @keyframes ltEventIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        #lotteryModal .lt-ev-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+        #lotteryModal .lt-ev-title {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 14px; font-weight: 800; letter-spacing: 1px; color: #ffe9b8;
+        }
+        #lotteryModal .lt-ev-title i { color: #ff8a80; font-size: 14px; }
+        #lotteryModal .lt-ev-title small { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: #ffbfae; opacity: 0.9; }
+        #lotteryModal .lt-ev-status {
+            padding: 2px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px;
+            border: 1px solid transparent; white-space: nowrap;
+        }
+        #lotteryModal .lt-ev-status.active { color: #7be3a5; background: rgba(46, 204, 113, 0.14); border-color: rgba(88, 214, 141, 0.4); }
+        #lotteryModal .lt-ev-status.upcoming { color: #ffd873; background: rgba(247, 183, 51, 0.14); border-color: rgba(247, 183, 51, 0.4); }
+        #lotteryModal .lt-ev-status.ended { color: #b9b4dd; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+        #lotteryModal .lt-ev-period { margin-left: auto; font-size: 11px; color: #cfc9ea; white-space: nowrap; }
+        #lotteryModal .lt-ev-rules {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 22px; margin: 0; padding: 0; list-style: none;
+        }
+        #lotteryModal .lt-ev-rules li {
+            display: flex; align-items: flex-start; gap: 8px; min-width: 0;
+            font-size: 11.5px; line-height: 1.7; color: #d9d6f0;
+        }
+        #lotteryModal .lt-ev-rules li > i { flex-shrink: 0; margin-top: 4px; font-size: 10px; color: #ffd873; }
+        #lotteryModal .lt-ev-text { flex: 1; min-width: 0; }
+        #lotteryModal .lt-ev-text b { color: #ffe9b8; font-weight: 800; margin-right: 2px; }
+        #lotteryModal .lt-ev-foot {
+            display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+            margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(255,255,255,0.16);
+            font-size: 11px; color: #cfc9ea;
+        }
+        #lotteryModal .lt-ev-foot i { color: #ffd873; font-size: 10px; }
+        #lotteryModal .lt-ev-foot b { color: #ffe9b8; font-weight: 800; }
+        @media (max-width: 900px) {
+            #lotteryModal .lt-ev-period { margin-left: 0; white-space: normal; }
+            #lotteryModal .lt-ev-rules { grid-template-columns: 1fr; }
+        }
+
         /* ====== 抽奖机（居中放大） ====== */
-        #lotteryModal .lt-machine-wrap { position: relative; width: min(1020px, 100%); }
+        #lotteryModal .lt-machine-wrap { position: relative; width: 100%; }
         #lotteryModal .lt-machine {
             position: relative; border-radius: 26px; padding: 24px 24px 26px;
             background: linear-gradient(150deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 100%);
@@ -617,7 +737,7 @@ function _ltItemIconHtml(icon, color) {
         }
         #lotteryModal .lt-slot-badge i { font-size: 9px; }
 
-        /* —— 额度耗尽状态（三种抽取次数全部用完；调试无限抽取不受影响） —— */
+        /* —— 额度耗尽状态（全部抽取次数用完；调试无限抽取不受影响） —— */
         #lotteryModal .lt-machine.lt-depleted .lt-pointer { display: none; }
         #lotteryModal .lt-strip-empty {
             width: 100%; padding: 54px 20px; text-align: center;
@@ -686,6 +806,29 @@ function _ltItemIconHtml(icon, color) {
         body.dark-mode .lt-sub-modal .lt2-row { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.10); }
         body.dark-mode .lt-sub-modal .lt2-name { color: #ddd; }
         body.dark-mode .lt-sub-modal .lt2-foot { color: #888; }
+
+        /* —— 概率详情：新年抽取活动说明 —— */
+        .lt-sub-modal .lt2-event-note {
+            border: 1px solid #ffd9c2; background: #fff7f2; border-radius: 12px;
+            padding: 12px 14px; margin-bottom: 14px;
+        }
+        .lt-sub-modal .lt2-event-note-title {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 13px; font-weight: 800; color: #d9534f; margin-bottom: 7px;
+        }
+        .lt-sub-modal .lt2-event-note ul { margin: 0; padding-left: 18px; }
+        .lt-sub-modal .lt2-event-note li { font-size: 12px; line-height: 1.8; color: #6b5b52; }
+        .lt-sub-modal .lt2-event-note b { color: #c0392b; font-weight: 800; }
+        body.dark-mode .lt-sub-modal .lt2-event-note { background: rgba(255, 77, 109, 0.10); border-color: rgba(255, 138, 128, 0.32); }
+        body.dark-mode .lt-sub-modal .lt2-event-note-title { color: #ff9b9b; }
+        body.dark-mode .lt-sub-modal .lt2-event-note li { color: #d8ccd1; }
+        body.dark-mode .lt-sub-modal .lt2-event-note b { color: #ffb3a7; }
+        .lt-sub-modal .lt2-legend-tag {
+            display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px;
+            font-size: 9.5px; font-weight: 800; color: #b8860b;
+            border: 1px solid rgba(247, 183, 51, 0.6); background: rgba(247, 183, 51, 0.1);
+        }
+        body.dark-mode .lt-sub-modal .lt2-legend-tag { color: #ffd873; }
 
         /* —— 获奖历史内容 —— */
         .lt-sub-modal .lt2-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; flex-shrink: 0; }
@@ -818,7 +961,13 @@ function _ltItemIconHtml(icon, color) {
 
         /* ====== 响应式 ====== */
         @media (max-width: 980px) {
-            #lotteryModal .lt-main { padding: 18px 14px 20px; justify-content: flex-start; }
+            #lotteryModal .lt-main { padding: 18px 14px 20px; align-items: flex-start; }
+            #lotteryModal .lt-stage { flex-direction: column; align-items: stretch; gap: 16px; }
+            #lotteryModal .lt-side { width: 100%; }
+            #lotteryModal .lt-side-label { display: none; }
+            #lotteryModal .lt-tabs { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+            #lotteryModal .lt-tab { width: auto; flex: 1 1 150px; justify-content: center; border-radius: 999px; padding: 10px 14px; }
+            #lotteryModal .lt-divider { display: none; }
             #lotteryModal .lt-header { padding: 12px 14px; gap: 10px; }
             #lotteryModal .lt-title-badge { display: none; }
             #lotteryModal .lt-refresh-tag { font-size: 11px; padding: 6px 10px; }
@@ -853,8 +1002,15 @@ function _ltItemIconHtml(icon, color) {
                 </div>
                 <div class="lt-body">
                     <div class="lt-main">
-                        <div class="lt-tabs" id="ltTabs"></div>
-                        <div class="lt-machine-wrap" id="ltMachineWrap">
+                        <div class="lt-stage">
+                            <aside class="lt-side">
+                                <div class="lt-side-label"><i class="fas fa-dice-five"></i> 抽取类型</div>
+                                <div class="lt-tabs" id="ltTabs"></div>
+                            </aside>
+                            <div class="lt-divider" aria-hidden="true"></div>
+                            <div class="lt-content">
+                                <div class="lt-event-banner" id="ltEventBanner"></div>
+                                <div class="lt-machine-wrap" id="ltMachineWrap">
                             <div class="lt-machine" id="ltMachine">
                                 <div class="lt-bulbs" id="ltBulbs"></div>
                                 <div class="lt-machine-label">PRE Launcher · Lucky Draw</div>
@@ -884,6 +1040,8 @@ function _ltItemIconHtml(icon, color) {
                             <button class="lt-sub-btn lt-odds" id="ltOddsBtn"><i class="fas fa-percent"></i> 概率详情</button>
                             <button class="lt-sub-btn lt-hist" id="ltHistoryBtn"><i class="fas fa-clock-rotate-left"></i> 获奖历史</button>
                             <button class="lt-sub-btn lt-devbtn" id="ltDevBtn" style="display:none"><i class="fas fa-bug"></i> 开发者调试</button>
+                        </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -925,6 +1083,15 @@ function _ltItemIconHtml(icon, color) {
             var m = document.getElementById('lotteryModal');
             if (!m || !m.classList.contains('show')) return;
             _ltRenderRefreshTag();
+            if (_ltSpinning) return;
+            var prevType = _ltActiveType;
+            ltRenderTabs(); // 同步各抽取剩余次数；活动结束后自动移除「新年抽取」按钮
+            // 新年抽取页签（或刚因活动结束回落到每日）时，同步刷新跑马灯、按钮与活动 Banner
+            if (prevType === 'newyear' || _ltActiveType === 'newyear') {
+                ltRenderStripIdle();
+                ltUpdateBtnState();
+                _ltRenderEventBanner();
+            }
         }, 30000);
     }
 
@@ -973,7 +1140,16 @@ function _ltItemIconHtml(icon, color) {
         var pool = ltGetPool();
         var total = 0;
         pool.forEach(function (p) { total += p.weight; });
-        var html = '<div class="lt2-groups">';
+        var html = '<div class="lt2-event-note">' +
+            '<div class="lt2-event-note-title"><i class="fas fa-champagne-glasses"></i> 2027 新年抽取 · 特殊活动</div>' +
+            '<ul>' +
+                '<li>活动时间：<b>2027-01-01 04:00:00 ~ 2027-01-15 04:00:00（UTC+8）</b>，共 14 天</li>' +
+                '<li>抽取机会：活动期间<b>每日 1 次</b>，每日 04:00（UTC+8）刷新，当日未使用不累积</li>' +
+                '<li>保底规则：每次抽取<b>必定获得传说档位物品 ×1</b>，从下方传说档位物品中随机产生（可重复获得）</li>' +
+                '<li>次数独立：新年抽取次数与每日 / 每周 / 月度抽取相互独立，互不影响；奖励自动发放至仓库</li>' +
+            '</ul>' +
+        '</div>' +
+        '<div class="lt2-groups">';
         LT_RARITY_ORDER.forEach(function (rar) {
             var rows = pool.filter(function (p) { return p.item.rarity === rar; });
             if (!rows.length) return;
@@ -981,7 +1157,8 @@ function _ltItemIconHtml(icon, color) {
             var groupWeight = 0;
             rows.forEach(function (p) { groupWeight += p.weight; });
             html += '<div class="lt2-group">' +
-                '<div class="lt2-group-head" style="color:' + rc + '"><span><i class="fas fa-tag" style="margin-right:6px;"></i>' + (LT_RARITY_NAME[rar] || rar) + '档位</span>' +
+                '<div class="lt2-group-head" style="color:' + rc + '"><span><i class="fas fa-tag" style="margin-right:6px;"></i>' + (LT_RARITY_NAME[rar] || rar) + '档位' +
+                (rar === 'legendary' ? '<span class="lt2-legend-tag">新年抽取必得</span>' : '') + '</span>' +
                 '<span class="lt2-total" style="color:' + rc + '">合计 ' + (groupWeight / total * 100).toFixed(2) + '%</span></div>' +
                 '<div class="lt2-rows">';
             rows.forEach(function (p) {
@@ -997,7 +1174,7 @@ function _ltItemIconHtml(icon, color) {
             html += '</div></div>';
         });
         html += '</div>' +
-            '<div class="lt2-foot">以上为单次抽取的公示概率，合计 100%（展示值四舍五入至小数点后两位）<br>奖励发放至仓库</div>';
+            '<div class="lt2-foot">以上为单次抽取的公示概率，合计 100%（展示值四舍五入至小数点后两位）<br>奖励发放至仓库 · 新年抽取期间每次必得传说档位物品</div>';
         return html;
     }
 
@@ -1007,7 +1184,7 @@ function _ltItemIconHtml(icon, color) {
             iconColor: '#667eea',
             title: '幸运抽奖机 · 概率详情',
             width: '560px',
-            tip: '以下为<b>单次抽取</b>的公示概率，每日 / 每周 / 月度抽取共享同一奖池与概率，奖励按物品价值由低档至高档递减。投入幸运币可在单次抽取中进一步提升指定档位概率（详见投币口与各幸运币说明）。',
+            tip: '以下为<b>单次抽取</b>的公示概率，每日 / 每周 / 月度抽取共享同一奖池与概率，奖励按物品价值由低档至高档递减。投入幸运币可在单次抽取中进一步提升指定档位概率（详见投币口与各幸运币说明）。<br><b>新年抽取</b>为活动限定玩法，每次必得传说档位物品，详情见下方活动说明。',
             bodyHtml: _ltBuildOddsHtml()
         });
     }
@@ -1017,7 +1194,8 @@ function _ltItemIconHtml(icon, color) {
         { key: 'all', name: '全部' },
         { key: 'daily', name: '每日' },
         { key: 'weekly', name: '每周' },
-        { key: 'monthly', name: '月度' }
+        { key: 'monthly', name: '月度' },
+        { key: 'newyear', name: '新年' }
     ];
 
     function _ltBuildHistoryListHtml(filter) {
@@ -1053,7 +1231,7 @@ function _ltItemIconHtml(icon, color) {
         var body = modal.querySelector('.lt-sub-body');
         if (!body) return;
         var data = ltGetData();
-        var counts = { all: data.history.length, daily: 0, weekly: 0, monthly: 0 };
+        var counts = { all: data.history.length, daily: 0, weekly: 0, monthly: 0, newyear: 0 };
         data.history.forEach(function (r) { if (counts[r.type] !== undefined) counts[r.type]++; });
 
         var chipsHtml = '';
@@ -1089,7 +1267,7 @@ function _ltItemIconHtml(icon, color) {
             iconColor: '#e74c3c',
             title: '清空获奖历史',
             width: '420px',
-            tip: '将删除最近 <b>90 日</b>内的<b>全部</b>获奖记录（含每日 / 每周 / 月度），此操作不可恢复，请谨慎操作。',
+            tip: '将删除最近 <b>90 日</b>内的<b>全部</b>获奖记录（含每日 / 每周 / 月度 / 新年），此操作不可恢复，请谨慎操作。',
             bodyHtml:
                 '<div class="lt2-coin-actions" style="margin-top:4px;">' +
                     '<button class="lt2-coin-btn lt2-coin-clear" id="ltHistCancel"><i class="fas fa-xmark"></i> 取消</button>' +
@@ -1119,7 +1297,7 @@ function _ltItemIconHtml(icon, color) {
             title: '幸运抽奖机 · 获奖历史',
             width: '620px',
             height: '600px', // 固定高度，不随历史条目增减而变化
-            tip: '保存最近 <b>90 日</b>内的获奖记录（超期自动清理），可按每日 / 每周 / 月度抽取类型筛选查看。',
+            tip: '保存最近 <b>90 日</b>内的获奖记录（超期自动清理），可按每日 / 每周 / 月度 / 新年抽取类型筛选查看。',
             bodyHtml: '',
             onMount: function (modal) { _ltRenderHistoryBody(modal, filter); }
         });
@@ -1141,19 +1319,28 @@ function _ltItemIconHtml(icon, color) {
     var _ltSpinning = false;
     var _ltSpinToken = 0;
 
-    // 三种抽取的本期次数是否全部耗尽（调试「无限抽取」开启时恒为 false，不受影响）
+    // 抽取额度是否全部耗尽（调试「无限抽取」开启时恒为 false，不受影响）
+    // 新年抽取仅在活动可抽取时计入，活动未开始 / 已结束不参与判定
     function ltAllDepleted() {
         if (ltDevFlags().unlimited) return false;
         var data = ltGetData();
         var keys = ['daily', 'weekly', 'monthly'];
+        if (_ltNewyearAvailable()) keys.push('newyear');
         for (var i = 0; i < keys.length; i++) {
             if ((data[keys[i]].used || 0) < LT_TYPES[keys[i]].max) return false;
         }
         return true;
     }
 
+    // 新年抽取奖池：仅传说档位物品；若目录异常缺失传说物品则回退全量奖池，保证可抽
+    function _ltLegendaryPool() {
+        var pool = ltGetPool().filter(function (p) { return p.item.rarity === 'legendary'; });
+        return pool.length ? pool : ltGetPool();
+    }
+
     function ltRenderAll() {
         ltRenderTabs();
+        _ltRenderEventBanner();
         ltRenderStripIdle();
         ltUpdateBtnState();
         _ltRenderRefreshTag();
@@ -1172,13 +1359,27 @@ function _ltItemIconHtml(icon, color) {
         if (!wrap) return;
         var data = ltGetData();
         var unlimited = ltDevFlags().unlimited;
+        var eventState = _ltEventState();
+        // 活动结束后不再显示「新年抽取」类别；若停留在该类别则回落到每日抽取
+        if (_ltActiveType === 'newyear' && eventState === 'ended') _ltActiveType = 'daily';
         var html = '';
         Object.keys(LT_TYPES).forEach(function (k) {
             var t = LT_TYPES[k];
-            var remain = unlimited ? '∞' : Math.max(0, t.max - (data[k].used || 0));
-            html += '<div class="lt-tab' + (k === _ltActiveType ? ' active' : '') + '" data-type="' + k + '">' +
+            if (t.event && eventState === 'ended') return; // 活动已结束：移除该类别按钮
+            var remain;
+            var doneClass = '';
+            if (t.event && !_ltNewyearAvailable()) {
+                remain = '—'; // 活动未开始 / 已结束：不展示可用次数
+            } else if (unlimited) {
+                remain = '∞';
+            } else {
+                remain = Math.max(0, t.max - (data[k].used || 0));
+                if (remain === 0) doneClass = ' done';
+            }
+            html += '<div class="lt-tab' + (k === _ltActiveType ? ' active' : '') + (t.event ? ' lt-tab-event' : '') + '" data-type="' + k + '">' +
                 '<i class="' + t.icon + '"></i> ' + t.name +
-                '<span class="lt-tab-count' + (!unlimited && remain === 0 ? ' done' : '') + '">' + remain + '</span>' +
+                (t.event ? '<span class="lt-tab-tag">活动</span>' : '') +
+                '<span class="lt-tab-count' + doneClass + '">' + remain + '</span>' +
             '</div>';
         });
         wrap.innerHTML = html;
@@ -1191,6 +1392,45 @@ function _ltItemIconHtml(icon, color) {
                 ltRenderAll();
             });
         });
+    }
+
+    // 新年抽取活动 Banner：展示活动状态、时间与详细规则（仅在「新年抽取」页签显示）
+    function _ltRenderEventBanner() {
+        var box = document.getElementById('ltEventBanner');
+        if (!box) return;
+        if (_ltActiveType !== 'newyear') {
+            box.classList.remove('show');
+            box.innerHTML = '';
+            return;
+        }
+        var state = _ltEventState();
+        var stateText = state === 'active' ? '进行中' : (state === 'upcoming' ? '未开始' : '已结束');
+        var data = ltGetData();
+        var remain = Math.max(0, LT_TYPES.newyear.max - (data.newyear.used || 0));
+        var statusText;
+        if (state === 'active') {
+            statusText = '<i class="fas fa-hourglass-half"></i> 今日剩余 <b>' + remain + ' / 1</b> 次 · 距离下次刷新 '
+                + _ltCountdownText('newyear') + '（每日 04:00 刷新）';
+        } else if (state === 'upcoming') {
+            statusText = '<i class="fas fa-clock"></i> 活动将于 <b>2027-01-01 04:00</b> 开启 · 距开始 '
+                + _ltFormatDuration(LT_EVENT_NEWYEAR.startMs - Date.now());
+        } else {
+            statusText = '<i class="fas fa-flag-checkered"></i> 活动已于 <b>2027-01-15 04:00</b> 结束，感谢参与';
+        }
+        box.innerHTML =
+            '<div class="lt-ev-head">' +
+                '<span class="lt-ev-title"><i class="fas fa-champagne-glasses"></i> 2027 新年抽取 <small>特殊活动</small></span>' +
+                '<span class="lt-ev-status ' + state + '">' + stateText + '</span>' +
+                '<span class="lt-ev-period">活动时间：2027-01-01 04:00 ~ 2027-01-15 04:00（UTC+8）</span>' +
+            '</div>' +
+            '<ul class="lt-ev-rules">' +
+                '<li><i class="fas fa-star"></i><span class="lt-ev-text"><b>必得传说：</b>每次抽取必定获得任意一件传说档位物品</span></li>' +
+                '<li><i class="fas fa-calendar-day"></i><span class="lt-ev-text"><b>每日一次：</b>每日 04:00 刷新，当日未使用不累积</span></li>' +
+                '<li><i class="fas fa-gift"></i><span class="lt-ev-text"><b>自动发放：</b>奖励在抽取瞬间自动发放至仓库</span></li>' +
+                '<li><i class="fas fa-ticket"></i><span class="lt-ev-text"><b>次数独立：</b>与每日 / 每周 / 月度抽取互不影响</span></li>' +
+            '</ul>' +
+            '<div class="lt-ev-foot">' + statusText + '</div>';
+        box.classList.add('show');
     }
 
     // 空闲状态跑马灯：随机物品铺满窗口区域；额度全部耗尽时改显示等待备货文本（无物品、无指针）
@@ -1210,14 +1450,15 @@ function _ltItemIconHtml(icon, color) {
             return;
         }
         if (machine) machine.classList.remove('lt-depleted');
-        var pool = ltGetPool();
+        // 新年抽取页签：跑马灯仅展示传说档位物品，与必得规则保持一致
+        var pool = (_ltActiveType === 'newyear') ? _ltLegendaryPool() : ltGetPool();
         if (!pool.length) {
             strip.innerHTML = '<div style="padding:30px;color:#9a95c0;font-size:13px;">仓库道具目录加载失败，请刷新页面后重试</div>';
             return;
         }
         var count = Math.max(8, Math.ceil(marquee.clientWidth / (LT_CELL_W + LT_CELL_GAP)) + 2);
         var html = '';
-        for (var i = 0; i < count; i++) html += _ltCellHtml(ltPickOne(), false);
+        for (var i = 0; i < count; i++) html += _ltCellHtml(ltPickOne(pool), false);
         strip.style.transition = 'none';
         strip.style.transform = 'translateX(0)';
         strip.innerHTML = html;
@@ -1239,9 +1480,27 @@ function _ltItemIconHtml(icon, color) {
             sub.innerHTML = '<i class="fas fa-spinner"></i> 命运的齿轮正在转动';
             return;
         }
+        // 新年抽取：活动时间窗校验（开发者「无限次抽取」开启时允许测试）
+        if (t.event && !_ltNewyearAvailable()) {
+            var estate = _ltEventState();
+            if (estate === 'upcoming') {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-clock"></i> 活动未开始';
+                sub.className = 'lt-btn-sub lt-sub-done';
+                sub.innerHTML = '<i class="fas fa-hourglass-half"></i> 将于 2027-01-01 04:00（UTC+8）开启 · 还剩 ' + _ltFormatDuration(LT_EVENT_NEWYEAR.startMs - Date.now());
+                return;
+            }
+            if (estate === 'ended') {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-flag-checkered"></i> 活动已结束';
+                sub.className = 'lt-btn-sub lt-sub-done';
+                sub.innerHTML = '<i class="fas fa-circle-info"></i> 活动已于 2027-01-15 04:00（UTC+8）结束';
+                return;
+            }
+        }
         if (!dev.unlimited && remain <= 0) {
             btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-check"></i> 本期已抽完';
+            btn.innerHTML = t.event ? '<i class="fas fa-check"></i> 今日已抽取' : '<i class="fas fa-check"></i> 本期已抽完';
             sub.className = 'lt-btn-sub lt-sub-done';
             sub.innerHTML = '<i class="fas fa-hourglass-half"></i> 距离刷新还剩 ' + _ltCountdownText(_ltActiveType) + '（' + t.refresh + '）';
             return;
@@ -1249,6 +1508,12 @@ function _ltItemIconHtml(icon, color) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fas fa-gift"></i> 立即抽奖';
         sub.className = 'lt-btn-sub';
+        if (t.event) {
+            sub.innerHTML = dev.unlimited
+                ? '<i class="fas fa-infinity"></i> 调试模式 · 无限次抽取 · 必得传说品质'
+                : '<i class="fas fa-star"></i> 今日剩余 ' + remain + ' / ' + t.max + ' 次 · 必得传说品质 · ' + t.refresh;
+            return;
+        }
         sub.innerHTML = dev.unlimited
             ? '<i class="fas fa-infinity"></i> 调试模式 · 无限次抽取 · ' + t.refresh
             : '<i class="fas fa-ticket"></i> ' + t.short + '剩余 ' + remain + ' / ' + t.max + ' 次 · ' + t.refresh;
@@ -1258,6 +1523,19 @@ function _ltItemIconHtml(icon, color) {
         var tag = document.getElementById('ltRefreshTag');
         if (!tag) return;
         var t = LT_TYPES[_ltActiveType];
+        if (t.event) {
+            var estate = _ltEventState();
+            if (estate === 'upcoming') {
+                tag.innerHTML = '<i class="fas fa-hourglass-half"></i> ' + t.name + '活动未开始：还剩 ' + _ltFormatDuration(LT_EVENT_NEWYEAR.startMs - Date.now());
+                tag.title = '活动将于 2027-01-01 04:00（UTC+8）开启';
+                return;
+            }
+            if (estate === 'ended') {
+                tag.innerHTML = '<i class="fas fa-flag-checkered"></i> ' + t.name + '活动已结束';
+                tag.title = '活动已于 2027-01-15 04:00（UTC+8）结束';
+                return;
+            }
+        }
         tag.innerHTML = '<i class="fas fa-hourglass-half"></i> ' + t.name + '刷新倒计时：' + _ltCountdownText(_ltActiveType);
         tag.title = t.refresh + '（UTC+8）';
     }
@@ -1276,7 +1554,16 @@ function _ltItemIconHtml(icon, color) {
             slot.classList.add('lt-depleted');
             if (coinFace) coinFace.innerHTML = '⛔';
             if (badge) badge.style.display = 'none';
-            status.innerHTML = '<span class="lt-coin-hint"><i class="fas fa-ban"></i> 三种抽取额度均已耗尽，投币口暂不可用（等待刷新备货）</span>';
+            status.innerHTML = '<span class="lt-coin-hint"><i class="fas fa-ban"></i> 当前抽取额度均已耗尽，投币口暂不可用（等待刷新备货）</span>';
+            return;
+        }
+        // 新年抽取：必得传说品质，投币加成无意义，置灰并保留已投入的幸运币
+        if (_ltActiveType === 'newyear') {
+            slot.disabled = true;
+            slot.classList.remove('lt-loaded', 'lt-depleted');
+            if (coinFace) coinFace.innerHTML = '<i class="fas fa-star"></i>';
+            if (badge) badge.style.display = 'none';
+            status.innerHTML = '<span class="lt-coin-hint"><i class="fas fa-circle-info"></i> 新年抽取为活动限定玩法，每次必得传说品质，无需投币</span>';
             return;
         }
         slot.disabled = false;
@@ -1465,8 +1752,8 @@ function _ltItemIconHtml(icon, color) {
                 '<div class="lt2-dev-rows">' +
                     '<div class="lt2-dev-row">' +
                         '<div class="lt2-dev-info">' +
-                            '<div class="lt2-dev-name">启用无限次抽取（每日 / 每周 / 月度）</div>' +
-                            '<div class="lt2-dev-desc">三种抽取均不再受本期次数上限约束，可连续点击「立即抽奖」进行测试。</div>' +
+                            '<div class="lt2-dev-name">启用无限次抽取（每日 / 每周 / 月度 / 新年）</div>' +
+                            '<div class="lt2-dev-desc">各抽取类型均不再受本期次数上限约束，可连续点击「立即抽奖」进行测试；新年抽取同时忽略活动时间限制。</div>' +
                         '</div>' +
                         '<button class="lt2-dev-switch' + (flags.unlimited ? ' on' : '') + '" id="ltDevUnlimited" title="点击切换"></button>' +
                     '</div>' +
@@ -1511,17 +1798,39 @@ function _ltItemIconHtml(icon, color) {
         var t = LT_TYPES[type];
         var st = data[type];
         var devFlags = ltDevFlags();
+        var isEvent = !!t.event;
+        // 新年抽取：活动未开始 / 已结束不可抽取（开发者「无限次抽取」开启时允许测试）
+        if (isEvent && !_ltNewyearAvailable()) {
+            if (typeof showToast === 'function') {
+                var es = _ltEventState();
+                showToast({
+                    type: 'info',
+                    title: '幸运抽奖机',
+                    message: es === 'upcoming'
+                        ? '「' + t.name + '」将于 2027-01-01 04:00（UTC+8）开启，请耐心等待。'
+                        : '「' + t.name + '」已于 2027-01-15 04:00（UTC+8）结束。'
+                });
+            }
+            return;
+        }
         if (!devFlags.unlimited && (st.used || 0) >= t.max) {
             if (typeof showToast === 'function') {
-                showToast({ type: 'info', title: '幸运抽奖机', message: '本期' + t.name + '次数已用完，' + t.refresh + '。' });
+                showToast({
+                    type: 'info',
+                    title: '幸运抽奖机',
+                    message: isEvent
+                        ? '今日「' + t.name + '」次数已用完，' + t.refresh + '。'
+                        : '本期' + t.name + '次数已用完，' + t.refresh + '。'
+                });
             }
             return;
         }
 
         // 投币结算：校验持有量 → 消耗 → 生成本次概率加成（随后清空投币状态）
         // 调试模式（无视幸运币数量）：跳过持有校验且不消耗，直接按投入数量生效
+        // 新年抽取必得传说，不参与投币加成，已投入的幸运币保留至其他抽取类型使用
         var boost = null;
-        var pending = data.pendingCoin;
+        var pending = isEvent ? null : data.pendingCoin;
         if (pending && pending.qty > 0) {
             var coinCfg = LT_COIN_TYPES[pending.id];
             if (devFlags.freeCoins) {
@@ -1543,7 +1852,7 @@ function _ltItemIconHtml(icon, color) {
             }
         }
 
-        var winner = ltPickOne(boost ? _ltBuildBoostedPool(boost.id, boost.qty) : null);
+        var winner = isEvent ? ltPickOne(_ltLegendaryPool()) : ltPickOne(boost ? _ltBuildBoostedPool(boost.id, boost.qty) : null);
         if (!winner) return;
 
         // 奖励在开抽瞬间入账（动画纯展示，避免中途关闭弹窗丢失奖励）
@@ -1626,6 +1935,7 @@ function _ltItemIconHtml(icon, color) {
             ltRenderTabs();
             ltUpdateBtnState();
             ltRenderCoinUI(); // 抽完可能恰好用尽全部额度，同步投币口置灰状态
+            _ltRenderEventBanner(); // 新年抽取：同步刷新 Banner 中的今日剩余次数
         }
 
         // transitionend 一次性结算；同时用 setTimeout 兜底（窗口隐藏/被打断时仍能结算）
@@ -1664,9 +1974,13 @@ function _ltItemIconHtml(icon, color) {
     }
 
     // ==================== 对外入口 ====================
-    function showLotteryModal() {
+    function showLotteryModal(type) {
         ensureLotteryModal();
         ltGetData(); // 读取即完成跨期重置与历史清理
+        if (type && LT_TYPES[type]) {
+            // 活动已结束：不再进入已下线的「新年抽取」类别
+            _ltActiveType = (type === 'newyear' && _ltEventState() === 'ended') ? 'daily' : type;
+        }
         ltRenderAll();
         document.getElementById('lotteryModal').classList.add('show');
     }

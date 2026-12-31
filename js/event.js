@@ -72,7 +72,7 @@ var eventAnnouncementData = {
         { id: 'ended', name: '已结束', icon: 'fa-flag-checkered' }
     ],
     // 公告侧边栏排序配置：按数组顺序显示
-    sortOrder: ['event_season_s2', 'event_newyear_2027', 'event_year_review_2026', 'event_winter_sale_1', 'event_lottery', 'event_season_s1', 'event_level_boost', 'event_autumn_sale', 'event_002', 'event_001', 'event_daily_checkin'],
+    sortOrder: ['event_season_s2', 'event_newyear_2027', 'event_newyear_draw_2027', 'event_year_review_2026', 'event_winter_sale_1', 'event_lottery', 'event_season_s1', 'event_level_boost', 'event_autumn_sale', 'event_002', 'event_001', 'event_daily_checkin'],
     announcements: [
         {
             id: 'event_year_review_2026',
@@ -84,6 +84,18 @@ var eventAnnouncementData = {
             endTime: '2027-01-11 04:00:00',
             description: '一年的签到、游戏、赛季与成长被装订成一封长信。活动时间 2026-12-28 04:00 至 2027-01-11 04:00（UTC+8），统计截至 2026-12-28 04:00。',
             content: '<h2>2026 年度回顾</h2><p>有些日子在发生的当下并不起眼，可当它们被排成一列，才发现原来已经走了这么远。本次活动中心「特殊活动」新增 <span style="color:#8e7cff;font-weight:600;">2026 年度回顾</span>，把你的这一年做成一段可以翻阅的旅程。</p><h3>活动时间</h3><p>开启时间：2026年12月28日 04:00（UTC+8）<br>结束时间：2027年1月11日 04:00（UTC+8）<br>活动共计 14 天</p><h3>统计范围</h3><ul><li>统计区间：从你的注册日到 2026年12月28日 04:00（UTC+8）为止</li><li>该时间点之后产生的数据不再计入本次年度回顾</li><li>若你在 2026年12月28日 04:00（UTC+8）之后才注册，将不会产生 2026 年度回顾数据，仅展示新用户提示</li></ul><h3>回顾内容</h3><ul><li>你何时加入 PRE Launcher，以及陪伴了多久</li><li>你的第一次签到与这一年的签到记录</li><li>这一年玩过的小游戏、游玩时长最长的游戏与游戏收藏</li><li>第一赛季与第二赛季的通行证完成情况</li><li>账户等级的成长轨迹</li></ul><h3>来自 PRE 的一封信</h3><ul><li>回顾流程的最后一步是来自 PRE 的一封信，信中会根据你的账户情况写下属于你的故事</li><li>信件下方可点击「领取附件」，获得纪念徽章「2026 年度回顾」与「2026 特别感谢」</li><li>「2026 特别感谢」可在仓库中使用，使用后立即获得 2000 PRE Coin</li><li>附件领取后自动归入仓库，每个账户仅可领取一次</li></ul><h3>温馨提示</h3><p>年度回顾为一次性内容，活动结束后入口关闭，请及时查看并领取信件附件。</p><h3>公告发布时间</h3><p>2026年12月24日（UTC+8）</p>',
+            banner: ''
+        },
+        {
+            id: 'event_newyear_draw_2027',
+            category: 'upcoming',
+            title: '2027 新年抽取活动开启',
+            date: '2027-01-01',
+            endDate: '2027-01-15',
+            startTime: '2027-01-01 04:00:00',
+            endTime: '2027-01-15 04:00:00',
+            description: '幸运抽奖机「新年抽取」限定玩法：活动期间每日 1 次，必得传说品质物品。活动时间 2027-01-01 04:00 至 2027-01-15 04:00（UTC+8），每日 04:00 刷新。',
+            content: '<h2>2027 新年抽取</h2><p>新岁启程，鸿运当头！幸运抽奖机上线新年限定抽取分类「<span style="color:#d45d79;font-weight:600;">新年抽取</span>」。活动期间，每一天的抽取机会都会为你带来一件传说品质物品。</p><h3>活动时间</h3><p>起始时间：2027年1月1日 04:00（UTC+8）<br>结束时间：2027年1月15日 04:00（UTC+8）<br>活动共计 14 天</p><h3>玩法说明</h3><ul><li><strong>每日一次：</strong>活动期间每日可进行 1 次新年抽取，每日 04:00（UTC+8）刷新，当日未使用不累积</li><li><strong>必得传说：</strong>每次新年抽取必定获得任意一件传说品质物品，从奖池全部传说物品中随机产生，可重复获得</li><li><strong>次数独立：</strong>新年抽取次数与每日 / 每周 / 月度抽取相互独立，互不影响</li><li><strong>无需投币：</strong>新年抽取已保证传说品质，投币口对其不生效，已投入的幸运币会保留至其他抽取类型使用</li><li><strong>自动发放：</strong>奖励在抽取瞬间自动发放至仓库，可在仓库查看</li></ul><h3>参与方式</h3><p>活动开始后，可在活动中心「特殊活动」中找到本活动并点击「立即参与」，将直接打开幸运抽奖机并自动切换到「新年抽取」页签；也可在大厅打开幸运抽奖机后手动切换页签。</p><h3>规则与概率查看</h3><p>「新年抽取」页签顶部会展示活动状态、剩余次数与完整活动规则；点击「概率详情」可查看传说档位全部物品及其概率公示。</p><h3>温馨提示</h3><p>活动结束后「新年抽取」将无法继续抽取，未使用的当日次数不会补偿，请留意活动结束时间，及时使用每日机会。</p><h3>公告发布时间</h3><p>2026年12月31日（UTC+8）</p>',
             banner: ''
         },
         {
@@ -425,7 +437,7 @@ var eventCenterData = {
         { id: 'ended', name: '已结束', icon: 'fa-flag-checkered' }
     ],
     // 活动侧边栏排序配置：按数组顺序显示
-    sortOrder: ['center_season_s2', 'center_season_s1', 'center_newyear_2027', 'center_year_review_2026', 'center_winter_sale_1', 'center_005', 'center_004', 'center_003', 'center_002', 'center_001', 'center_lottery'],
+    sortOrder: ['center_season_s2', 'center_season_s1', 'center_newyear_2027', 'center_newyear_draw_2027', 'center_year_review_2026', 'center_winter_sale_1', 'center_005', 'center_004', 'center_003', 'center_002', 'center_001', 'center_lottery'],
     events: [
         {
             id: 'center_season_s2',
@@ -486,6 +498,22 @@ var eventCenterData = {
             participateAction: 'yearReview',
             startTime: '2026-12-28 04:00:00',
             endTime: '2027-01-11 04:00:00'
+        },
+
+        {
+            id: 'center_newyear_draw_2027',
+            category: 'special',
+            title: '2027 新年抽取',
+            subtitle: '每日一次 · 必得传说',
+            status: 'upcoming',
+            description: '幸运抽奖机新年限定抽取分类「新年抽取」开启！<p>活动时间：2027年1月1日 04:00 - 2027年1月15日 04:00（UTC+8），共 14 天。</p><p>活动期间每日 1 次「新年抽取」，每次必定获得任意一件传说品质物品，从奖池全部传说物品中随机产生。</p><p>抽取机会每日 04:00（UTC+8）刷新，当日未使用不累积；新年抽取次数与每日 / 每周 / 月度抽取相互独立。</p><p>「新年抽取」页签顶部展示活动状态、剩余次数与完整规则，点击「概率详情」可查看传说档位物品概率；奖励在抽取瞬间自动发放至仓库。</p>',
+            icon: 'fa-champagne-glasses',
+            announcementId: 'event_newyear_draw_2027',
+            showParticipate: true,
+            participateAction: 'lottery',
+            lotteryType: 'newyear',
+            startTime: '2027-01-01 04:00:00',
+            endTime: '2027-01-15 04:00:00'
         },
 
         {
@@ -1757,10 +1785,10 @@ function showEventCenterDetail(id) {
                             if (window.pass && typeof window.pass.openUI === 'function') window.pass.openUI();
                         }, 350);
                     } else if (targetEvt && targetEvt.participateAction === 'lottery') {
-                        // 直接打开幸运抽奖机全屏弹窗
+                        // 直接打开幸运抽奖机全屏弹窗；活动可指定直达的抽取类型（如新年抽取）
                         closeEventCenterModal();
                         setTimeout(function() {
-                            if (typeof window.showLotteryModal === 'function') window.showLotteryModal();
+                            if (typeof window.showLotteryModal === 'function') window.showLotteryModal(targetEvt.lotteryType);
                         }, 350);
                     } else if (targetEvt && targetEvt.participateAction === 'yearReview') {
                         // 直接打开 2026 年度回顾全屏弹窗
