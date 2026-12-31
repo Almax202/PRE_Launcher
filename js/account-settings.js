@@ -6052,6 +6052,16 @@ function bindGpuAccelerationEvents() {
                     background-position: 0% 50%;
                 }
             }
+
+            @keyframes januaryShift {
+                0% { background-position: 0% 50%; }
+                18% { background-position: 44% 18%; }
+                36% { background-position: 100% 46%; }
+                54% { background-position: 58% 86%; }
+                72% { background-position: 16% 66%; }
+                88% { background-position: 72% 34%; }
+                100% { background-position: 0% 50%; }
+            }
             
             @keyframes particleFloat {
                 0% {
@@ -9412,6 +9422,21 @@ function bindAgreementLinkEvents() {
             unlockSource: 'monthly_mail_december',
             showDate: true,
             dateText: '2026.12',
+            particles: true
+        },
+        {
+            id: 'monthly-bg-january-2027',
+            name: '新岁晨光',
+            gradient: 'radial-gradient(circle at 18% 20%, rgba(255, 200, 120, 0.30) 0%, transparent 40%), radial-gradient(circle at 82% 78%, rgba(255, 90, 110, 0.26) 0%, transparent 45%), radial-gradient(circle at 55% 40%, rgba(255, 230, 180, 0.18) 0%, transparent 50%), radial-gradient(circle at 12% 78%, rgba(90, 140, 230, 0.20) 0%, transparent 50%), radial-gradient(circle at 76% 24%, rgba(255, 170, 90, 0.16) 0%, transparent 45%), linear-gradient(135deg, #1a0a12 0%, #2b0f1c 15%, #481a26 30%, #6e2a2b 45%, #a34a32 60%, #d97a45 72%, #f2b566 86%, #7a2f35 100%)',
+            backgroundSize: '300% 300%',
+            animation: 'januaryShift 26s ease infinite',
+            isDynamic: true,
+            category: 'special',
+            locked: true,
+            unlockType: 'mail',
+            unlockSource: 'monthly_mail_january_2027',
+            showDate: true,
+            dateText: '2027.01',
             particles: true
         },
         {

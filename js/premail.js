@@ -1794,6 +1794,33 @@ var mailSystem = {
                 }
             ]
         },
+        {
+            version: 48,
+            date: "2026-12-31",
+            mails: [
+                {
+                    id: 'monthly_mail_january_2027',
+                    title: '2027-01 限定动态背景',
+                    sender: 'PRE Launcher',
+                    content: '2027 年 1 月限定动态背景「新岁晨光」已发放！点击"领取"按钮即可获得这一专属背景。\n\n该背景以新年破晓为主题，采用深夜绛紫、暖金与绯红交织的渐变配色，缀以晨曦般的金色光晕与初升暖光，右下角带有年月数字显示和动态光粒子效果，为您的桌面带来新岁启程、万象更新的氛围。\n\n愿这抹新年的晨光为您照亮 2027 的第一段旅程，也愿新的一岁万事顺遂、所愿皆成。\n\n该动态背景领取有效期截至 2027-02-01 04:00:00 (UTC+8)，请及时领取！领取后可前往 系统设置 → 个性化 → 特殊获取 中查看与应用。\n\n祝您使用愉快！',
+                    attachments: [
+                        {
+                            name: '新岁晨光',
+                            type: 'background',
+                            gradient: 'radial-gradient(circle at 18% 20%, rgba(255, 200, 120, 0.30) 0%, transparent 40%), radial-gradient(circle at 82% 78%, rgba(255, 90, 110, 0.26) 0%, transparent 45%), radial-gradient(circle at 55% 40%, rgba(255, 230, 180, 0.18) 0%, transparent 50%), radial-gradient(circle at 12% 78%, rgba(90, 140, 230, 0.20) 0%, transparent 50%), radial-gradient(circle at 76% 24%, rgba(255, 170, 90, 0.16) 0%, transparent 45%), linear-gradient(135deg, #1a0a12 0%, #2b0f1c 15%, #481a26 30%, #6e2a2b 45%, #a34a32 60%, #d97a45 72%, #f2b566 86%, #7a2f35 100%)',
+                            isDynamic: true,
+                            backgroundSize: '300% 300%',
+                            animation: 'januaryShift 26s ease infinite',
+                            particles: true,
+                            showDate: true,
+                            dateText: '2027.01'
+                        }
+                    ],
+                    startTime: "2027-01-01 00:00:00",
+                    endTime: "2027-02-01 04:00:00"
+                }
+            ]
+        },
     ],
     
     applyMailUpdates: function() {

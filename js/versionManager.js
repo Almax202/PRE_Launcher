@@ -1,7 +1,7 @@
 // 版本管理文件，统一管理所有页面的版本号
 const versionInfo = {
     // 登录页版本号（GrainOS 系统版本号：GrainOS X.X.X.X）
-    login: "GrainOS 1.0.0.0",
+    login: "GrainOS 1.0.0.1",
 
     // 点击方块游戏版本号
     fkgame: "RC 1.3.1",
@@ -30,7 +30,7 @@ const versionInfo = {
     // 内部版本号
     // 格式：PL + 年月日(六位) + 更新类型(M 重大 / I 重要 / N 常规 / P 补丁) + GrainOS 版本号 + 补丁批次 + 累积更新批次 + 组件版本
     // 示例：PL261221_N_G1.0.0.0.D1.159.L7
-    launcher: "PL261227_N_G1.0.0.0_D1_160_L7",
+    launcher: "PL270101_N_G1.0.0.1_D1_161_L7",
     
     // 主题版本信息
     // status字段可选值说明：
@@ -249,7 +249,7 @@ const launcherInfo = {
     version: getVersion('login'),
     internalVersion: getVersion('launcher'),    
     buildDate: "2026-12-27",
-    patchDate: "2026-12-27",
+    patchDate: "2027-01-01",
     copyright: "© 2014-2027 PREAlmax, All rights reserved.",
     developer: "PREAlmax",
     fontUsage: "",
